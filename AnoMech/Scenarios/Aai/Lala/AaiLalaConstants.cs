@@ -98,6 +98,11 @@ public static class AaiLalaConstants
     {
         public const ushort MarchesLeft = 4;
         public const ushort MarchesRight = 8;
+        // Each draws its side on the player.
+        public const ushort FrontUnseen = 663;
+        public const ushort BackUnseen = 664;
+        public const ushort RightUnseen = 665;
+        public const ushort LeftUnseen = 666;
     }
 
     public static class TetherId

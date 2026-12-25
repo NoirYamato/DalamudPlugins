@@ -16,9 +16,11 @@ public sealed partial class AaiKetudukeScenario
     // UNVERIFIED: how long before it lands a crystal shows, and how long after it bursts it goes.
     private const float CrystalsShowBefore = 0.6f, CrystalsGoAfter = 1.7f;
 
-    // UNVERIFIED: when they come, how long before the burst the four towers show.
-    private const float SnakesCome = 150.4f, SnakesGo = 188.5f;
-    private const float TowersShow = 229.5f;
+    // UNVERIFIED: when the four towers show.
+    private const float TowersShow = 223.84f;
+    private const float SnakesCome = 151.15f;
+    // UNVERIFIED: when they go.
+    private const float SnakesGo = 188.5f;
 
     private SimCharacter? rider;
 
@@ -66,20 +68,16 @@ public sealed partial class AaiKetudukeScenario
         Pop(63.86f + later, blocks);
     }
 
+    // Long enough for the client to have what a marker goes over.
+    private const float StandsThereBefore = 0.5f;
+
     // UNVERIFIED: that a wind's number stands over the middle of its quarter.
     private void Number(IReadOnlyList<Vector2> winds, uint number, float shows, float blows)
     {
         var signs = new List<SimEnemy?>();
-        clock.Add(shows, () =>
-        {
-            foreach (var middle in winds)
-            {
-                var sign = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Helper, Level: Level, EnemyList: EnemyListMode.Never,
-                    Visibility: SpawnVisibility.InvisibleHelper, Placement: Standing(middle)));
-                sign?.AttachLockonVfx(number);
-                signs.Add(sign);
-            }
-        });
+        clock.Add(shows - StandsThereBefore, () => signs.AddRange(winds.Select(middle => world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.WindsNumber,
+            Level: Level, EnemyList: EnemyListMode.Never, Placement: Standing(middle))))));
+        clock.Add(shows, () => signs.ForEach(sign => sign?.AttachLockonVfx(number)));
         clock.Add(blows, () => signs.ForEach(sign => sign?.Despawn()));
     }
 
@@ -108,12 +106,11 @@ public sealed partial class AaiKetudukeScenario
         clock.Add(178.97f, () => ketuduke?.CastFromHelper(ActionId.UpdraftLifts));
         clock.Add(182.53f, () =>
         {
-            foreach (var (cardinal, snake) in standing) Lash(cardinal, snake, snakes.Bubbled.Contains(cardinal));
+            foreach (var (cardinal, snake) in standing) Lash(snake, snakes.Bubbled.Contains(cardinal));
         });
         clock.Add(185.91f, () =>
         {
-            foreach (var snake in standing.Values.OfType<SimEnemy>())
-                foreach (var held in new[] { StatusId.InABubble, StatusId.Afloat }) snake.RemoveStatus(held);
+            foreach (var snake in standing.Values) snake?.RemoveStatus(StatusId.InABubble);
         });
         clock.Add(SnakesGo, () =>
         {
@@ -121,17 +118,18 @@ public sealed partial class AaiKetudukeScenario
         });
     }
 
-    // Each at whoever is nearest it as its bar begins. UNVERIFIED: that it aims no later.
-    private void Lash(AaiCardinal cardinal, SimEnemy? snake, bool inABubble)
+    // Each the way of whoever is nearest it as its bar begins. UNVERIFIED: that it aims no later.
+    private void Lash(SimEnemy? snake, bool inABubble)
     {
         if (snake is null || TheLiving.MinBy(member => member.Position.FlatDistance(snake.Position)) is not { } nearest) return;
+        snake.Face(nearest);
         if (!inABubble)
         {
-            snake.Cast(AaiKetudukeActions.LashingsOnTheFloor, nearest);
+            snake.Cast(AaiKetudukeActions.LashingsOnTheFloor);
             return;
         }
-        snake.Cast(ActionId.SnakesOwnBar, nearest);
-        ketuduke?.CastFromHelper(AaiKetudukeActions.LashingsInTheAir, nearest, at: AaiSnakes.StandsAt(cardinal));
+        snake.Cast(ActionId.SnakesOwnBar);
+        ketuduke?.CastFromHelper(AaiKetudukeActions.LashingsInTheAir, at: snake.Placement());
     }
 
     // -- Fluke Typhoon --

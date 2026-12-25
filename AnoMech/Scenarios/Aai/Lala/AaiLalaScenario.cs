@@ -81,8 +81,8 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         Bar(31.64f, ActionId.Analysis);
         GiveUnseens(state.FirstAnalysis, at: 35.58f);
         Bar(36.78f, ActionId.ArcaneArray);
-        Pulses(state.FirstAnalysis.Array, shows: 40.0f, bar: 40.58f);
-        Orbs(state.FirstAnalysis, show: 40.0f, bar: 40.58f);
+        Pulses(state.FirstAnalysis.Array, bar: 40.58f);
+        Orbs(state.FirstAnalysis, bar: 40.58f);
         GiveSigns(state.FirstAnalysis, counts: 45.66f, arrows: 50.53f);
         AngularAddition(state.Blights[1], bar: 41.93f, counts: 45.71f, arrow: 46.96f, goes: 53.6f);
         ArcaneBlight(state.Blights[1], bar: 47.05f);
@@ -96,7 +96,7 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         StrategicStrike(118.06f);
 
         ToTheMiddle(131.29f);
-        SpatialTactics(bar: 133.58f, statuses: 139.55f, array: 140.70f, shows: 143.9f, pulses: 144.49f);
+        SpatialTactics(bar: 133.58f, statuses: 139.55f, array: 140.70f, pulses: 144.49f);
         AngularAddition(state.Blights[2], bar: 154.87f, counts: 158.7f, arrow: 159.91f, goes: 166.6f);
         ArcaneBlight(state.Blights[2], bar: 160.00f);
         InfernoTheorem(169.14f);
@@ -115,8 +115,8 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         Bar(266.87f, ActionId.Analysis);
         GiveUnseens(state.SecondAnalysis, at: 270.80f);
         Bar(272.00f, ActionId.ArcaneArray);
-        Pulses(state.SecondAnalysis.Array, shows: 275.2f, bar: 275.79f);
-        Orbs(state.SecondAnalysis, show: 275.2f, bar: 275.79f);
+        Pulses(state.SecondAnalysis.Array, bar: 275.79f);
+        Orbs(state.SecondAnalysis, bar: 275.79f);
         GiveSigns(state.SecondAnalysis, counts: 280.86f, arrows: 285.76f);
         AngularAddition(state.Blights[3], bar: 277.0f, counts: 280.9f, arrow: 282.17f, goes: 288.85f);
         ArcaneBlight(state.Blights[3], bar: 282.25f);
@@ -230,7 +230,7 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
     }
 
     private void GiveUnseens(AaiLalaAnalysis analysis, float at) =>
-        clock.Add(at, () => EachLiving(analysis.Unseens, (member, unseen) => member.AddStatus(unseen.Side.Unseen())));
+        clock.Add(at, () => EachLiving(analysis.Unseens, (member, unseen) => member.HideTheSide(unseen.Side)));
 
     private void GiveSigns(AaiLalaAnalysis analysis, float counts, float arrows)
     {
@@ -254,7 +254,7 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         {
             member.RemoveStatus(unseen.Side.Unseen());
             member.RemoveStatus(StatusOf(unseen.Sign));
-            member.AddStatus(unseen.Turned.Unseen());
+            member.HideTheSide(unseen.Turned);
         }));
         clock.Add(goes, () => EachLiving(analysis.Unseens, (member, unseen) => member.RemoveStatus(unseen.Turned.Unseen())));
     }
@@ -275,26 +275,26 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         }
     }
 
-    private void Orbs(AaiLalaAnalysis analysis, float show, float bar)
+    private void Orbs(AaiLalaAnalysis analysis, float bar)
     {
         foreach (var (tile, beat) in new[] { (analysis.FirstOrb, AaiLalaAnalysis.FirstOrbsBeat), (analysis.LastOrb, analysis.LastOrbsBeat) })
-            GoesOffWithItsTile(BNpcBaseId.ArcaneGlobe, BNpcNameId.ArcaneGlobe, tile, show, PulseAt(bar, beat), AaiLalaActions.Radiance);
+            GoesOffWithItsTile(BNpcBaseId.ArcaneGlobe, BNpcNameId.ArcaneGlobe, tile, bar, PulseAt(bar, beat), AaiLalaActions.Radiance);
     }
 
     // -- The runs of pulses --
 
     private const float FromTheBarToTheSecondPulse = 6.17f, BetweenPulses = 1.204f, AnOrbGoesOffAfterItsPulse = 0.17f;
-    // UNVERIFIED: how long after they go off.
-    private const float PropsLeaveAfter = 1.5f;
+    // 4.6 s before the first pulses go off. UNVERIFIED: that the orbs and cubes come with the arrows, and how long after they go off
+    // all of them leave.
+    private const float PropsShowAfterTheBar = 0.4f, PropsLeaveAfter = 1.5f;
 
     // The first pulses come out of the bar itself.
     internal static float PulseAt(float bar, int beat) => bar + FromTheBarToTheSecondPulse + BetweenPulses * (beat - 1);
 
-    // UNVERIFIED: when the arrows come and go.
-    private void Pulses(AaiLalaRuns runs, float shows, float bar, bool leavesThemBlue = false)
+    private void Pulses(AaiLalaRuns runs, float bar, bool leavesThemBlue = false)
     {
         var arrows = new List<SimEventObject?>();
-        clock.Add(shows, () => arrows.AddRange(runs.Arrows.Select(arrow => world.SpawnEventObject(new EventObjectSpawnConfig
+        clock.Add(bar + PropsShowAfterTheBar, () => arrows.AddRange(runs.Arrows.Select(arrow => world.SpawnEventObject(new EventObjectSpawnConfig
         {
             EObjId = arrow.Bright ? EObjId.BrightArrow : EObjId.DimArrow,
             Placement = arrow.Stands.Placement with { Rotation = arrow.Points },
@@ -319,10 +319,10 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         foreach (var tile in tiles) lala?.CastFromHelper(pulse, at: tile.Placement);
     }
 
-    private void GoesOffWithItsTile(uint baseId, uint nameId, AaiLalaTile tile, float shows, float pulse, EnemyAction action)
+    private void GoesOffWithItsTile(uint baseId, uint nameId, AaiLalaTile tile, float bar, float pulse, EnemyAction action)
     {
         SimEnemy? prop = null;
-        clock.Add(shows, () => prop = SpawnProp(baseId, nameId, tile.Placement));
+        clock.Add(bar + PropsShowAfterTheBar, () => prop = SpawnProp(baseId, nameId, tile.Placement));
         clock.Add(pulse + AnOrbGoesOffAfterItsPulse, () => prop?.Cast(action));
         clock.Add(pulse + AnOrbGoesOffAfterItsPulse + PropsLeaveAfter, () => prop?.FadeOut());
     }

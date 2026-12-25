@@ -16,6 +16,7 @@ public static class AaiKetudukeConstants
         public const uint FreeBubble = 0x40A6;
         public const uint BlownBubble = 0x40A7;
         public const uint Snake = 0x40A8;
+        public const uint WindsNumber = 0x40B2;
         public const uint Helper = 9020;
     }
 
@@ -119,7 +120,7 @@ public static class AaiKetudukeConstants
         public const uint SecondWind = 337;
     }
 
-    // UNVERIFIED: which slot is which tower.
+    // UNVERIFIED: the tower going.
     public static class MapEffect
     {
         public const uint TowerAppears = 0x00020001;
@@ -134,8 +135,9 @@ public static class AaiKetudukeConstants
         public const float SnakesStandOut = 10f;
 
         // UNVERIFIED: how near the middle of a bubble a player has to be for it to take hold.
-        public const float ABubbleTakesWithin = 3f;
+        public const float ABubbleTakesWithin = 3.5f;
 
-        public static readonly Vector2[] Towers = [new(-14f, 0f), new(14f, 0f), new(-10f, -15f), new(10f, -15f), new(-10f, 15f), new(10f, 15f)];
+        // In the order of the arena's own slots for them, from 0.
+        public static readonly Vector2[] Towers = [new(-10f, -15f), new(-14f, 0f), new(-10f, 15f), new(10f, -15f), new(14f, 0f), new(10f, 15f)];
     }
 }

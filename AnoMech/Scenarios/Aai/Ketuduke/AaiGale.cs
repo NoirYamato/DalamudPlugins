@@ -13,7 +13,10 @@ public readonly record struct AaiBlock(Vector2 Spot, bool LiesNorthToSouth)
 {
     public const float HalfAsWideAsItsLine = 5f;
 
-    public Placement Placement => new(Spot.OnTheFloor(), LiesNorthToSouth ? Geometry.South : Geometry.East);
+    // One alone of those lying from west to east does.
+    public bool FacesEast { get; init; }
+
+    public Placement Placement => new(Spot.OnTheFloor(), LiesNorthToSouth ? Geometry.South : FacesEast ? Geometry.East : Geometry.West);
 
     public bool GoesOffOver(Vector2 spot) => MathF.Abs(LiesNorthToSouth ? spot.X - Spot.X : spot.Y - Spot.Y) < HalfAsWideAsItsLine;
 }
@@ -38,7 +41,7 @@ public sealed class AaiGale(AaiWinds winds, int layout, AaiPair bubbled, AaiHydr
         [Upright(-15f, -5f), Lying(-15f, 15f), Lying(5f, -15f), Upright(5f, 5f)],
         [Upright(-5f, -5f), Lying(-5f, 15f), Lying(15f, -15f), Upright(15f, 5f)],
         [Upright(-15f, -5f), Lying(-5f, 5f), Lying(5f, -15f), Upright(15f, 15f)],
-        [Upright(-15f, -15f), Lying(-5f, 15f), Lying(5f, -5f), Upright(15f, 5f)],
+        [Upright(-15f, -15f), Lying(-5f, 15f) with { FacesEast = true }, Lying(5f, -5f), Upright(15f, 5f)],
     ];
 
     private static AaiBlock Upright(float x, float z) => new(new(x, z), true);

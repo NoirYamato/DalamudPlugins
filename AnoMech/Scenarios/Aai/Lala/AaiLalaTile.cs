@@ -69,8 +69,18 @@ public sealed record AaiLalaArray(int Quarters) : AaiLalaRuns(Quarters)
     private static readonly IReadOnlyList<IReadOnlyList<AaiLalaTile>> Runs = [FromTheNorthWest, FromTheNorthWest.Select(tile => tile.Turned(2)).ToList()];
 
     protected override IReadOnlyList<IReadOnlyList<AaiLalaTile>> UnturnedRuns => Runs;
-    protected override IReadOnlyList<AaiLalaArrow> UnturnedArrows =>
-        [new(new(-2, -2), Geometry.East, Bright: true), new(new(2, 2), Geometry.West, Bright: true)];
+
+    private static readonly IReadOnlyList<AaiLalaArrow> OnTheRunFromTheNorthWest =
+    [
+        new(new(-2, -2), Geometry.East, Bright: true),
+        new(new(2, -2), Geometry.South, Bright: false),
+        new(new(2, -1), Geometry.West, Bright: false),
+    ];
+
+    private static readonly IReadOnlyList<AaiLalaArrow> OnBoth = [.. OnTheRunFromTheNorthWest, .. OnTheRunFromTheNorthWest.Select(arrow => arrow.Turned(2))];
+
+    // UNVERIFIED: the dim ones of Spatial Tactics.
+    protected override IReadOnlyList<AaiLalaArrow> UnturnedArrows => OnBoth;
 }
 
 // Arcane Plot, with the bright corner in the north-east: it leaves two columns of four tiles between its runs.

@@ -109,7 +109,7 @@ public abstract partial class AaiLalaPartyFinderAi : IScenarioAi<AaiLalaState>
 
     private void SpatialTactics()
     {
-        moves.Move(144.8f, () => AiMove.BySeat(role => state.Hits.TryGetValue(role, out var hits) ? WithTheOrbNorth(TakesTheirHitsAt[hits]) : (Vector2?)null), CloseTogether);
+        moves.Move(145.6f, () => AiMove.BySeat(role => state.Hits.TryGetValue(role, out var hits) ? WithTheOrbNorth(TakesTheirHitsAt[hits]) : (Vector2?)null), CloseTogether);
         moves.Move(153.6f, () => AiMove.Single(WhoTakes(AaiLalaHits.One), WithTheOrbNorth(new(-6f, 0f))), CloseTogether);
         moves.Move(157.2f, () => AiMove.Single(WhoTakes(AaiLalaHits.Four), WithTheOrbNorth(new(13.5f, 0f))), CloseTogether);
     }

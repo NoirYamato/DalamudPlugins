@@ -76,6 +76,9 @@ public class AaiStaticeStateTests
             Assert.That(rolled.Select(s => string.Join(" ", s.TurningBombs.Lit)).Distinct().Count(), Is.EqualTo(20));
             Assert.That(rolled.Select(s => string.Join(" ", s.PresentsBombs.Lit)).Distinct().Count(), Is.EqualTo(8));
             Assert.That(rolled.Select(s => string.Join(" ", s.LastBombs.Lit)).Distinct().Count(), Is.EqualTo(10));
+            foreach (var ring in new Func<AaiStaticeState, AaiBombs>[] { s => s.FirstBombs, s => s.TurningBombs, s => s.PresentsBombs, s => s.LastBombs })
+                foreach (var one in Enumerable.Range(0, 3))
+                    Assert.That(rolled.Select(ring).Count(bombs => bombs.Lit[one] == bombs.Glows), Is.InRange(140, 260), "any of the three that go off may be the one that glows");
             foreach (var gun in Enumerable.Range(0, 3)) Assert.That(rolled.Select(s => s.Guns[gun]).Distinct().Count(), Is.EqualTo(12));
             Assert.That(rolled.Select(s => s.Arms).Distinct().Count(), Is.EqualTo(8));
             Assert.That(rolled.Select(s => s.Forbidden).Distinct().Count(), Is.EqualTo(3));
@@ -151,7 +154,10 @@ public class AaiStaticeStateTests
 
             Assert.That((picked.Guns[1].Blank, picked.Guns[2].FirstTrap), Is.EqualTo((free.Guns[1].Blank, free.Guns[2].FirstTrap)));
             foreach (var bombs in new Func<AaiStaticeState, AaiBombs>[] { s => s.FirstBombs, s => s.TurningBombs, s => s.LastBombs })
-                Assert.That(bombs(picked).Lit, Is.EqualTo(bombs(free).Lit));
+            {
+                    Assert.That(bombs(picked).Lit, Is.EqualTo(bombs(free).Lit));
+                Assert.That(bombs(picked).Glows, Is.EqualTo(bombs(free).Glows));
+            }
             Assert.That((picked.RingSteps, picked.Arms.FirstLine), Is.EqualTo((free.RingSteps, free.Arms.FirstLine)));
             Assert.That(picked.FirstChained[1], Is.EqualTo(free.FirstChained[1]));
             Assert.That(picked.LastChained[0], Is.EqualTo(free.LastChained[0]));

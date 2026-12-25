@@ -40,6 +40,14 @@ public static class AaiLalaSides
         _ => StatusId.LeftUnseen,
     };
 
+    public static void HideTheSide(this SimCharacter member, AaiLalaSide side) => member.AddStatus(side.Unseen(), statusParam: side switch
+    {
+        AaiLalaSide.Front => StatusParam.FrontUnseen,
+        AaiLalaSide.Right => StatusParam.RightUnseen,
+        AaiLalaSide.Back => StatusParam.BackUnseen,
+        _ => StatusParam.LeftUnseen,
+    });
+
     // The facing that turns `side` from `stands` to `source`.
     public static float FacingThatTurns(AaiLalaSide side, Vector3 stands, Vector3 source) =>
         MathUtil.NormalizeRotation(MathF.Atan2(source.X - stands.X, source.Z - stands.Z) - side.FromTheFacing());

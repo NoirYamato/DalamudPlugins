@@ -34,10 +34,10 @@ public static class AaiStaticeConstants
         public const uint Bomb = 12520;
     }
 
-    // UNVERIFIED: that the second is a balloon.
     public static class EObjId
     {
         public const uint Dart = 0x1EB931;
+        // UNVERIFIED: what shows her balloons. This is the cushion she lays out in the island's story route, which stands in for them.
         public const uint Balloon = 0x1EB932;
     }
 
@@ -56,7 +56,7 @@ public static class AaiStaticeConstants
         public const uint Pop = 35179;
         public const uint SurpriseNeedle = 35180;
         public const uint FirstArm = 35183;
-        public const uint DartLands = 35185;
+        public const uint DartsLand = 35185;
         public const uint PresentBox = 35186;
         public const uint FaerieRing = 35187;
         public const uint MissileTouches = 35188;
@@ -76,6 +76,7 @@ public static class AaiStaticeConstants
         public const uint BombMovesOn = 35434;
         public const uint PinwheelingDartboard = 36031;
         public const uint DartboardOfDancingExplosives = 36032;
+        public const uint BurningChains = 36033;
         public const uint DartsMissTheirMark = 36035;
         public const uint FirstTrapshooting = 36124;
     }
@@ -96,15 +97,15 @@ public static class AaiStaticeConstants
         public const ushort JustStruck = SimOnlyStatus.First + 0;
         // The same for a fire arm, which a step on finds whoever stays in it.
         public const ushort JustBurnt = SimOnlyStatus.First + 1;
+        // On a colour a dart is wrong on, as they land.
+        public const ushort OnAFault = SimOnlyStatus.First + 2;
     }
 
-    // UNVERIFIED: the bombs' two.
     public static class TetherId
     {
         public const ushort Chains = 9;
         public const ushort Chaser = 17;
-        public const ushort Bombs = 259;
-        public const ushort LitBombs = 260;
+        public const ushort Bombs = 54;
     }
 
     public static class LockonId

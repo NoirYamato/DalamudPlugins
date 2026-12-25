@@ -97,7 +97,7 @@ public sealed class AaiStaticeState
         LastChained = OneOfEach(rng, Picks(overrides.LastFireworks, AaiFirework.Chain, party));
         LastPairOn = Unchained(LastChained)[rng.Next(2)];
 
-        // UNVERIFIED: that the north bomb always burns.
+        // UNVERIFIED: that the north bomb always goes off.
         LastBombs = OneOf(rng, AaiBombs.Every.Where(bombs => bombs.Holds(AaiBombs.North)).ToList(), overrides.LastLit);
         LastTimers = SeatDeal.Of(rng, party.Seats, [AaiTimer.Short, AaiTimer.Short, AaiTimer.Long, AaiTimer.Long], overrides.LastTimers.Resolve(party));
         LastMarches = new Dictionary<AaiTimer, AaiMarch>
@@ -105,6 +105,14 @@ public sealed class AaiStaticeState
             [AaiTimer.Short] = rng.NextValue(overrides.ShortMarch),
             [AaiTimer.Long] = rng.NextValue(overrides.LongMarch),
         };
+
+        // UNVERIFIED: that any of the three may be the one that glows.
+        FirstBombs = Glowing(FirstBombs);
+        TurningBombs = Glowing(TurningBombs);
+        PresentsBombs = Glowing(PresentsBombs);
+        LastBombs = Glowing(LastBombs);
+
+        AaiBombs Glowing(AaiBombs bombs) => bombs with { Glows = bombs.Lit[rng.Next(bombs.Lit.Count)] };
     }
 
     private static AaiBombs OneOf(Rng rng, IReadOnlyList<AaiBombs> all, IReadOnlyList<int>? pinned)
@@ -113,7 +121,7 @@ public sealed class AaiStaticeState
         return pinned is null ? rolled : new AaiBombs(pinned);
     }
 
-    // The middle one always burns there with two of the ring, and two of its ten pairs never come: 72 and 288, 144 and 216.
+    // The middle one always goes off there with two of the ring, and two of its ten pairs never come: 72 and 288, 144 and 216.
     internal static IReadOnlyList<AaiBombs> ForThePresents { get; } =
         AaiBombs.Every.Where(bombs => bombs.Holds(AaiBombs.Middle) && !(bombs.Holds(2) && bombs.Holds(5)) && !(bombs.Holds(3) && bombs.Holds(4))).ToList();
 

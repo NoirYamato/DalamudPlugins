@@ -39,7 +39,7 @@ public sealed class AaiStaticeSettingsWindow
             Overrides.FirstPop = SettingsGrid.Radios("First balloon:", "##aaistapop", Overrides.FirstPop, Enum.GetValues<AaiPop>(), ["West", "East"],
                 "Surprise Balloon: the one that bursts first.");
             Overrides.Presents = SettingsGrid.Radios("Bombs at the presents:", "##aaistapattern", Overrides.Presents, Enum.GetValues<AaiPattern>(),
-                ["Side by side", "Apart"], "First Present Box: how the two outer bombs that burn stand.");
+                ["Side by side", "Apart"], "First Present Box: how the two outer bombs that go off stand.");
             Overrides.Forbidden = SettingsGrid.Radios("Forbidden colour:", "##aaistacolour", Overrides.Forbidden, Enum.GetValues<AaiColour>(),
                 ["Yellow", "Blue", "Red"], "Second dartboard: the colour the homing pattern is on.");
             Overrides.ArmsTurn = SettingsGrid.Radios("Fire arms:", "##aaistaturn", Overrides.ArmsTurn, Enum.GetValues<AaiTurn>(),

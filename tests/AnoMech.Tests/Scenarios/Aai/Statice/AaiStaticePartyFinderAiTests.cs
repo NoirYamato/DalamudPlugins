@@ -74,7 +74,7 @@ public class AaiStaticePartyFinderAiTests
     public void TheBotsStackWithAPlayerAmongTheBombs()
         => Beside(PhysRangedDps, AaiStaticePart.Pull, 75.4f, o => (o.FirstGunFirst, o.FirstLit) = (AaiTrap.Spread, [1, 2, 3]), [(64f, _ => new(-12f, 6f))]);
 
-    // With the middle one not among those that burn there is no better place.
+    // With the middle one not among those that go off there is no better place.
     [Test]
     public void TheBotsGatherInTheMiddleOfTheBoardWithNoBombThere()
     {
@@ -85,15 +85,15 @@ public class AaiStaticePartyFinderAiTests
 
     // A player who waits in the middle, on a line between two slices or in the middle of one stays there, whichever colour that makes its dart's.
     [Test]
-    public void TheBotsGatherWithAPlayerOnTheFirstDartboard([Values] bool theMiddleOneBurns, [Values(0f, 15f)] float offTheLines, [Values] AaiDart dart)
+    public void TheBotsGatherWithAPlayerOnTheFirstDartboard([Values] bool theMiddleOneGoesOff, [Values(0f, 15f)] float offTheLines, [Values] AaiDart dart)
         => Beside(PhysRangedDps, AaiStaticePart.FirstDartboard, 126.5f, o =>
         {
-            (o.SecondGunFirst, o.TurningLit) = (AaiTrap.Stack, theMiddleOneBurns ? [0, 1, 2] : [1, 2, 3]);
+            (o.SecondGunFirst, o.TurningLit) = (AaiTrap.Stack, theMiddleOneGoesOff ? [0, 1, 2] : [1, 2, 3]);
             o.FirstDarts[PhysRangedDps] = dart;
         }, [(114f, p =>
         {
             var lit = State(p).TurningBombs.LitSpots(State(p).RingSteps);
-            return Enumerable.Range(0, 12).Select(line => Geometry.At(30f * line + offTheLines + 3f, theMiddleOneBurns ? 14.3f : 13.2f))
+            return Enumerable.Range(0, 12).Select(line => Geometry.At(30f * line + offTheLines + 3f, theMiddleOneGoesOff ? 14.3f : 13.2f))
                 .Where(spot => lit.All(bomb => Vector2.Distance(bomb, spot) > 12.4f)).MaxBy(spot => Vector2.Distance(spot, At(p, MainTank)));
         })]);
 
