@@ -191,8 +191,10 @@ internal sealed class TfvHuman
         if (Seen < from + 0.2f) heldAtTheDrain = bears ? TfvColour.Dark : null;
         var first = Seen < bar + FirstDrainAfter;
         var colour = heldAtTheDrain ?? (first == lightFirst ? TfvColour.Light : TfvColour.Dark);
-        if (Holds == colour) return null;
-        return Aside((colour == TfvColour.Light ? TfvPuddle.LightMiddle : TfvPuddle.DarkNorth).At, atMost: 0.3f);
+        var pool = colour == TfvColour.Light ? TfvPuddle.LightMiddle : TfvPuddle.DarkNorth;
+        // Whoever keeps the dark it has renews it, or it runs out before the next light.
+        if (Holds == colour && TfvVengeance.Left(probe.Member(Seat)!) > 30f) return null;
+        return pool.Holds(Me) ? pool.At + Vector2.UnitY * (pool.Radius + 0.6f) : Aside(pool.At, atMost: 0.3f);
     }
 
     // ---- Bounds of Sin, the walls' blasts and the Blade

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios.Tfv;
@@ -16,10 +17,20 @@ public sealed partial class TfvPartyFinderAi
         [R] = [new(0f, 0.8f), new(-6.8f, 4.4f), new(-13.4f, 7.4f), new(-13f, 0f)],
     };
 
+    private const float OnTheirColumnsBy = 401.4f;
+
+    private bool IsWestInTheThirdCombo(PartyRole role)
+    {
+        if (!state.Combos[2].HitsTheMiddle) return false;
+        var isWest = TowerOf[role].X < 0f;
+        var column = new Vector2(SafeColumn(state.Combos[2]) * (isWest ? -1f : 1f), 0f);
+        return fight.Now + Vector2.Distance(At(role), column) / AiManager.RunSpeed < OnTheirColumnsBy ? isWest : At(role).X < 0f;
+    }
+
     private void SecondTowers()
     {
         EveryoneKeeps(395f, _ => TfvColour.Light);
-        Combo(2, bar: 397f, from: 398.4f, new(8f, 0.6f), role => state.Combos[2].HitsTheMiddle && TowerOf[role].X < 0f);
+        Combo(2, bar: 397f, from: 398.4f, new(8f, 0.6f), IsWestInTheThirdCombo);
         walker.Go(407.4f, role => Swapped(role, TowerOf, within: 5.5f));
         WaitsInTheMiddle(412.25f);
         Leaves(3, bar: 410.07f);
