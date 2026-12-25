@@ -122,9 +122,16 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     {
         var around = WalkMap(now);
         var step = around.NextStep(from, goal);
-        if (steps.TryGetValue(seat, out var last) && last.Map == around && last.Goal == goal && Vector2.Dot(last.Step - from, step - from) < 0f
-            && Vector2.Distance(from, last.Step) > StepReached && around.InSight(from, last.Step))
-            return last.Step;
+        if (StepUnderWay(seat, around, goal, from) is { } last && Vector2.Dot(last - from, step - from) < 0f) return last;
+        return TakeStep(seat, around, goal, step);
+    }
+
+    private Vector2? StepUnderWay(PartyRole seat, UcobP3PuddleMap around, Vector2 goal, Vector2 from)
+        => steps.TryGetValue(seat, out var last) && last.Map == around && last.Goal == goal
+            && Vector2.Distance(from, last.Step) > StepReached && around.InSight(from, last.Step) ? last.Step : null;
+
+    private Vector2 TakeStep(PartyRole seat, UcobP3PuddleMap around, Vector2 goal, Vector2 step)
+    {
         steps[seat] = (around, goal, step);
         return step;
     }

@@ -5768,7 +5768,11 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   behind it 16 y out and one two lanes behind 18 y out; a Hypernova's player steps 6 y in as it lands; right after the
   last Hypernova everyone comes in to 6 y out in their first lane. Paths there use a cone-aware map (`ConeMap`: the
   lanes struck within 1.5 s shut, puddles kept 0.4 y tighter, as they are when a wait spot is checked for a way in
-  from the middle; a walker on shut floor may only step off it, within 3 y, never across). The Fireball stack on its player (on the middle if it is there); then the off tank holds him.
+  from the middle; a gap the bots' steering won't enter is shut too, but only once both its puddles lie there, since a
+  bot can still get out ahead of the second; a walker on shut floor may only step off it, within 3 y, never across;
+  each bot walks to the end of the step it set out on, `BotsAmongTheConesKeepWalking`). The Fireball stack on its
+  player (on the middle if it is there), without a bot the puddles pen in, which the steering would walk round them
+  into the wall; then the off tank holds him.
   Tenstrike: the party in the middle; each hatch's player takes a neurolink (a human the link it stands within 5 y of,
   the bots the free ones A, B, C in order), and once hatched goes 19 y out along its link's line; one bot per link
   waits 16 y out 48 degrees off it and steps onto it 7 y out for the second oviform once its player has hatched (by TS +

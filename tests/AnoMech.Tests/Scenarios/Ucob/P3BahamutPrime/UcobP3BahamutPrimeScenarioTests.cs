@@ -509,6 +509,46 @@ public class UcobP3BahamutPrimeScenarioTests
         });
     }
 
+    // Seeds that leave a bot outside two Hypernova puddles with a gap between them its steering won't enter, two ways round as
+    // near. It has to walk one of them, not turn between them on the spot.
+    [TestCase(70166299, MeleeDpsB)]
+    [TestCase(70704791, PhysRangedDps)]
+    [TestCase(70799819, MeleeDpsA)]
+    [TestCase(71330392, MeleeDpsA)]
+    public void BotsAmongTheConesKeepWalking(int seed, PartyRole player)
+    {
+        const int turnsRoundAtMost = 8;
+        var stood = new Dictionary<PartyRole, Vector2>();
+        var heading = new Dictionary<PartyRole, Vector2>();
+        var turns = PerRole.All.ToDictionary(role => role, _ => 0);
+        var run = ScenarioRun.Execute(typeof(UcobP3BahamutPrimeScenario), 0, seed, new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            WriteArtifactsOnFailure = false,
+            StopAt = 35f,
+            Overrides = o => ((UcobP3BahamutPrimeStateOverrides)o).StartFrom = UcobP3BahamutPrimePart.Heavensfall,
+            Probe = p =>
+            {
+                foreach (var role in PerRole.All)
+                {
+                    if (p.Member(role) is not { } member) continue;
+                    var at = new Vector2(member.Position.X, member.Position.Z);
+                    var walked = stood.TryGetValue(role, out var before) ? at - before : Vector2.Zero;
+                    stood[role] = at;
+                    if (walked.Length() < 0.005f) continue;
+                    if (heading.TryGetValue(role, out var last) && Vector2.Dot(last, walked) < 0f) turns[role]++;
+                    heading[role] = walked;
+                }
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            foreach (var role in PerRole.All) Assert.That(turns[role], Is.LessThanOrEqualTo(turnsRoundAtMost), $"{role}'s turns round");
+        });
+    }
+
     // Three puddles down and a fourth landing on the party, set by hand once Blackfire's own are gone. The nearest clear spot
     // lies past a gap between two of them that the bots' steering won't enter.
     [Test]
