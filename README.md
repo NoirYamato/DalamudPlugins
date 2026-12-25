@@ -92,6 +92,7 @@ All using default NA pf strats unless noted otherwise:
     - Statice _EU_ Party finder and _NA_ [Party finder](https://pastebin.com/RRSG6YAK), from the pull to her last swing before her enrage, on Savage's timings, starting at any of her six parts (no health or enrage)
 - Another Merchant's Tale (Criterion), for a party of four
     - Lone Swordmaster _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), from the pull to the last Malefic Quartering, on the fight's timings, starting at any of its six parts (no health or enrage)
+    - Pari of Plenty _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), Braindead or with corner puddles, from the pull to the last Spurning Flames, on the fight's timings, starting at any of its seven parts (no health or enrage)
 - Quantum, for a party of four: being built. For now an empty boss room to look round in, The Final Verse's
 
 ## Details

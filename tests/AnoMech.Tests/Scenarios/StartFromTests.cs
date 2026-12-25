@@ -6,6 +6,7 @@ using AnoMech.Scenarios.Aai.Statice;
 using AnoMech.Scenarios.Amr.Gorai;
 using AnoMech.Scenarios.Amr.Moko;
 using AnoMech.Scenarios.Amr.Shishio;
+using AnoMech.Scenarios.Amt.Pari;
 using AnoMech.Scenarios.Amt.Swordmaster;
 using AnoMech.Scenarios.Ass.Gladiator;
 using AnoMech.Scenarios.Ass.Silkie;
@@ -101,6 +102,7 @@ public class StartFromTests
         typeof(AaiLalaScenario),
         typeof(AaiStaticeScenario),
         typeof(AmtSwordmasterScenario),
+        typeof(AmtPariScenario),
     ];
 
     [Test]
