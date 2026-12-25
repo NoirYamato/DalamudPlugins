@@ -315,7 +315,7 @@ internal sealed class AmtPariHuman
         if (from != legSince) (legSince, turnedOn) = (from, 0);
         if (turnedOn < by.Length - 1 && Vector2.Distance(at, Turned(by[turnedOn])) < 0.4f) turnedOn++;
         var to = Turned(by[turnedOn]);
-        return turnedOn < by.Length - 1 ? to : Aside(to, atMost: 0.6f);
+        return turnedOn < by.Length - 1 ? to : Aside(to, atMost: play.Strat == Braindead ? 0.6f : 0.3f);
     }
 
     private Vector2 ApartFromMyPartner(float seen)
