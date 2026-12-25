@@ -50,6 +50,24 @@ public class AmtDaryaPartyFinderHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // Behind the middle, where its way takes it under or past her.
+    [Test]
+    public void AHumanMarchingFromBehindTheMiddleLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values(AmtDaryaPart.AlluringOrder, AmtDaryaPart.SunkenTreasure)] AmtDaryaPart part,
+        [Values] AmtDaryaMark mark, [Values] bool theOtherWay)
+    {
+        var runs = new TeaP1HumanRuns();
+        var isTheFirst = part == AmtDaryaPart.AlluringOrder;
+        foreach (var where in Enumerable.Range(0, isTheFirst ? 6 : 4))
+        foreach (var arrow in Enum.GetValues<AmtDaryaArrow>())
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new AmtDaryaHumanPlay(seat, (AssHumanPace)(k % 2), Lates[k % 3], MarchesTheOtherWay: theOtherWay, Behind: (k % 3 + 1) * (isTheFirst ? 0.8f : 1.2f)), 809 * k + where + (int)seat, part, o =>
+            {
+                if (isTheFirst) (o.FreeCorners, o.FirstArrow[seat], o.FirstMark[seat]) = ((AmtDaryaFreeCorners)where, arrow, mark);
+                else (o.CrackedBubble, o.SecondArrow[seat], o.SecondMark[seat]) = ((AmtDaryaWall)where, arrow, mark);
+            });
+        runs.AssertNoneLostBut();
+    }
+
     [Test]
     public void AHumanBehindAnyWallsLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmtDaryaCorner from, [Values] AmtDaryaAxis cones)
     {
@@ -82,6 +100,41 @@ public class AmtDaryaPartyFinderHumanTests
         foreach (var k in Enumerable.Range(0, HumanSeeds))
             Add(runs, new AmtDaryaHumanPlay(seat, (AssHumanPace)(k / 3 % 2), Lates[k % 3], k % 2, 75f * k, Tile: tile), 601 * k + (int)seat, AmtDaryaPart.AquaSpear,
                 o => (o.SecondCallsLanes, o.ThirdCallsLanes) = (second, third), AmtDaryaPart.SeaShackles);
+        runs.AssertNoneLostBut();
+    }
+
+    [Test]
+    public void AHumanWhoStepsOverToItsTileLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [ValueSource(nameof(Tiles))] AmtDaryaTile tile)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var second in Enum.GetValues<AmtDaryaLanes>())
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new AmtDaryaHumanPlay(seat, (AssHumanPace)(k % 2), 0f, Tile: tile, StepsOverToItsTile: true), 907 * k + (int)seat, AmtDaryaPart.AquaSpear,
+                o => o.SecondCallsLanes = second, AmtDaryaPart.SeaShackles);
+        runs.AssertNoneLostBut();
+    }
+
+    // By her until the bubbles show the rings, as those Far Shore ties do.
+    [Test]
+    public void AHumanByHerWithFarShoreLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmtDaryaMark mark, [Values] AmtDaryaWall bubbles, [Values] bool inTheEast)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var byHer in Enumerable.Range(0, 8))
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new AmtDaryaHumanPlay(seat, (AssHumanPace)(k % 2), Lates[k % 3], ByHer: 45f * byHer + 7f * k, EndsInTheEast: inTheEast), 1009 * k + byHer + (int)seat, AmtDaryaPart.SeaShackles,
+                o => (o.Shackle[seat], o.LastMark[seat], o.FirstBubbles) = (AmtDaryaShackle.FarShore, mark, bubbles));
+        runs.AssertNoneLostBut();
+    }
+
+    [Test]
+    public void AHumanInTheOtherRingLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmtDaryaShackle shackle, [Values] AmtDaryaMark mark, [Values] bool inTheEast)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var bubbles in new[] { AmtDaryaWall.East, AmtDaryaWall.West })
+        foreach (var late in Lates)
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new AmtDaryaHumanPlay(seat, (AssHumanPace)(k % 2), late, k / 2 % 2, 60f * k, EndsInTheEast: inTheEast, TakesTheOtherRing: true), 1103 * k + (int)seat, AmtDaryaPart.SeaShackles,
+                o => (o.Shackle[seat], o.LastMark[seat], o.FirstBubbles) = (shackle, mark, bubbles));
         runs.AssertNoneLostBut();
     }
 

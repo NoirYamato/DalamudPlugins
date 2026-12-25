@@ -10,9 +10,12 @@ namespace AnoMech.Tests;
 
 // How a scripted human plays its seat against Darya: its pace, how late it reacts to what it sees and how far off its spots it
 // stands, toward `AsideBearing`, where there is room for it. Parties lay the fight out in more than one way, so it may take another
-// quarter at the first call, the other end at a march, another of the eight tiles at Aqua Spear and either side at Sea Shackles.
+// quarter at the first call, the other end at a march, another of the eight tiles at Aqua Spear and either side at Sea Shackles. It
+// may also march from `Behind` the middle, step over to its tile from the one next to it at the last moment, wait for the bubbles
+// by her with its Far Shore partner, `ByHer` from the north, and take the ring across from the one its side would have.
 internal sealed record AmtDaryaHumanPlay(PartyRole Seat, AssHumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
-    AmtDaryaCorner? Quarter = null, bool MarchesTheOtherWay = false, AmtDaryaTile? Tile = null, bool EndsInTheEast = false);
+    AmtDaryaCorner? Quarter = null, bool MarchesTheOtherWay = false, AmtDaryaTile? Tile = null, bool EndsInTheEast = false,
+    float? Behind = null, bool StepsOverToItsTile = false, float? ByHer = null, bool TakesTheOtherRing = false);
 
 // It plays the party finder strat from what a player sees, on spots of its own: the icons and where the animals stand, the arrows and
 // the marks, the puddles, the rings and the bubbles. What they leave clear it works out for itself.
@@ -67,12 +70,12 @@ internal sealed class AmtDaryaHuman
         < 62f => AtTheFirstCall(),
         < 84f => Aside(Quarter * 5f),
         < 94.7f => ToTheFreeCorner().Start,
-        < 105.9f => Aside(Quarter * 4f),
+        < 108.8f => Aside(Quarter * 4f),
         < 122.4f => BehindTheWalls(),
         < 155.5f => Aside(Quarter * 5f),
         < 170.75f => ToTheRing().Start,
         < 187f => OutOfTheBubble(),
-        < 192.95f => OnMyTile(-8f, 16f),
+        < 192.95f => play.StepsOverToItsTile ? Seen < 190.95f ? OnMyTile(4.5f, 17.5f) : OnMyTile(-6f, 17f) : OnMyTile(-8f, 16f),
         < 212.6f => OnMyTile(1f, 14.3f),
         < 224.4f => ClearOf(state.SecondCall, Seen < 217.65f ? 0 : Seen < 220.72f ? 1 : 2),
         < 233.85f => BaitsAndCrosses(),
@@ -162,7 +165,8 @@ internal sealed class AmtDaryaHuman
         return ((from - Bearing(corner)) % MathF.Tau + MathF.Tau) % MathF.Tau;
     }
 
-    private (Vector2 Start, Vector2 End) Marching(Vector2 end) => (Aside(end - Vector2.Normalize(end) * MarchesFar), end);
+    private (Vector2 Start, Vector2 End) Marching(Vector2 end) =>
+        (play.Behind is { } behind ? Vector2.Normalize(end) * -behind : Aside(end - Vector2.Normalize(end) * MarchesFar), end);
 
     // Looking at the bubble that is still whole, the tank's pair has the right-hand ring.
     private float MySide => IsInTheTanksPair(play.Seat, state.SecondOrder) != play.MarchesTheOtherWay ? 1f : -1f;
@@ -260,9 +264,11 @@ internal sealed class AmtDaryaHuman
     private Vector2 WithMyShackle()
     {
         var side = play.EndsInTheEast ? 1f : -1f;
-        if (Seen < 295.55f) return Aside(new(side * 8.5f, 0f), 0.6f);
         var last = -Way(state.FirstBubbles);
         var goesRound = last.X != 0f;
+        if (play.ByHer is { } bearing && Seen < (goesRound ? 296.45f : 295.55f)) return Turned(new(0f, -3.4f), bearing * MathF.PI / 180f);
+        if (Seen < 295.55f) return Aside(new(side * 8.5f, 0f), 0.6f);
+        if (play.TakesTheOtherRing) side = -side;
         var mine = goesRound ? new Vector2(0f, side) : new Vector2(side, 0f);
         Vector2 At(float toMySide, float towardTheLast) => Aside(mine * toMySide + last * towardTheLast, 0.4f);
         if (goesRound && Seen < 297.55f) return At(9.5f, 0f);

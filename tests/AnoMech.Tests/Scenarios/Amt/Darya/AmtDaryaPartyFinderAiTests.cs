@@ -76,6 +76,49 @@ public class AmtDaryaPartyFinderAiTests
         }
     }
 
+    // From behind the middle a player's arrow alone says which corner it is going to.
+    [Test]
+    public void TheyMarchWithAPlayerBehindTheMiddle([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmtDaryaFreeCorners free, [Values(0.8f, 2.4f)] float behind, [Values] bool theOtherWay)
+    {
+        var (state, party) = StandsAt(93.7f, AmtDaryaPart.AlluringOrder, Human(seat) with { Behind = behind, MarchesTheOtherWay = theOtherWay }, o => o.FreeCorners = free);
+        foreach (var corner in free.Both())
+        {
+            var there = party.Where(one => QuarterOf(one.Value) == corner).Select(one => one.Key).ToList();
+            Assert.That(there, Has.Count.EqualTo(2), $"in the {corner}: {string.Join(", ", party)}");
+            Assert.That(there.Count(state.FirstOrder.Marked.Contains), Is.EqualTo(1));
+            Assert.That(Vector2.Distance(party[there[0]], party[there[1]]), Is.LessThan(5f));
+        }
+    }
+
+    [Test]
+    public void TheyMarchToTheRingAPlayerBehindTheMiddleLeaves([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmtDaryaWall cracked, [Values(1f, 3.6f)] float behind, [Values] bool theOtherWay)
+    {
+        var (state, party) = StandsAt(169.5f, AmtDaryaPart.SunkenTreasure, Human(seat) with { Behind = behind, MarchesTheOtherWay = theOtherWay }, o => o.CrackedBubble = cracked);
+        foreach (var ring in party.GroupBy(one => QuarterOf(one.Value)))
+        {
+            Assert.That(ring.Count(), Is.EqualTo(2), string.Join(", ", party));
+            Assert.That(ring.Select(one => one.Key).Count(state.SecondOrder.Marked.Contains), Is.EqualTo(1));
+        }
+    }
+
+    // Nothing shows it before the first walls' bars.
+    [Test]
+    public void NobodyKnowsTheWallsCornerBeforeTheirBars()
+    {
+        var seed = Random.Shared.Next();
+        Dictionary<PartyRole, Vector2> StandingWith(AmtDaryaCorner corner)
+        {
+            Dictionary<PartyRole, Vector2>? party = null;
+            var starts = AmtDaryaParts.FightClock(AmtDaryaPart.CeaselessCurrent);
+            AmtDaryaScenarioTests.Play(AmtDaryaPart.CeaselessCurrent, seed, o => o.WallsStartAt = corner, stopAt: 109f - starts, probe: p =>
+            {
+                if (p.Crossed(108.77f - starts)) party = Party(p);
+            });
+            return party!;
+        }
+        foreach (var corner in Enum.GetValues<AmtDaryaCorner>()) Assert.That(StandingWith(corner), Is.EqualTo(StandingWith(AmtDaryaCorner.NorthWest)));
+    }
+
     [Test]
     public void EachPairMarchesToARingOfItsOwn([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmtDaryaWall cracked, [Values] bool theOtherWay)
     {
@@ -126,6 +169,18 @@ public class AmtDaryaPartyFinderAiTests
         Assert.That(parts, Is.EqualTo(4));
     }
 
+    // A player who steps over to the tile next to the one it waited on keeps a row and a column of its own for its cross.
+    [Test]
+    public void TheirCrossesKeepClearOfAPlayersThatChangedItsTile([ValueSource(nameof(Seats))] PartyRole seat, [ValueSource(nameof(Tiles))] AmtDaryaTile tile)
+    {
+        var human = Human(seat) with { Late = 0f, Tile = tile, StepsOverToItsTile = true };
+        Assert.That(AmtDaryaTile.Under(StandsAt(192.8f, AmtDaryaPart.AquaSpear, human).Party[seat]), Is.EqualTo(tile));
+        var (_, party) = StandsAt(232.7f, AmtDaryaPart.AquaSpear, human);
+        var crosses = party.Values.Select(AmtDaryaTile.Under).ToList();
+        Assert.That(crosses.Select(cross => cross.East).Distinct().Count(), Is.EqualTo(4), string.Join(", ", crosses));
+        Assert.That(crosses.Select(cross => cross.South).Distinct().Count(), Is.EqualTo(4), string.Join(", ", crosses));
+    }
+
     // On either side, those Far Shore ties stand together and those Near Shore does stand apart, one Hydrobullet to a side.
     [Test]
     public void TheyTakeTheSideAPlayersShackleNeeds([ValueSource(nameof(Seats))] PartyRole seat, [Values] bool inTheEast, [Values] AmtDaryaShackle shackle, [Values] AmtDaryaMark mark)
@@ -138,5 +193,55 @@ public class AmtDaryaPartyFinderAiTests
             Assert.That(apart, pair.Shackle == AmtDaryaShackle.NearShore ? Is.GreaterThan(10f) : Is.LessThan(5f), $"{pair}");
         }
         Assert.That(state.Shackles.Select(pair => party[pair.Marked].X > 0f).Distinct().Count(), Is.EqualTo(2), "one Hydrobullet to a side");
+    }
+
+    // One whom Far Shore ties waits for the bubbles by her, and its partner with it, whichever side it is on.
+    [Test]
+    public void FarShoresPartnerKeepsByAPlayerWhoStaysByHer([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmtDaryaWall bubbles, [Values(20f, 110f, 200f, 290f)] float byHer, [Values] AmtDaryaMark mark)
+    {
+        foreach (var at in new[] { 286.2f, 290.5f, 292.5f, 295f, 298f, 302.5f })
+        {
+            var (state, party) = StandsAt(at, AmtDaryaPart.SeaShackles, Human(seat) with { ByHer = byHer },
+                o => (o.Shackle[seat], o.LastMark[seat], o.FirstBubbles) = (AmtDaryaShackle.FarShore, mark, bubbles));
+            var own = state.Shackles.Single(pair => pair.Has(seat));
+            Assert.That(Vector2.Distance(party[own.Marked], party[own.Other]), Is.LessThan(4.5f), $"at {at}");
+        }
+    }
+
+    // One Hydrobullet to a ring, whichever a player takes.
+    [Test]
+    public void TheyLeaveAPlayerTheRingItGoesTo([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmtDaryaWall bubbles, [Values] bool inTheEast, [Values] bool theOther, [Values] AmtDaryaShackle shackle)
+    {
+        var (state, party) = StandsAt(305f, AmtDaryaPart.SeaShackles, Human(seat) with { EndsInTheEast = inTheEast, TakesTheOtherRing = theOther && bubbles is AmtDaryaWall.East or AmtDaryaWall.West },
+            o => (o.Shackle[seat], o.FirstBubbles) = (shackle, bubbles));
+        foreach (var pair in state.Shackles)
+        {
+            var together = Vector2.Distance(party[pair.Marked], party[pair.Other]) < 5f;
+            Assert.That(together, Is.EqualTo(pair.Shackle == AmtDaryaShackle.FarShore), $"{pair}: {string.Join(", ", party)}");
+        }
+        Assert.That(Vector2.Distance(party[state.Shackles[0].Marked], party[state.Shackles[1].Marked]), Is.GreaterThan(25f), "one Hydrobullet to a ring");
+    }
+
+    // Each goes round to its ring from where it waited, on the other side of the middle from the one it's tied to.
+    [Test]
+    public void NearShoresTwoStayApartAllTheWayToTheRings([Values] AmtDaryaWall bubbles, [Values] bool besideAPlayer)
+    {
+        foreach (var seat in Seats)
+        {
+            var nearest = float.MaxValue;
+            var starts = AmtDaryaParts.FightClock(AmtDaryaPart.SeaShackles);
+            void Look(ScenarioProbe p)
+            {
+                if (starts + p.Time is < 286.2f or > 307f) return;
+                var (state, party) = (AmtDaryaScenarioTests.State(p), Party(p));
+                foreach (var pair in state.Shackles.Where(pair => pair.Shackle == AmtDaryaShackle.NearShore))
+                    nearest = MathF.Min(nearest, Vector2.Distance(party[pair.Marked], party[pair.Other]));
+            }
+            void Pin(AmtDaryaStateOverrides o) => (o.Shackle[seat], o.FirstBubbles) = (AmtDaryaShackle.NearShore, bubbles);
+            var seed = Random.Shared.Next();
+            if (besideAPlayer) AmtDaryaHuman.Play(Human(seat), seed, o => { Pin(o); o.Parts = AmtDaryaPart.SeaShackles; }, 307f - starts, Look);
+            else AmtDaryaScenarioTests.Play(AmtDaryaPart.SeaShackles, seed, Pin, stopAt: 307f - starts, probe: Look);
+            Assert.That(nearest, Is.GreaterThan(10f), $"{seat}, seed {seed}");
+        }
     }
 }

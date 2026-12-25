@@ -9,24 +9,27 @@ namespace AnoMech.Scenarios.Amt.Darya;
 
 public sealed partial class AmtDaryaPartyFinderAi
 {
-    private sealed record Place(int Quarters, bool Mirrored, bool CrossesNearHer)
+    private enum Crosses { NearHer, BehindThat, ByTheWall }
+
+    private sealed record Place(int Quarters, bool Mirrored, Crosses Crosses)
     {
         public Vector2 Of(Vector2 withTheTileInTheNorthWest) =>
             Turned(Mirrored ? withTheTileInTheNorthWest with { X = -withTheTileInTheNorthWest.X } : withTheTileInTheNorthWest, Quarters);
 
         public AmtDaryaTile Tile => AmtDaryaTile.Under(Of(PutsItsTile));
+        public AmtDaryaTile CrossTile => AmtDaryaTile.Under(Of(Crosses switch { Crosses.NearHer => new(0f, -8f), Crosses.BehindThat => new(0f, -16f), _ => new(8f, -16f) }));
         public Vector2 Side => Of(new(0f, -1f));
 
         public Place InALayoutTurned(int quarters, bool mirrored) =>
-            new(((quarters + (mirrored ? -Quarters : Quarters)) % 4 + 4) % 4, Mirrored != mirrored, CrossesNearHer);
+            new(((quarters + (mirrored ? -Quarters : Quarters)) % 4 + 4) % 4, Mirrored != mirrored, Crosses);
     }
 
     private static readonly IReadOnlyDictionary<PartyRole, Place> UsualPlaces = new Dictionary<PartyRole, Place>
     {
-        [PartyRole.MainTank] = new(0, Mirrored: false, CrossesNearHer: true),
-        [PartyRole.PhysRangedDps] = new(1, Mirrored: false, CrossesNearHer: false),
-        [PartyRole.RegenHealer] = new(2, Mirrored: true, CrossesNearHer: false),
-        [PartyRole.MeleeDpsA] = new(3, Mirrored: false, CrossesNearHer: true),
+        [PartyRole.MainTank] = new(0, Mirrored: false, Crosses.NearHer),
+        [PartyRole.PhysRangedDps] = new(1, Mirrored: false, Crosses.ByTheWall),
+        [PartyRole.RegenHealer] = new(2, Mirrored: true, Crosses.ByTheWall),
+        [PartyRole.MeleeDpsA] = new(3, Mirrored: false, Crosses.NearHer),
     };
 
     private IReadOnlyDictionary<PartyRole, Place> places = UsualPlaces;
@@ -83,12 +86,24 @@ public sealed partial class AmtDaryaPartyFinderAi
         ? [[]]
         : roles.SelectMany(first => EveryOrder(roles.Where(role => role != first).ToList()).Select(rest => (IReadOnlyList<PartyRole>)[first, .. rest]));
 
+    private void SeeWhereAHumanPutItsTile()
+    {
+        if (world.Party.FirstHuman is not { } human || HumansSpot is not { } at || places[human].Tile == AmtDaryaTile.Under(at)) return;
+        var put = EveryLayout().Select(layout => UsualPlaces[human].InALayoutTurned(layout.Quarters, layout.Mirrored)).FirstOrDefault(place => place.Tile == AmtDaryaTile.Under(at));
+        if (put is null) return;
+        places = places.ToDictionary(held => held.Key, held =>
+            held.Key == human ? put : IsInItsLanes(held.Value.CrossTile, put.CrossTile) ? held.Value with { Crosses = Crosses.BehindThat } : held.Value);
+    }
+
+    private static bool IsInItsLanes(AmtDaryaTile tile, AmtDaryaTile other) => tile.East == other.East || tile.South == other.South;
+
     private static readonly Vector2 PutsItsTile = new(-8f, -16f), RestsAt = new(1.2f, -14.2f), RoundTheCorner = new(2.4f, -14.2f);
 
     private void AquaSpear()
     {
         moves.Move(187.0f, () => OnTheirTiles(_ => PutsItsTile));
         clock.Every(0.3f, 187.2f, 191.9f, PutTheTilesAsAHumanDoes);
+        clock.Add(192.87f, SeeWhereAHumanPutItsTile);
         moves.Move(193.0f, () => OnTheirTiles(_ => RestsAt));
     }
 
@@ -113,14 +128,21 @@ public sealed partial class AmtDaryaPartyFinderAi
 
     private readonly record struct Baits(Vector2 First, Vector2 Second, Vector2 Third, Vector2 Cross);
 
-    private static readonly IReadOnlyDictionary<AmtDaryaLanes, Baits> CrossesNearHer = new Dictionary<AmtDaryaLanes, Baits>
+    private static readonly IReadOnlyDictionary<AmtDaryaLanes, Baits> CrossingNearHer = new Dictionary<AmtDaryaLanes, Baits>
     {
         [AmtDaryaLanes.Outer] = new(new(0.6f, -9.8f), new(0.4f, -18.3f), new(5.2f, -14.6f), new(-0.8f, -8.2f)),
         [AmtDaryaLanes.Inner] = new(new(1.2f, -14.4f), new(7.9f, -16f), new(2.2f, -17.6f), new(0f, -8.4f)),
         [AmtDaryaLanes.Middle] = new(new(8.3f, -16.6f), new(0f, -18.2f), new(2.4f, -13.4f), new(-0.8f, -7.7f)),
     };
 
-    private static readonly IReadOnlyDictionary<AmtDaryaLanes, Baits> CrossesByTheWall = new Dictionary<AmtDaryaLanes, Baits>
+    private static readonly IReadOnlyDictionary<AmtDaryaLanes, Baits> CrossingBehindThat = new Dictionary<AmtDaryaLanes, Baits>
+    {
+        [AmtDaryaLanes.Outer] = new(new(0.6f, -9.8f), new(0.4f, -18.3f), new(6.4f, -15f), new(0.9f, -12.45f)),
+        [AmtDaryaLanes.Inner] = new(new(1.2f, -14.4f), new(7.9f, -16f), new(2.4f, -17.9f), new(-1.6f, -12.8f)),
+        [AmtDaryaLanes.Middle] = new(new(8.3f, -16.6f), new(0f, -18.2f), new(0f, -8.4f), new(0f, -14.2f)),
+    };
+
+    private static readonly IReadOnlyDictionary<AmtDaryaLanes, Baits> CrossingByTheWall = new Dictionary<AmtDaryaLanes, Baits>
     {
         [AmtDaryaLanes.Outer] = new(new(0.6f, -9.8f), new(-2.4f, -18f), new(2.8f, -15.5f), new(9.5f, -17f)),
         [AmtDaryaLanes.Inner] = new(new(1.2f, -14.4f), new(9.6f, -17.8f), new(1.4f, -17.6f), new(6.1f, -13.4f)),
@@ -137,7 +159,12 @@ public sealed partial class AmtDaryaPartyFinderAi
         moves.Move(233.9f, () => OnTheirTiles(_ => RestsAt));
     }
 
-    private static Baits BaitsOf(Place place, AmtDaryaLanes last) => (place.CrossesNearHer ? CrossesNearHer : CrossesByTheWall)[last];
+    private static Baits BaitsOf(Place place, AmtDaryaLanes last) => place.Crosses switch
+    {
+        Crosses.NearHer => CrossingNearHer[last],
+        Crosses.BehindThat => CrossingBehindThat[last],
+        _ => CrossingByTheWall[last],
+    };
 
     private void OutOfTheLastCones()
     {
