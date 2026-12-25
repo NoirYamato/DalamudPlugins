@@ -41,6 +41,9 @@ public sealed partial class TfvPartyFinderAi
             });
     }
 
+    private bool GoesRoundAPool(PartyRole role, Vector2 to) =>
+        TfvPuddle.All.Any(pool => pool.Colour != walker.ColourOf(role) && TfvFlameLeads.Off(pool.At, At(role), to) < pool.Radius + 0.5f);
+
     private static Vector2? TurnRoundTheMiddle(Vector2 gap, Vector2 to)
     {
         if (MathF.Abs(gap.X) > 1f) return new(MathF.Sign(gap.X) * 9.5f, MathF.Sign(to.Y) * 11.5f);
@@ -135,11 +138,11 @@ public sealed partial class TfvPartyFinderAi
 
     private const float RunsPastItsSpot = 6f, ChainsBreakFor = TfvChains.BreaksPast + 1f - RunsPastItsSpot, OutOfTheMiddle = 3.5f;
 
-    private const float CrossesReach = 3.4f, KeepsOffTheMiddle = 8.6f, WalksAt = 6f, NearASpot = 4f;
+    private const float CrossesReach = 3.4f, TimeToGoRound = 1.4f, KeepsOffTheMiddle = 8.6f, WalksAt = 6f, NearASpot = 4f;
 
-    private Vector2 ChainSpot(PartyRole role, int time, Func<PartyRole, Vector2, Vector2>? firstTo = null)
+    private Vector2? ChainSpot(PartyRole role, int time, Func<PartyRole, Vector2, Vector2>? firstTo = null)
     {
-        var spot = WhereToTakeTheCross(role, time, firstTo);
+        if (WhereToTakeTheCross(role, time, firstTo) is not { } spot) return null;
         return fight.Chains.Hold(fight.World.Party.Get(role)) ? PastIt(spot, At(fight.Chains.ChainedTo(time, role))) : spot;
     }
 
@@ -150,15 +153,15 @@ public sealed partial class TfvPartyFinderAi
         return new(Math.Clamp(past.X, -Geometry.EastWall + 1.2f, Geometry.EastWall - 1.2f), Math.Clamp(past.Y, -Geometry.SouthWall + 1.2f, Geometry.SouthWall - 1.2f));
     }
 
-    private Vector2 WhereToTakeTheCross(PartyRole role, int time, Func<PartyRole, Vector2, Vector2>? firstTo)
+    private Vector2? WhereToTakeTheCross(PartyRole role, int time, Func<PartyRole, Vector2, Vector2>? firstTo)
     {
         var planned = state.ChainSpots == TfvChainSpots.Uptime ? UptimeChains : SafetyChains;
         if (Human is not { } human || WhereTheHumanIs is not { } at || at.Length() < OutOfTheMiddle) return planned[role];
         if (fight.Now >= fight.Chains.BindsAt) return At(role);
         IReadOnlyDictionary<PartyRole, Vector2>[] layouts = [UptimeChains, SafetyChains, MirroredUptimeChains, MirroredSafetyChains];
         var undecided = HumansHeading() is not { } heading ? !layouts.SelectMany(layout => layout.Values).Any(spot => Vector2.Distance(spot, at) < NearASpot) : firstTo is not null && IsOnlyLeaving(at, heading);
-        if (undecided
-            && (firstTo is null || Passes(at, firstTo(human, planned[human])) > TfvBoundsRoll.Ring)) return planned[role];
+        if (undecided && (firstTo is null || Passes(at, firstTo(human, planned[human])) > TfvBoundsRoll.Ring)) return planned[role];
+        if (undecided && fight.Now < fight.Chains.BindsAt - TimeToGoRound) return null;
         if (fight.Now > dealt.Time)
             dealt = (fight.Now, layouts
                 .SelectMany(layout => layout.SelectMany(taken => Dealt(layout, human, taken.Key).Select(spots => (Spots: spots, Cost: CostOf(spots, layout, taken.Key)))))

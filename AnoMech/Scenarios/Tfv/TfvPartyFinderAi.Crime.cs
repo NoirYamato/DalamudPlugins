@@ -57,9 +57,10 @@ public sealed partial class TfvPartyFinderAi
         walker.Go(bar + 7.5f, role => ExitOf(roll, bar, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f, sprints: true);
         walker.Go(bar + 8.3f, role =>
         {
-            var next = FromTheExit(roll, role, ChainSpot(role, 1, (one, spot) => FromTheExit(roll, one, spot)));
+            if (ChainSpot(role, 1, (one, chainSpot) => FromTheExit(roll, one, chainSpot)) is not { } spot) return null;
+            var next = FromTheExit(roll, role, spot);
             if (fight.Now > bar + IciclesAreDownAfter) return next;
-            if (OutrunsTheIcicles(roll, bar, At(role), next)) turnedTo[role] = next;
+            if (OutrunsTheIcicles(roll, bar, At(role), next) && !GoesRoundAPool(role, next)) turnedTo[role] = next;
             return turnedTo.TryGetValue(role, out var going) ? going : null;
         }, sprints: true);
         walker.Go(297.4f, InPairs);

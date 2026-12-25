@@ -1544,46 +1544,55 @@ isn't played.
   statuses' icons.
 
 ## TFV Quantum 40
-`Scenarios/Tfv/`, "Eminent Grief" in `TfvZone.Instance` (territory 1311, 40 by 30): The Final Verse at forty offerings, one fight
-against two bosses at once, from the pull to the last Unholy Darkness (543 s) in seven parts (`TfvParts`, Start from), on the
-fight's clock from the pull. Ids and timings are the medians of fourteen public clears, the swings one clear's own chain. One
-strat, EU/NA `Party finder` (`TfvPartyFinderAi`, https://pastebin.com/FH64TYyW, a file each for the opener, the gaol, Sin Bearer
-with the chains after it, the Flameborn and the end). Party-only, no solo or multiplayer; the enrage isn't played.
-- Each piece is a class of its own on `TfvFight`, which holds the run's clock, both bosses and what the pieces read of each other
-  (`TfvBlaze`, `TfvBounds`, `TfvRings`, `TfvTowers`, `TfvCombos`, `TfvChains`, `TfvSpinelash`, `TfvShackles`, `TfvGaol`,
+`Scenarios/Tfv/`, "Eminent Grief" in `TfvZone.Instance` (territory 1311, 40 by 30): The Final Verse at forty offerings, one
+fight against two bosses at once, from the pull to the last Unholy Darkness (543 s) in seven parts (`TfvParts`, Start from), on
+the fight's clock from the pull. Ids and timings are the medians of fourteen public clears, the swings one clear's own chain.
+One strat, EU/NA `Party finder` (`TfvPartyFinderAi`, https://pastebin.com/FH64TYyW, a file each for the opener, the gaol, Sin
+Bearer with the chains after it, the Flameborn and the end). Party-only, no solo or multiplayer; the enrage isn't played.
+- Each piece is a class of its own on `TfvFight`, which holds the run's clock, both bosses and what the pieces read of each
+  other (`TfvBlaze`, `TfvBounds`, `TfvRings`, `TfvTowers`, `TfvCombos`, `TfvChains`, `TfvSpinelash`, `TfvShackles`, `TfvGaol`,
   `TfvLashings`, `TfvEruptions`, `TfvCrime`, `TfvDrain`, `TfvFlames`); `TfvScenario.Run` is the fight's timeline.
 - Vengeance (`TfvVengeance`, `TfvPuddle`): a pool's colour is given or renewed as it is stepped into, for 60 s, and never by
   standing there. Light hurts Grief alone and Dark the Eater alone: a press of the player's at the wrong one is said in chat and
   fails nothing. Letting it run out fails the run and takes the player's hands off it for 5 s.
-- What stands in for damage: both bosses' health is a show (`TfvHealth`), the 15% rule isn't played, a font falls to whoever has
-  it in reach (`TfvGaol.FoughtBy`), the minions only show, and two Flameborn bursting within 5 s or a touched ring are the
-  mistakes a party would die of or be crippled by.
+- Simplified on purpose, damage first: both bosses' health is a show (`TfvHealth`) and the 15% rule isn't played, a font falls
+  to whoever has it in reach (`TfvGaol.FoughtBy`), the minions only show, for 18.5 s, and die by themselves, swings do nothing,
+  and nobody is healed or dies of damage: a hit that a party would live through hurt is a Damage Down or nothing, as the clears
+  have it. Two Flameborn bursting within 5 s, a chain held for 3.6 s, an empty Lashings tower and a tank alone in Spinelash
+  without an invulnerability are the mistakes that kill. Spinelash asks for two in its line, whoever stands outside pays
+  nothing, and what sharing it by fewer than four costs isn't played.
+- The bosses' slides for Spinelash and their way home are half-second pushes one after another, which keep them facing south.
 - The human presses, the fight listens (`TfvPresses`): a hit on a Flameborn makes it theirs, a heal or an ability under the
   Shackles goes off, an Esuna takes Doom off. A human healer that doesn't press it is cleansed for, unless its job can't.
-- Forty offerings are five statuses of eight stacks, four on Grief and one on the Eater (`TfvFight.GriefsOfferings`); another
-  plugin reads the fight's strength from them, so they are there before he can be targeted.
+- Forty offerings are statuses of eight stacks, four on Grief, two on the Eater and one on each font
+  (`TfvFight.GriefsOfferings`, `EatersOfferings`); another plugin reads the fight's strength from them, so they are there before
+  he can be targeted.
 - The walls, windows and towers are map effects (`TfvConstants.MapEffect`), the crystals event objects. The walls are the sim's
   own too: whoever walks into one is put back.
-- Bots walk by `TfvWalker`: beats and errands on the fight's clock, round every pool of the colour they mustn't take and round the
-  Flameborn's rings. `TfvFlameLeads` works out where an owner has to stand for its Flameborn to walk past every pool but one, and
-  the strat's Flameborn plans (`TfvFlamePlan`: one merge by default, two, or three into one) name who hits which, where they meet
-  and where they burst; whoever's would burst too soon after the last takes the long way.
+- Bots walk by `TfvWalker`: beats and errands on the fight's clock, round every pool of the colour they mustn't take and round
+  the Flameborn's rings. `TfvFlameLeads` works out where an owner has to stand for its Flameborn to walk past every pool but
+  one, and the strat's Flameborn plans (`TfvFlamePlan`: one merge by default, two, or three into one) name who hits which, where
+  they meet and where they burst; whoever's would burst too soon after the last takes the long way.
 - The bots look at the human all along: the tower, the chain spot and its layout (either set, mirrored or not, the rest dealt so
   that both chains still break), the exit of Bounds of Sin, the window, the side of the gaol, the eruptions' corner, the ring to
   touch, Sin Bearer's place, and the Flameborn it took or left.
-- Tails and lines from a boss turn in the cast, as the clears show them.
-- UNVERIFIED besides what the code marks: the gaol's look (no map effect of it is known), what the Eater and Grief say (no line is
-  known), whether the client holds a player under this fight's Bind by itself, the towers' and the walls' leaving, the size of the
-  Flameborn's rings, what a Flameborn does in a pool of dark, and the room's weather and music.
-- Tests: `TfvScenarioTests` (every bar, hit, status, marker and tether at its time, each later start against the whole fight) and
-  its `.Mistakes` (each attack from just inside and just outside, one mistake at a time), `TfvStateTests`, `TfvPartyFinderAiTests`
-  (the bots beside a human that does something else) and the human suite `TfvPartyFinderHumanTests` on `TfvHuman` (every seat,
-  walking or sprinting, up to half a second late, on its spots or a yalm off, on the plan's spots or on the others that are as
-  common). It reads the fight with geometry of its own. `HumanSeeds` (4) asks for more. Gate buckets `tfv-human`, `tfv` and
-  `catalog-tfv`.
-- In-game checks owed: the offerings and what another plugin makes of them, the walls, their arrows and whether they stop one, the
-  windows, the towers, the crystals, the Bind, the bosses' slides, the swords and tails that tell each roll, the gaol and the
-  fonts, the Flameborn's sizes, rings and tethers, and the room's look and music.
+- The bots' own ways, where the deck leaves them open: rings in two pairs each time, the third combo left toward the towers when
+  the middle is unsafe, sprints out of Bounds of Sin and to the third chains, and a window that is still whole for every
+  Spinelash. A Flameborn that comes late is burst in the order that ends soonest (`InTheOrderTheyBurst`).
+- The tail's caster stands turned itself; every other line's turn is in the cast, as the clears show them.
+- UNVERIFIED besides what the code marks: the gaol's look (no map effect of it is known), what the Eater and Grief say (no line
+  is known), whether the client holds a player under this fight's Bind by itself, the towers' and the walls' leaving, the size
+  of the Flameborn's rings, what a Flameborn does in a pool of dark, when the first towers show, and the room's weather and
+  music.
+- Tests: `TfvScenarioTests` (every bar, hit, status, marker and tether at its time, each later start against the whole fight)
+  and its `.Mistakes` (each attack from just inside and just outside, one mistake at a time), `TfvStateTests`,
+  `TfvPartyFinderAiTests` (the bots beside a human that does something else) and the human suite `TfvPartyFinderHumanTests` on
+  `TfvHuman` (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off, on the plan's spots or on
+  the others that are as common). It reads the fight with geometry of its own, and a tank or melee whose Flameborn was taken
+  hits the one that is left. `HumanSeeds` (4) asks for more. Gate buckets `tfv-human`, `tfv` and `catalog-tfv`.
+- In-game checks owed: the offerings and what another plugin makes of them, where the Blade's omens lie, the walls, their arrows
+  and whether they stop one, the windows, the towers, the crystals, the Bind, the bosses' slides, the swords and tails that tell
+  each roll, the gaol and the fonts, the Flameborn's sizes, rings and tethers, and the room's look and music.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run

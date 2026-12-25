@@ -26,9 +26,9 @@ internal sealed class TfvMinion
         var at = new Vector2(window, ComesAt);
         if (fight.Now > from + SetsOffAfter && fight.Tank is { } tank) at = Beside(tank.Position.Flat(), at);
         minion = fight.World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.VodorigaMinion, NameId: BNpcNameId.VodorigaMinion, Level: Level,
-            Placement: new Placement(at.OnTheFloor(), MathF.PI)));
+            Targetable: fight.Now >= from + TargetableAfter, Placement: new Placement(at.OnTheFloor(), MathF.PI)));
         for (swingsAt = from + FirstReachesFrom; swingsAt < fight.Now;) swingsAt += SwingsEvery;
-        fight.Clock.Since(from + TargetableAfter, () => minion?.SetTargetable(true));
+        fight.Clock.Add(from + TargetableAfter, () => minion?.SetTargetable(true));
         fight.Clock.Since(from + SetsOffAfter, () =>
         {
             minion?.SetTarget(fight.Tank, follow: false);

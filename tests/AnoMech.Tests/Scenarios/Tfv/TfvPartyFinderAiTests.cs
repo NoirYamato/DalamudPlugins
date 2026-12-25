@@ -9,16 +9,16 @@ using static AnoMech.Tests.TfvScenarioTests;
 namespace AnoMech.Tests;
 
 // What the party finder strat's bots do beside a human that takes a spot the plan gives another.
-public class TfvPartyFinderAiTests
+public partial class TfvPartyFinderAiTests
 {
     private static readonly PartyRole[] Seats = [.. PartySeats.Light.Roles];
 
     // The human off the strat from `from` on, walking to wherever `goes` says on the fight's clock.
     private static Played Beside(PartyRole human, TfvPart part, float from, float until, Func<ScenarioProbe, Vector2?> goes, Action<ScenarioProbe>? look = null,
-        Action<TfvStateOverrides>? pins = null, int? seed = null, float pace = 6f)
+        Action<TfvStateOverrides>? pins = null, int? seed = null, float pace = 6f, bool passes = true)
     {
         var starts = TfvParts.FightClock(part);
-        return Play(part, seed ?? Random.Shared.Next(), pins, human, [new Takeover(from - starts, null)], until - starts, probe: p =>
+        return Play(part, seed ?? Random.Shared.Next(), pins, human, [new Takeover(from - starts, null)], until - starts, passes: passes, probe: p =>
         {
             look?.Invoke(p);
             if (p.Time < from - starts || p.Member(human) is not { } me || me.MovementLocked || State(p).Fight.Holds(me) || goes(p) is not { } to) return;
@@ -90,6 +90,20 @@ public class TfvPartyFinderAiTests
             }, pins: o => (o.ChainSpots, o.FirstChains, o.SecondChains, o.ThirdChains) = (plan, chained, chained, chained), pace: pace);
             return held;
         }
+    }
+
+    // The tank's spot is on the far side of a pool of the other colour here, and the short way round it goes back through the
+    // last icicle.
+    [TestCase(RegenHealer, 410757726)]
+    [TestCase(PhysRangedDps, 916239273)]
+    public void TheWayRoundAPoolIsNotTakenWhileTheIciclesLand(PartyRole human, int seed)
+    {
+        Vector2? exit = null;
+        Beside(human, TfvPart.BoundsWithChains, 291.3f, 294.83f, p =>
+        {
+            exit ??= Vector2.Normalize(At(p, human)) * 10.8f;
+            return IsAfter(p, 292f) ? RoundTheRing(At(p, human), Uptime[Array.IndexOf(AsSpotsAre, human)]) : exit;
+        }, pins: o => (o.ChainSpots, o.FirstChains, o.SecondChains, o.ThirdChains) = (TfvChainSpots.Uptime, MeleeDpsA, MeleeDpsA, MeleeDpsA), pace: 7.8f, seed: seed);
     }
 
     private static Vector2 At(ScenarioProbe p, PartyRole role) => Flat(p.Member(role)!.Position);

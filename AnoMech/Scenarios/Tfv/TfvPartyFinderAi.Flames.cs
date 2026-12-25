@@ -71,7 +71,21 @@ public sealed partial class TfvPartyFinderAi
         walker.Rings = () => fight.Flames.CanBeHit ? fight.Flames.Up.Select(flame => (flame.At, flame.RingToCome)) : [];
         fight.Flames.BotsHit = HitsNow;
         walker.Go(FlamesUntil, role => fight.Flames.Up.Count == 0 ? Together(new(0f, 0.5f))(role) : null);
-        EveryoneTakes(_ => fight.Flames.Up.Count == 0 && fight.Now is < 401f or > 405.6f ? TfvPuddle.LightMiddle : null, 392.8f, 407.3f);
+        EveryoneTakes(LightRoundTheThirdCombo, 392.8f, 408.3f);
+    }
+
+    private TfvPuddle? LightRoundTheThirdCombo(PartyRole role)
+    {
+        if (fight.Flames.Up.Count > 0) return null;
+        TfvPuddle[] pools = [TfvPuddle.LightMiddle, TfvPuddle.LightWest];
+        if (fight.Now > 405.6f) return pools.MinBy(pool => Vector2.Distance(At(role), pool.At));
+        return pools.FirstOrDefault(pool => fight.Now + (Vector2.Distance(At(role), pool.At) + ToAColumn(pool)) / AiManager.RunSpeed < OnTheirColumnsBy);
+
+        float ToAColumn(TfvPuddle pool)
+        {
+            var column = new Vector2(SafeColumn(state.Combos[2]), 0f);
+            return MathF.Min(Vector2.Distance(pool.At, column), state.Combos[2].HitsTheMiddle ? Vector2.Distance(pool.At, -column) : float.PositiveInfinity);
+        }
     }
 
     private IEnumerable<Hit> PlannedHits(PartyRole role) => Tasks.SelectMany(task => task.Hits).Where(hit => hit.By == role).OrderBy(hit => hit.At);
