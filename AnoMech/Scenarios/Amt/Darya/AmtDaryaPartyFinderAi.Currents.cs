@@ -12,7 +12,7 @@ public sealed partial class AmtDaryaPartyFinderAi
 {
     private void CeaselessCurrent()
     {
-        moves.Move(106.0f, () => AlongTheDiagonal(healer: new(-10f, -10f), tank: new(-2f, -2f), melee: new(5.6f, 5.6f), ranged: new(13.7f, 13.7f)));
+        moves.Move(109.7f, () => AlongTheDiagonal(healer: new(-10f, -10f), tank: new(-2f, -2f), melee: new(5.6f, 5.6f), ranged: new(13.7f, 13.7f)));
         moves.Move(113.9f, () => AlongTheDiagonal(healer: new(-14f, -17f), tank: new(-2.2f, -3.2f), melee: new(5.4f, 8.2f), ranged: new(13.6f, 16.6f)));
         moves.Move(116.0f, () => AlongTheDiagonal(healer: null, tank: new(-5.4f, -8.4f), melee: null, ranged: null));
         moves.Move(118.05f, () => AlongTheDiagonal(healer: new(-17f, -14f), tank: new(-8.6f, -5.4f), melee: new(3f, 0.6f), ranged: new(15.3f, 13f)));

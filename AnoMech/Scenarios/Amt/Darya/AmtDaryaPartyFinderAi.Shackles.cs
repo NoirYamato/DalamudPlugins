@@ -5,6 +5,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Amt.Darya.AmtDaryaConstants;
 
 namespace AnoMech.Scenarios.Amt.Darya;
@@ -13,18 +14,22 @@ public sealed partial class AmtDaryaPartyFinderAi
 {
     private const float HasSetOff = 1.2f;
     private const float StandsInACamp = 4f;
-    private const float StaysAheadOfAHuman = 2.5f;
-    private const float IsBesideAHuman = 0.3f;
+    private const float StaysAheadOfAHuman = 2.5f, StandsByAHuman = 0.9f, HasToCatchUp = 3f;
+    private const float IsBesideAHuman = 0.3f, IsByAHuman = 1.5f;
+    private const float IsOnThatRingsSide = 5f, HasSetOffForThatRing = 1.5f;
+    private const float WaitsForAHumanUntil = 297.5f;
 
     private bool tanksCampIsEast;
     private float? humanWaitsAt;
-    private IAiMove? goesOnTo;
+    private Func<IAiMove>? goesOnTo;
+    private float? humanSetsOffFrom, humansRing;
 
     private void SeaShackles()
     {
         moves.Move(278.5f, () => AiMove.Light(tank: new(0f, -4.5f), healer: new(0f, 4.5f), melee: new(-1.8f, 1.5f), ranged: new(1.8f, 1.5f)));
         clock.Add(283.2f, () => humanWaitsAt = HumansSpot?.X);
         clock.Every(0.1f, 283.3f, 285.0f, SetOffWithAHuman);
+        clock.Every(0.2f, 283.5f, 311.0f, StayWithAHuman);
         clock.Add(284.2f, () =>
         {
             if (humanWaitsAt is null) GoToTheirCamps();
@@ -35,27 +40,56 @@ public sealed partial class AmtDaryaPartyFinderAi
             GoToTheirCamps();
         });
 
-        moves.Move(290.0f, () => InTheirCamps(new(-9f, 0f), new(9f, 0f)), CloseTogether);
-        if (HasToGoRound) GoOn(295.6f, () => InTheirCamps(new(0f, -9.5f), new(0f, 9.5f)));
-        GoOn(HasToGoRound ? 297.6f : 295.6f, () => TowardTheRings(new(-6.5f, -4f)));
+        moves.Move(290.0f, () => ButForFarShoreWithAHuman(WaitsBetweenTheRings && !HasToGoRound ? HalfwayRound() : InTheirCamps(new(-9f, 0f), new(9f, 0f))), CloseTogether);
+        moves.Move(291.4f, () => WaitsBetweenTheRings && !HasToGoRound ? ButForFarShoreWithAHuman(InTheirCamps(new(0f, -9.3f), new(0f, 9.3f))) : Nowhere, CloseTogether);
+        clock.Every(0.1f, 295.2f, 301.0f, SeeWhichRingAHumanTakes);
+        GoOn(295.6f, () => TowardTheRings(WaitsBetweenTheRings ? new(-9.5f, 0f) : new(-6.5f, -4f)));
+        clock.Add(WaitsForAHumanUntil, () => looks.Send(GoesOn()));
+        clock.Add(297.6f, () =>
+        {
+            goesOnTo = () => TowardTheRings(new(-6.5f, -4f));
+            looks.Send(GoesOn());
+        });
         GoOn(299.46f, () => TowardTheRings(new(-7.5f, 2.5f)));
         GoOn(301.46f, () => TowardTheRings(new(-10f, 9.5f)));
         GoOn(303.46f, () => TowardTheRings(new(-15.6f, 15.8f)));
         GoOn(306.21f, () => TowardTheRings(new(-15.2f, -11f)));
-        clock.Every(0.2f, 295.7f, 311.0f, KeepUpWithAHuman);
     }
 
     private void GoOn(float at, Func<IAiMove> spots)
     {
-        moves.Move(at, () => ButForFarShoreWithAHuman(spots()), CloseTogether);
-        clock.Add(at, () => goesOnTo = spots());
+        clock.Add(at, () => goesOnTo = spots);
+        moves.Move(at, GoesOn, CloseTogether);
     }
+
+    private static IAiMove Nowhere => AiMove.BySeat(_ => (Vector2?)null);
+
+    private IAiMove GoesOn() => WaitsForAHuman || goesOnTo is null ? Nowhere : ButForFarShoreWithAHuman(goesOnTo());
 
     private int QuartersFromTheSolidSouth => (int)state.FirstBubbles;
 
     private bool HasToGoRound => QuartersFromTheSolidSouth % 2 == 1;
 
-    private void GoToTheirCamps() => looks.Send(InTheirCamps(new(-7f, 0f), new(7f, 0f)));
+    private bool WaitsBetweenTheRings => HasToGoRound || FarShoreWithAHuman is not null;
+
+    private bool WaitsForAHuman => world.Party.FirstHuman is not null && humansRing is null && clock.Now < WaitsForAHumanUntil - 0.01f;
+
+    private IAiMove HalfwayRound() => InTheirCamps(new(-7.2f, -7.2f), new(7.2f, 7.2f));
+
+    private void GoToTheirCamps() => looks.Send(ButForFarShoreWithAHuman(InTheirCamps(new(-7f, 0f), new(7f, 0f))));
+
+    private void SeeWhichRingAHumanTakes()
+    {
+        if (HumansSpot is not { } at) return;
+        var toTheEastRing = Vector2.Dot(at, Turned(new(1f, 0f), QuartersFromTheSolidSouth));
+        humanSetsOffFrom ??= toTheEastRing;
+        var went = toTheEastRing - humanSetsOffFrom.Value;
+        float? takes = MathF.Abs(toTheEastRing) > IsOnThatRingsSide ? MathF.Sign(toTheEastRing)
+            : humansRing is null && MathF.Abs(went) > HasSetOffForThatRing ? MathF.Sign(went) : null;
+        if (takes is null || takes == humansRing) return;
+        humansRing = takes;
+        looks.Send(GoesOn());
+    }
 
     private void SetOffWithAHuman()
     {
@@ -103,12 +137,24 @@ public sealed partial class AmtDaryaPartyFinderAi
         return AiMove.BySeat(role => role == partner ? null : spots[(int)role]);
     }
 
-    private void KeepUpWithAHuman()
+    private void StayWithAHuman()
     {
-        if (FarShoreWithAHuman is not { } partner || !world.Party.IsBotDriven(partner) || world.Party.Living(partner) is not { } bot) return;
-        if (HumansSpot is not { } at || goesOnTo?[(int)partner] is not { } ends) return;
-        var humansWay = Vector2.Distance(at, ends);
-        var spot = at + (ends - at) * MathF.Min(1f, StaysAheadOfAHuman / MathF.Max(humansWay, 0.1f));
+        if (FarShoreWithAHuman is not { } partner || !world.Party.IsBotDriven(partner) || world.Party.Living(partner) is not { } bot || HumansSpot is not { } at) return;
+        if (WaitsForAHuman || goesOnTo?.Invoke()[(int)partner] is not { } ends) StandBy(bot, at);
+        else KeepAheadOf(bot, at, ends);
+    }
+
+    private static void StandBy(SimCharacter bot, Vector2 human)
+    {
+        var (stands, apart) = (bot.Position.Flat(), Vector2.Distance(bot.Position.Flat(), human));
+        if (apart < IsByAHuman) return;
+        bot.MoveTo(Vector2.Lerp(human, stands, StandsByAHuman / apart).OnTheFloor(), apart > HasToCatchUp ? AiManager.SprintSpeed : AiManager.RunSpeed);
+    }
+
+    private static void KeepAheadOf(SimCharacter bot, Vector2 human, Vector2 ends)
+    {
+        var humansWay = Vector2.Distance(human, ends);
+        var spot = human + (ends - human) * MathF.Min(1f, StaysAheadOfAHuman / MathF.Max(humansWay, 0.1f));
         if (Vector2.Distance(bot.Position.Flat(), spot) < IsBesideAHuman) return;
         bot.MoveTo(spot.OnTheFloor(), Vector2.Distance(bot.Position.Flat(), ends) > humansWay ? AiManager.SprintSpeed : AiManager.RunSpeed);
     }
@@ -126,15 +172,18 @@ public sealed partial class AmtDaryaPartyFinderAi
         _ => new(0.8f, 0f),
     };
 
-    private IAiMove TowardTheRings(Vector2 withTheSolidSouth) =>
-        InTheirCamps(OnTheSideOf(new(-1f, 0f), withTheSolidSouth), OnTheSideOf(new(1f, 0f), withTheSolidSouth));
+    private float TanksCampsRing => world.Party.FirstHuman is { } human && humansRing is { } ring
+        ? TanksCamp.Contains(human) ? ring : -ring
+        : OnTheUsualSide(tanksCampIsEast ? 1f : -1f);
 
-    private Vector2 OnTheSideOf(Vector2 camp, Vector2 withTheSolidSouth)
+    private float OnTheUsualSide(float camp)
     {
-        var stands = HasToGoRound ? Turned(camp, 1) : camp;
-        var asTurned = Turned(withTheSolidSouth, QuartersFromTheSolidSouth);
-        return Vector2.Dot(stands, Turned(new(-1f, 0f), QuartersFromTheSolidSouth)) > 0f
-            ? asTurned
-            : Turned(withTheSolidSouth with { X = -withTheSolidSouth.X }, QuartersFromTheSolidSouth);
+        var stands = HasToGoRound ? Turned(new(camp, 0f), 1) : new Vector2(camp, 0f);
+        return MathF.Sign(Vector2.Dot(stands, Turned(new(1f, 0f), QuartersFromTheSolidSouth)));
     }
+
+    private IAiMove TowardTheRings(Vector2 withTheSolidSouth) => AiMove.BySeat(role =>
+        world.Party.Seats.Contains(role) ? OnTheSideOf(TanksCamp.Contains(role) ? TanksCampsRing : -TanksCampsRing, withTheSolidSouth) + CloseInTheirCamp(role) : (Vector2?)null);
+
+    private Vector2 OnTheSideOf(float ring, Vector2 inTheWest) => Turned(inTheWest with { X = -inTheWest.X * ring }, QuartersFromTheSolidSouth);
 }
