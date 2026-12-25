@@ -44,7 +44,7 @@ public sealed partial class AmtPariScenario
         clock.Add(131.26f, () => clone?.Cast(AmtPariActions.ClonesLongFableflight[shuffle.CloneArm]));
         Rug(132.25f, CurseClone.Position.Flat(), -CurseClone.Position.Flat());
         clock.Add(134.2f, () => ice = SpawnIce(AmtShuffle.MiddleStarts));
-        clock.Add(135.25f, () => ice?.AddStatus(StatusId.Shows, statusParam: StatusParam.Lit));
+        LightsUp(135.25f, () => [ice]);
         Bar(136.26f, ActionId.ThievesWeave);
         clock.Add(139.3f, () => carpets.AddRange(new[] { AmtShuffle.WestStarts, AmtShuffle.MiddleStarts, AmtShuffle.EastStarts }
             .Select(at => SpawnProp(BNpcBaseId.FlyingCarpet, BNpcNameId.FlyingCarpet, new Placement(at.OnTheFloor(), AmtPariPlaces.South)))));
@@ -71,11 +71,8 @@ public sealed partial class AmtPariScenario
 
         GlowsWhileCutting(155.93f, 158.20f, () => [(clone, shuffle.CloneArm)]);
         var across = -CurseClone.Position;
-        clock.Add(156.06f, () =>
-        {
-            ice?.AddStatus(StatusId.Shows, statusParam: StatusParam.Lit);
-            clone?.CastFromHelper(AmtPariActions.CarpetRidesHalf[shuffle.CloneArm], across, at: CurseClone);
-        });
+        LightsUp(156.06f, () => [ice]);
+        clock.Add(156.06f, () => clone?.CastFromHelper(AmtPariActions.CarpetRidesHalf[shuffle.CloneArm], across, at: CurseClone));
         clock.Add(156.25f, () => ice?.Cast(AmtPariActions.ChillingGleam));
         Rides(157.57f, () => clone, shuffle.CloneArm, () => across.Flat());
         clock.Add(158.66f, () =>
@@ -96,8 +93,8 @@ public sealed partial class AmtPariScenario
     private static void Fly(SimEnemy? carpet, Vector2 to)
     {
         if (carpet is null) return;
-        TurnToward(carpet, to);
         carpet.Cast(ActionId.CarpetTakesOff, to.OnTheFloor(), animationLock: 0f);
+        TurnToward(carpet, to);
         carpet.MoveTo(to.OnTheFloor(), Vector2.Distance(carpet.Position.Flat(), to) / AFlightTakes);
     }
 

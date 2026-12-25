@@ -56,6 +56,7 @@ internal static class PacketRules
         [0x62] = new(Everyone),                                 // helper name
         [0x6A] = new(Everyone),                                 // director EObj mod
         [0xB7] = new(EachOwnPlayer),                            // ground VFX
+        [0xB8] = new(Everyone, ActorArg: 1),                    // VFX on an actor
         [0xC8] = new(ZoneIn, OwnPlayer: true),                  // zone-in
         [0xDC] = new(Movement, OwnPlayer: true),                // gimmick jump
         [0xDF] = new(Movement, OwnPlayer: true),                // slide

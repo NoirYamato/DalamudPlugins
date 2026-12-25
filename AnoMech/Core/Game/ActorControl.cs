@@ -28,6 +28,7 @@ public sealed class ActorControl
     private const uint WipeResetCategory = 0x3C;
     private const uint TargetableCategory = 0x36;
     private const uint AnimationStateCategory = 0x3E;
+    private const uint VfxCategory = 0xB8;
     private const uint VoiceLineCategory = 0x46;
     private const uint LimitBreakCastCategory = 0x47;
     private const uint LimitBreakResolveCategory = 0x48;
@@ -177,9 +178,17 @@ public sealed class ActorControl
 
     public void ClearTether() => Send(ClearTetherCategory);
 
-    public void HeadMarker(uint lockonId)
+    // `at`: whom what it marks goes at, its bearer unless told otherwise.
+    public void HeadMarker(uint lockonId, uint? at = null)
     {
-        if (proxy() is { } chara) chara.ActorControl(HeadMarkerCategory, lockonId, chara.EntityId);
+        if (proxy() is { } chara) chara.ActorControl(HeadMarkerCategory, lockonId, at ?? chara.EntityId);
+    }
+
+    // A one-shot VFX sheet row on the actor itself, as Darya's icons over her are.
+    // UNVERIFIED: that p2, whom it is aimed at, is the actor again.
+    public void ShowVfx(uint vfxId)
+    {
+        if (proxy() is { } chara) chara.ActorControl(VfxCategory, vfxId, chara.EntityId);
     }
 
     public void SetModelState(byte value) => Send(ModelStateCategory, value);

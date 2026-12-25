@@ -87,7 +87,7 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
         Lash(37.85f, state.FirstHole.Values.First().IsEastOrWest() ? AmtAxis.NorthAndSouth : AmtAxis.EastAndWest);
         TurnToTheTank(44.2f, till: 44.99f);
         FirstPortent(tethers: 44.90f, bar: 44.99f, hit: 51.96f);
-        BentLines(state.FirstLines, come: 44.9f, bar: 45.35f, turns: 45.55f, bind: 52.0f, first: 53.46f, last: 53.77f);
+        BentLines(state.FirstLines, come: 44.9f, tethers: 45.26f, bar: 45.35f, turns: 45.55f, bind: 52.0f, first: 53.46f, last: 53.77f);
         clock.Add(53.5f, Follow);
 
         clock.Add(59.19f, StandStill);
@@ -106,7 +106,7 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
         clock.Add(91.7f, Follow);
         ToTheMiddle(93.80f);
         MawOfTheWolf(95.37f, state.MawsAt[0]);
-        Fangs(mark: 103.53f, bar: 103.52f, lines: [108.56f, 109.61f, 110.70f]);
+        Fangs(mark: 103.52f, bar: 103.61f, lines: [108.56f, 109.61f, 110.70f]);
         TurnToTheTank(111.9f, till: 115.87f);
 
         SteelsbreathRelease(115.87f, AmtSwordmasterActions.SteelsbreathReleaseWithLava);
@@ -118,10 +118,10 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
         Lash(133.44f, state.SecondCones.Other());
         TurnToTheTank(137.8f, till: 140.56f);
         SilentHeat(bar: 140.56f, marks: 144.62f, bind: 147.55f, goesOff: 149.66f);
-        BentLines(state.SecondLines, come: 140.3f, bar: 140.93f, turns: 140.95f, bind: 147.55f, first: 149.02f, last: 149.31f);
-        SmallSwords(AmtWave.DownTheCubbies, come: 140.3f, bar: 140.93f, AmtSwordmasterActions.WillOfTheUnderworldLong);
+        BentLines(state.SecondLines, come: 140.3f, tethers: 140.91f, bar: 141.0f, turns: 140.95f, bind: 147.55f, first: 149.02f, last: 149.31f);
+        SwordsDownTheCubbies(come: 140.3f, bar: 140.93f);
         clock.Add(147.0f, Follow);
-        FromHeaven(state.Heavens[2], marks: 151.71f, bar: 151.70f, jump: 157.10f, first: 157.16f, second: 159.30f);
+        FromHeaven(state.Heavens[2], marks: 151.71f, bar: 151.80f, jump: 157.10f, first: 157.16f, second: 159.30f);
         clock.Add(160.5f, Follow);
 
         MaleficQuartering(162.25f, influences: [166.22f, 167.24f], till: ThirdSidesHold, role => AmtSides.AllBut([.. state.ThirdHoles[role].Sides()]));
@@ -132,8 +132,7 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
         Lash(170.77f, state.ThirdCones.Other());
         MawOfTheWolf(175.47f, state.MawsAt[1]);
         TurnToTheTank(183.9f, till: 190.15f);
-        foreach (var (at, wave) in ((float[])[178.26f, 183.82f, 189.39f, 194.96f]).Zip(state.SmallWaves))
-            SmallSwords(wave, come: at - SwordsComeAhead, bar: at, AmtSwordmasterActions.WillOfTheUnderworld);
+        SwordsWaveByWave(BNpcBaseId.SmallSword, Geometry.SmallSwordsStandAt, [178.26f, 183.82f, 189.39f, 194.96f], state.SmallWaves, state.ThirdCones, AmtSwordmasterActions.WillOfTheUnderworld);
         SecondPortent(tethers: 190.06f, bar: 190.15f, hit: 197.11f);
         clock.Add(198.7f, Follow);
         ToTheMiddle(200.28f);
@@ -161,10 +160,10 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
         Lash(267.1f, state.LastCones.Other());
         TurnToTheTank(271.4f, till: 275.0f);
         clock.Add(275.0f, Follow);
-        foreach (var (at, wave) in ((float[])[274.60f, 280.17f, 285.74f, 291.27f]).Zip(state.LargeWaves)) LargeSwords(wave, come: at - SwordsComeAhead, bar: at);
+        SwordsWaveByWave(BNpcBaseId.LargeSword, Geometry.LargeSwordsStandAt, [274.60f, 280.17f, 285.74f, 291.27f], state.LargeWaves, state.LastCones, AmtSwordmasterActions.LargeWillOfTheUnderworld);
         clock.Add(296.24f, StandStill);
         SteelsbreathRelease(296.24f, AmtSwordmasterActions.SteelsbreathRelease);
-        Fangs(mark: 304.36f, bar: 304.52f, lines: [309.50f, 310.50f, 311.60f]);
+        Fangs(mark: 304.31f, bar: 304.43f, lines: [309.50f, 310.50f, 311.60f]);
         TurnToTheTank(312.9f, till: 318.8f);
         ToTheMiddle(318.80f);
         TurnNorthward(320.17f, offNorth: 0f);
@@ -256,8 +255,8 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
 
     private IReadOnlyList<SimCharacter> TheLiving => world.Party.ActiveMembers().Where(member => member.IsAlive()).ToList();
 
-    private SimEnemy? SpawnProp(uint baseId, uint nameId, Placement stands) => world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId, NameId: nameId,
-        Level: Level, EnemyList: EnemyListMode.Never, Placement: stands));
+    private SimEnemy? SpawnProp(uint baseId, uint nameId, Placement stands, bool targetable = false) => world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId,
+        NameId: nameId, Level: Level, Targetable: targetable, EnemyList: EnemyListMode.Never, Placement: stands));
 
     // -- Near and Far from Heaven --
 
@@ -325,7 +324,7 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
 
     private void Fangs(float mark, float bar, float[] lines)
     {
-        clock.Add(mark, () => boss?.AttachLockonVfx(LockonId.Fangs));
+        clock.Add(mark, () => boss?.AttachLockonVfx(LockonId.Fangs, world.Party.FirstLiving(TheHealerFirst)));
         Bar(bar, ActionId.FangsBar);
         for (var i = 0; i < lines.Length; i++)
         {
@@ -333,7 +332,7 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
             clock.Add(lines[i], () =>
             {
                 if (boss is null || world.Party.FirstLiving(TheHealerFirst) is not { } target) return;
-                boss.CastFromHelper(AmtSwordmasterActions.Fangs, target, at: boss.Placement());
+                boss.CastFromHelper(AmtSwordmasterActions.Fangs, at: boss.Placement().Face(target.Position));
             });
         }
     }
@@ -356,7 +355,7 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
     public void OnActionResolved(ActionResolved resolved)
     {
         ShowTheSides(resolved);
-        if (resolved.Action.ActionId == ActionId.EchoingEight) BreakTheRocks(resolved.Origin);
+        WearTheRocksDown(resolved);
     }
 
     public void OnTetherEnded(TetherEnded ended)

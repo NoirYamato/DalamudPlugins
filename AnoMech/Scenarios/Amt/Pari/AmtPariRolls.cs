@@ -193,12 +193,30 @@ internal static class AmtPariPlaces
 
     public static Vector2 Tower(Vector2 quarter, bool byTheSideWall) => quarter * (byTheSideWall ? new Vector2(15f, 6f) : new Vector2(6f, 15f));
 
-    // Whether a ride from one spot to another burns that spot, by the arm that glows. One that `runsOn` burns past where it stops too.
-    public static bool Burns(Vector2 from, Vector2 to, AmtArm arm, Vector2 spot, bool runsOn = false)
+    // A clone's ride at that spot goes as far as hers from wall to wall (UNVERIFIED), and so past the floor on a slanting way.
+    public static Vector2 RidesTo(this AmtWall wall, Vector2 at)
+    {
+        var stands = wall.Stands();
+        var way = at - stands;
+        return stands + (way.Length() > 0.1f ? Vector2.Normalize(way) : -wall.Way()) * Geometry.ClonesRideFor;
+    }
+
+    // Where that way leaves the floor.
+    public static Vector2 LeavesTheFloor(this AmtWall wall, Vector2 to)
+    {
+        var stands = wall.Stands();
+        var way = Vector2.Normalize(to - stands);
+        return stands + way * MathF.Min(UntilAWall(stands.X, way.X), UntilAWall(stands.Y, way.Y));
+
+        static float UntilAWall(float at, float way) => MathF.Abs(way) < 0.001f ? float.PositiveInfinity : (MathF.CopySign(Geometry.ClonesStandOut, way) - at) / way;
+    }
+
+    // Whether a ride from one spot to another burns that spot, by the arm that glows.
+    public static bool Burns(Vector2 from, Vector2 to, AmtArm arm, Vector2 spot)
     {
         var way = Vector2.Normalize(to - from);
         var along = Vector2.Dot(spot - from, way);
-        return along >= 0f && (runsOn || along <= Vector2.Distance(from, to)) && Vector2.Dot(spot - from, arm.Of(way)) > 0f;
+        return along >= 0f && along <= Vector2.Distance(from, to) && Vector2.Dot(spot - from, arm.Of(way)) > 0f;
     }
 
     // -- Tiles and crosses --

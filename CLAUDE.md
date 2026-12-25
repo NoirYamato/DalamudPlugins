@@ -1758,9 +1758,10 @@ to a file). Party-only, no solo or multiplayer; the enrage isn't played.
   down she turns to her next. A swing kills whoever isn't a tank, as at every other fight here, which is a simplification: in
   the fight they mostly live through one.
 - Familiar Call (`AmtDaryaWave`): two rows and two columns of animals for each lane wave, two bombs or chickens facing each
-  other on one axis for each cone wave. Echoed Serenade shows the order by one icon over her each, and Echoed Reprise plays the
-  same animals again with no icon, on other lanes. After Aqua Spear the lanes go round in one cycle, outer, inner, middle, and
-  the fourth wave is the first again; the Reprise never starts where the Serenade did.
+  other on one axis for each cone wave. Echoed Serenade shows the order by one icon over her each, a VFX on her (`ShowVfx`) from
+  half a second into the bar and every 2 s, and Echoed Reprise plays the same animals again with no icon, on other lanes. After
+  Aqua Spear the lanes go round in one cycle, outer, inner, middle, and the fourth wave is the first again; the Reprise never
+  starts where the Serenade did.
 - Alluring Order: a march by each player's own arrow, 18 y in 3 s, and a Tidalspout on two of the four, for exactly two each:
   with one, three or four in it, it kills all but a tank. The first ends in the two corners Swimming in the Air left dry, clear
   of its puddles by under a yalm; the second in the rings of Sunken Treasure, whose cracked bubble goes off with them and the
@@ -1786,9 +1787,10 @@ to a file). Party-only, no solo or multiplayer; the enrage isn't played.
   cross would share a row or column with the player's crosses a tile farther out. Far Shore's other one stays with a player
   from the shackles to the end, by her too, and the others wait at the rings' axis for it to choose one, until 297.5. A player
   tied by Near Shore is read as east or west only (it has to stand on one of those sides).
-- UNVERIFIED besides what the code marks: the icons over her (from the notes alone), that the duty's track starts with the
-  pull, that the edge shows by no map effect, that the layouts and orders seen are all there are, what Piercing Plunge and her
-  swings ask of a tank, and that she says nothing (no line is known).
+- UNVERIFIED besides what the code marks: the icons over her and the cracks of the rings and bubbles (from the notes alone),
+  that the animals, rings and bubbles come as the bar ends and not a second later, that the duty's track starts with the pull,
+  that the edge shows by no map effect, that the layouts and orders seen are all there are, what Piercing Plunge and her swings
+  ask of a tank, and that she says nothing (no line is known).
 - Tests: `AmtDaryaScenarioTests` (every cast, hit, status, marker, tether and move at its time, each later start against the
   whole fight, every area from just inside and just outside, one mistake at a time, and what a player God mode keeps up is left
   with), `AmtDaryaStateTests`, `AmtDaryaPartyFinderAiTests` (the bots beside a player who takes another's place) and the human
@@ -1814,23 +1816,27 @@ the Quarterings and the player beside the bots). Party-only, no solo or multipla
   a ring on the first and the second mark. A hit leaves its player vulnerable, and nobody lives through a second one. Whoever
   shares the Prey's one sword dies with a Damage Down and the Prey is left clean; one alone under two dies too.
 - Unyielding Will (`AmtBentLine`) runs along a row or a column to the joint beside its player and from there at the player, so
-  the last leg comes from another side than the first. Within 1.7 y of the lane there is no last leg, and the tether from the
-  joint to its player is gone while it stands there.
+  the last leg comes from another side than the first, by a sword of its own that comes up at the joint (`Bent.LastSword`).
+  Within 1.7 y of the lane there is no last leg, and the tether from the joint to its player is gone while it stands there.
 - Quartering 1 leaves each player one side, two players to each of two. Whoever has a line is tethered from its open side too,
   and hands the tether to the other with that side. Quartering 2 leaves two across from each other, 3 two next to each other,
   all four different, of which a tether then shuts one, and 4 leaves one, all four different. The last shuts all.
+  With each hit of Malefic Portent comes the Malefic Influence that shuts the side its tether was on.
 - The lava leaves the middle and a cubby at each wall from 120.9 to 225.2 (`AmtFloors.InTheLava`) and kills at once. It is an
   event object's beat (`Beat.LavaRises`, `Beat.LavaSinks`). At Quartering 2 a line and a small sword run down each cubby, and
   each player needs one of its own; one whose line comes from one of its open sides has one cubby alone.
 - Four waves of small swords cross the middle in Quartering 3, two over every spot, and only one over a cubby, where the last
   is taken with the one side left. Four of large ones cross it in Quartering 4, two over every spot, one of which a rock has
-  to stop (`IsInARocksShadow`, 1.8 y to each side of its middle, all the way behind it). An arm of the last stars over a rock
-  breaks it.
+  to stop (`IsInARocksShadow`, 1.8 y to each side of its middle, all the way behind it). Each four stand at the walls 7 s before
+  they hit, so the next show before the last have gone off. Of a set's first four the two along his first cones come 1.9 s
+  ahead of the others.
+- A Lash of Light takes 3% of a rock's health and a large sword 12%, so that the last wave breaks the two that stand
+  (`WearTheRocksDown`). An arm of the last stars over a rock breaks it at once. Its fire goes with it.
 - His cones, Echoes, wounds and rocks leave a Damage Down for 30 s when lived through once, which fails the run, and kill at
   the second in the same moment, but not a tank, as at ASS's bosses (`Scenarios/Mistakes.cs`). The largest rock kills a tank
   within 15 y and the others within 24, which takes in the middle.
 - Maw of the Wolf goes at any one of them, a roll for each of the two (`AmtSwordmasterState.MawsAt`), and he turns to that one
-  as the bar begins. His Fangs all go at the healer.
+  as the bar begins. His Fangs all go at the healer, whom the sign over him names (What a hit shows before it lands).
 - A bond screams as it runs out, and at whoever is left of it as soon as the other falls.
 - He stands 1.1 s after the pull before he runs, glides to the middle before each set of cones and onto whom he jumps at, and
   turns to the tank as the next bar starts, but holds his facing through it. For his cones, Waiting Wounds and Malefic
@@ -1840,12 +1846,13 @@ the Quarterings and the player beside the bots). Party-only, no solo or multipla
   Eight, either wall and either cubby at Quartering 2 and either corner with its bond. At Quartering 1 they take its tether
   however near him it holds it, and then keep clear of wherever along the row it bends its line. They walk the lava, the heat
   and the rocks by `WayRound` and past the Plummets by `WalkPlan`, planned anew as more rocks show.
-- They set off for the next swords half a second after those have shown, and wait out the heat before they run for the last
+- They set off for the next swords about 2 s after the last have gone off, and wait out the heat before they run for the last
   wave's cubby, since a player's can lie at its mouth (`WayRound` walks into a hole that its goal lies in).
 - Two walks leave next to no time to spare: back from Silent Eight's tiles, about 0.3 s on foot, and from between a star's
   arms right across to the last Waiting Wounds. The human suite goes by the beat at both.
 - UNVERIFIED besides what the code marks: where the smaller Plummets fall (no log shows it; they lie as the notes have them,
-  in one of two ways), how long the two rocks stand, what the edge shows, and that he says nothing (no line is known).
+  in one of two ways), when the first four small swords come up, that a rock's fire goes with it, what the edge shows, and that
+  he says nothing (no line is known).
 - Tests: `AmtSwordmasterScenarioTests` (every cast, hit, status, marker and tether at its time, his moves and facings, each
   later start against the whole fight, who each attack hits and spares, one mistake at a time, a player in God mode),
   `AmtSwordmasterStateTests`, `AmtSwordmasterPartyFinderAiTests` (where the strat puts each at every puzzle, and what the bots
@@ -1883,12 +1890,15 @@ the ends of the chains), each with a waymark preset of its own. Party-only, no s
 - Spurning Flames: four waves of four stains on tiles that leave two walls' middles clear one after the other (`AmtStains`),
   and four pairs of pillars, 10 y round where their player stood as the bar began. The chains tie a tank with any of the other
   three (`AmtChained`) and break once the two are 35 y further apart than they stood as they came.
-- Doubling: each clone takes a player of its own, all four as near to theirs as can be, so the walls the party stands by
-  decide who has which. Its half goes from its wall toward where its player stood as the bar began, on the side of its arm,
-  and unlike her own rides burns on past that player to the far wall. The board's rule (`Towers`): a player with a clone that
-  is about to move takes the tower in the quarter on that clone's arm and stands to that side in it, steps across once the
-  spot is locked, and the two others take what is left. A tower's hit and a cut come 0.7 s apart, and both kill all but a
-  tank; an empty tower wipes.
+- A bauble lights up by a timeline and gets its status 0.4 s later. A rug's two ends lie there a second before the line
+  between them.
+- Doubling: she is gone from 237.26 to 255.43, untargetable and out of sight but the same actor (What a hit shows before it
+  lands). Each clone takes a player of its own, all four as near to theirs as can be, so the walls the party stands by decide
+  who has which. It goes from its wall by where its player stood as the bar began, and its half, on the side of its arm, unlike
+  her own rides burns past that player and off the floor (`AmtWall.RidesTo`, 40 y). The board's rule (`Towers`): a player with a
+  clone that is about to move takes the tower in the quarter on that clone's arm and stands to that side in it, steps across
+  once the spot is locked, and the two others take what is left. A tower's hit and a cut come 0.7 s apart, and both kill all
+  but a tank; an empty tower wipes.
 - The last Kindled Flame: the bots share it near and far, as parties play it. The document has the supports left and the DPS
   right looking in, the tank and the melee trading for both flames on one side; beside a player who stands so they do that.
 - A mistake that is lived through once gives a Damage Down for 30 s and fails the run (`Scenarios/Mistakes.cs`). Any two hits
@@ -2001,8 +2011,18 @@ agree with where we hit (every fight checked on 2026-12-24).
   (FRU Twin Stillness' rear half, the line a dash leaves behind it).
 - A line through its caster is cast from there with `AreaSpec.StartsBehind`, not from its far end.
 - An event object that has gone off goes with `SimEventObject.FadeAway`: `FadeOut` alone leaves it standing unseen, and the next
-  set is read with it. A `SimEnemy` leaves by itself.
+  set is read with it. A `SimEnemy` leaves by itself. One the fight takes off with a beat of its own (`PlayBeat`: AMT Darya's
+  deadly tiles, rings and bubbles) gets that beat first, since it is by the beat that others know it is gone. What burns
+  on the floor (heat, a pillar, the fire under a rock) goes with `SimEventObject.BurnOut` instead, by its state.
 - What goes off one after another is spawned in that order. Two that spawn on one frame reach the client in either.
+- The sign over a boss for a line at one player names that player (`AttachLockonVfx(lockon, at)`: AMT Lone Swordmaster's Fangs).
+  Without it the line runs from the boss to himself.
+- An icon over an actor that isn't a head marker is a VFX on that actor (`SimCharacter.ShowVfx`), not one placed on the ground
+  where it stands, which nobody can tell whose it is.
+- A boss that leaves and comes back within its fight stays one actor, untargetable and out of sight (AMT Pari's Doubling): a
+  fight is over for whoever follows it once its boss is gone.
+- What can be hit in the fight is targetable, its rocks too (AMT Lone Swordmaster), and a prop that lights up plays its timeline
+  as well as its status.
 - `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
 
 ## Sent before a spawn lands

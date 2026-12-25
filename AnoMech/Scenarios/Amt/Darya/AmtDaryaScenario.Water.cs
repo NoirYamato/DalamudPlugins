@@ -135,8 +135,9 @@ public sealed partial class AmtDaryaScenario
     private static List<Vector2> BubblesOnThatSide(AmtDaryaWall wall, float side) =>
         [.. new[] { -1f, 1f }.Select(aside => (wall.Way() * side + new Vector2(wall.Way().Y, wall.Way().X) * aside) * 8f)];
 
-    // UNVERIFIED: that a bubble cracks as a ring does, as long before it bursts.
     private const float CracksBeforeItBursts = 10.2f;
+    // UNVERIFIED.
+    private const float CracksAgainAfter = 3f;
 
     private void SunkenTreasure(float bar, float shows, List<Vector2> rings, List<Vector2> first, List<Vector2> last, float bursts, float lastBursts)
     {
@@ -151,11 +152,19 @@ public sealed partial class AmtDaryaScenario
         List<SimEventObject?> up = [];
         clock.Add(shows, () => up = OnTheFloor(eObjId, spots));
         clock.Add(at - CracksBeforeItBursts, () => up.ForEach(one => one?.PlayBeat(Beat.Cracks, Beat.CracksMask)));
+        clock.Add(at - CracksBeforeItBursts + CracksAgainAfter, () => up.ForEach(one => one?.PlayBeat(Beat.CracksAgain, Beat.CracksAgainMask)));
         clock.Add(at, () =>
         {
             foreach (var spot in spots) FromHelper(action, FlatOn(spot));
-            up.ForEach(one => one?.FadeAway());
+            up.ForEach(Goes);
         });
+    }
+
+    // Its beat is what tells others that it is gone.
+    private static void Goes(SimEventObject? one)
+    {
+        one?.PlayBeat(Beat.Goes, Beat.GoesMask);
+        one?.FadeAway();
     }
 
     // -- Aqua Spear --
@@ -191,7 +200,7 @@ public sealed partial class AmtDaryaScenario
         clock.Add(TheTilesGoAt, () =>
         {
             state.DeadlyTiles.Clear();
-            shown.ForEach(tile => tile?.FadeAway());
+            shown.ForEach(Goes);
         });
     }
 

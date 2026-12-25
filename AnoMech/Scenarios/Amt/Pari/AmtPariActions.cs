@@ -78,9 +78,9 @@ public static class AmtPariActions
         DeathExplanation = rule,
     });
 
-    private static IReadOnlyDictionary<AmtArm, EnemyAction> RidesHalf(uint rightArms, string rule, bool runsOn = false) => ByArm(rightArms, (actionId, arm) => new(actionId)
+    private static IReadOnlyDictionary<AmtArm, EnemyAction> RidesHalf(uint rightArms, string rule) => ByArm(rightArms, (actionId, arm) => new(actionId)
     {
-        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = new WhoeverIsBesideTheWay(arm, runsOn) },
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = new WhoeverIsBesideTheWay(arm) },
         Effects = AMistake,
         Timing = new() { ImpactDelay = AfterTheBar + 0.18f },
         DeathExplanation = rule,
@@ -103,7 +103,7 @@ public static class AmtPariActions
 
     public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> FirstFableflight = Strip(ActionId.FirstFableflight, DoublingRule);
     public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> SecondFableflight = Strip(ActionId.SecondFableflight, DoublingRule);
-    public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> DoublingsHalf = RidesHalf(ActionId.DoublingsHalf, DoublingRule, runsOn: true);
+    public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> DoublingsHalf = RidesHalf(ActionId.DoublingsHalf, DoublingRule);
 
     // -- Half the floor --
 
@@ -245,11 +245,10 @@ public static class AmtPariActions
     };
 }
 
-// A ride burns that side of the way from where the rider set off to where it stops, no further along than either end, or across the
-// whole floor where it `runsOn`.
-internal sealed class WhoeverIsBesideTheWay(AmtArm arm, bool runsOn) : ITargetAdjustment
+// A ride burns that side of the way from where the rider set off to where it stops, no further along than either end.
+internal sealed class WhoeverIsBesideTheWay(AmtArm arm) : ITargetAdjustment
 {
     public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
         => ctx.Party.ActiveMembers().Where(member => member.IsAlive()
-            && AmtPariPlaces.Burns(ctx.Caster.Position.Flat(), ctx.Origin.Position.Flat(), arm, member.Position.Flat(), runsOn)).ToList();
+            && AmtPariPlaces.Burns(ctx.Caster.Position.Flat(), ctx.Origin.Position.Flat(), arm, member.Position.Flat())).ToList();
 }

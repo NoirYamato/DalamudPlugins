@@ -212,7 +212,11 @@ public abstract class SimCharacter : ISimObject, IPositioned
     internal bool WalksWith(INavigated walker) => ReferenceEquals(Motion, walker);
 
 
-    public void AttachLockonVfx(uint lockonId) => ActorControl.HeadMarker(lockonId);
+    // `at`: whom it is for, where it stands over another, e.g. a boss whose line goes at a player.
+    public void AttachLockonVfx(uint lockonId, SimCharacter? at = null) => ActorControl.HeadMarker(lockonId, at?.EntityId);
+
+    // A one-shot VFX sheet row on this actor. One at a point of the floor is SimWorld.PlaceGroundVfx.
+    public void ShowVfx(uint vfxId) => ActorControl.ShowVfx(vfxId);
 
     // FIXME: minor, keep track of tethers and slots attached to character
     public bool HasTetherInSlot0(ushort tetherId)

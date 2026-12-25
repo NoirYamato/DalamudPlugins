@@ -134,9 +134,9 @@ public class AmtDaryaScenarioTests
     {
         AmtDaryaState? state = null;
         var run = Play(null, Random.Shared.Next(), Rolled, probe: p => state ??= State(p));
-        var shown = run.Rows.Where(r => r["kind"] is "ac" or "ac_self" && r["id"] == GroundVfx).Select(r => (At: Time(r), Icon: Lockon(r))).OrderBy(icon => icon.At).ToList();
+        var shown = run.Rows.Where(r => r["kind"] is "ac" or "ac_self" && r["id"] == OverHer).Select(r => (At: Time(r), Icon: Lockon(r))).OrderBy(icon => icon.At).ToList();
 
-        Assert.That(shown.Select(icon => icon.At), Is.EqualTo(new[] { 32.38f, 34.38f, 36.38f, 38.38f, 206.37f, 208.37f, 210.37f, 212.37f }).Within(0.07f));
+        Assert.That(shown.Select(icon => icon.At), Is.EqualTo(new[] { 31.98f, 33.98f, 35.98f, 37.98f, 205.97f, 207.97f, 209.97f, 211.97f }).Within(0.07f));
         Assert.That(shown.Select(icon => icon.Icon), Is.EqualTo(state!.FirstCall.Concat(state.SecondCall).Select(wave => AmtDaryaScenario.IconOf(wave.Animal))));
     }
 
@@ -173,7 +173,32 @@ public class AmtDaryaScenarioTests
             Assert.That(gained.Count(t => MathF.Abs(t - at) < 0.08f), Is.EqualTo(4), $"at {at}");
     }
 
-    private const string HeadMarker = "0x22", GroundVfx = "0xB7";
+    [Test]
+    public void TheVulnerabilityLastsTwoSeconds()
+    {
+        var gained = Play(null, Random.Shared.Next(), Rolled).Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.MagicVulnerabilityUp}").ToList();
+
+        Assert.That(gained.Select(Lasts), Is.All.EqualTo(2f).Within(0.1f));
+    }
+
+    // It lies there unseen for a second yet once it has gone.
+    [Test]
+    public void WhateverLiesOnTheFloorTellsThatItGoes()
+    {
+        var rows = Play(null, Random.Shared.Next(), Rolled).Rows;
+        List<float> Beats(uint eObjId, string beat) => rows.Where(r => r["actor_name"] == $"EObj{eObjId}" && r["kind"] == "ac" && r["p"] == beat).Select(Time).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Beats(EObjId.Ring, "0x10,0x20"), Is.EqualTo((float[])[.. Times(4, 160.26f), .. Times(4, 295.06f)]).Within(0.07f));
+            Assert.That(Beats(EObjId.Ring, "0x40,0x80"), Is.EqualTo((float[])[.. Times(4, 163.26f), .. Times(4, 298.06f)]).Within(0.07f));
+            Assert.That(Beats(EObjId.Ring, "0x4,0x8"), Is.EqualTo((float[])[.. Times(4, 170.46f), .. Times(4, 305.26f)]).Within(0.07f));
+            Assert.That(Beats(EObjId.Bubble, "0x4,0x8"), Is.EqualTo((float[])[170.46f, 176.98f, .. Times(2, 305.26f), .. Times(2, 311.76f)]).Within(0.07f));
+            Assert.That(Beats(EObjId.Tile, "0x4,0x8"), Is.EqualTo(Times(13, 273f)).Within(0.07f));
+        });
+    }
+
+    private const string HeadMarker = "0x22", OverHer = "0xB8";
 
     private static uint Lockon(Dictionary<string, string> row) => Convert.ToUInt32(row["p"].Split(',')[0], 16);
 
