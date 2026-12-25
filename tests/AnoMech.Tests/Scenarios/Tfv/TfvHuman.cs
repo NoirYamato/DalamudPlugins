@@ -23,7 +23,7 @@ internal sealed record TfvHumanPlay(PartyRole Seat, TfvHumanPace Pace, float Lat
 // boss drains first, who bears the sin and where the Flameborn are.
 internal sealed class TfvHuman
 {
-    private const float WalkSpeed = 6f, SprintSpeed = 7.8f, SprintsWalksOf = 8f;
+    private const float WalkSpeed = 6f, SprintSpeed = 7.8f, SprintsWalksOf = 8f, OnTheBeat = 0.25f;
     private const uint AnAttack = 97;
 
     private readonly TfvHumanPlay play;
@@ -31,6 +31,7 @@ internal sealed class TfvHuman
     private TfvFight fight = null!;
     private ScenarioProbe probe = null!;
     private float lastTick;
+    private bool hurries;
 
     private TfvHuman(TfvHumanPlay play) => this.play = play;
 
@@ -49,6 +50,7 @@ internal sealed class TfvHuman
             Probe = new TfvHuman(play).Tick,
         });
 
+
     private void Tick(ScenarioProbe p)
     {
         var delta = p.Time - lastTick;
@@ -60,9 +62,28 @@ internal sealed class TfvHuman
             state = ((TfvScenario)p.Game.ActiveScenario!).LastState!;
             fight = state.Fight;
         }
+        Cleanses();
+        hurries = false;
         if (delta <= 0f || me.MovementLocked || fight.Holds(me)) return;
         Walk(me, OnTheFloor(Goal(me)), delta);
     }
+
+    private float doomedSince = float.PositiveInfinity;
+
+    // A healer sees who has Doom and is rid of it about a second later.
+    private void Cleanses()
+    {
+        if (Seat != H || All.Select(probe.Member).FirstOrDefault(member => member?.HasStatus(TfvConstants.StatusId.Doom) == true) is not { } doomed)
+        {
+            doomedSince = float.PositiveInfinity;
+            return;
+        }
+        doomedSince = MathF.Min(doomedSince, fight.Now);
+        if (fight.Now > doomedSince + 1f + play.Late) Presses(TfvConstants.ActionId.Esuna, doomed);
+    }
+
+    private static void Presses(uint action, SimCharacter on) =>
+        ((FakeUserActions)Natives.UserActions).Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, action, (ulong)on.GameObjectId));
 
     // ---- what it looks at
 
@@ -91,7 +112,7 @@ internal sealed class TfvHuman
         < 107f => Aside(Spot(new(-3f, -5f), new(0.4f, 1f), new(-4.6f, 1.8f), new(-7.6f, 0f)), atMost: 0.5f),
         < 121f => MyCorner,
         < 131.5f => Seat == T ? InTheGaol(0) : OutOfTheEruptions(124.44f, InTheHalves),
-        < 172f => Seat == T ? InTheGaol(Seen < 147f ? 0 : 1) : FightsTheFonts,
+        < 170.5f => Seat == T ? InTheGaol(Seen < 147f ? 0 : 1) : FightsTheFonts,
         < 179.7f => Seat == T ? new(0f, -3f) : OutOfTheEruptions(172.6f, InTheHalves),
         < 190.6f => new(0.3f, -0.6f),
         < 202.6f => ThroughTheBounds(1, 190.65f, inPairs: false),
@@ -101,7 +122,7 @@ internal sealed class TfvHuman
         < 255.2f => WithTheSin(MyPair),
         < 270.3f => WithTheSin(InTheLash(1, 259.41f)),
         < 283.1f => WithTheSin(MyPair),
-        < 291.3f => ThroughTheBounds(2, 282.87f, inPairs: true),
+        < 293.9f => ThroughTheBounds(2, 282.87f, inPairs: true),
         < 297.5f => MyChainSpot,
         < 311f => WithTheSin(MyPair),
         < 326.6f => new(state.GriefDrainsFirst[0] ? 4.6f : 3f, state.GriefDrainsFirst[0] ? -9.4f : -6f),
@@ -139,6 +160,7 @@ internal sealed class TfvHuman
                      (433.2f, 437.4f, Own), (527f, 533.4f, Own),
                  })
             if (Seen >= from && Seen < until) return StepsInto(InTheMiddle(colour), from);
+        if (Seen is >= 271.2f and < 278f && fight.Crime.Bearer != probe.Member(Seat)) return StepsInto(lash.Window == 2 ? TfvPuddle.DarkEast : TfvPuddle.DarkMiddle, 271.2f);
         if (Seen is >= 392.8f and < 397f && fight.Flames.Up.Count == 0) return StepsInto(TfvPuddle.LightMiddle, 392.8f);
         return Seen switch
         {
@@ -176,16 +198,18 @@ internal sealed class TfvHuman
     // ---- Bounds of Sin, the walls' blasts and the Blade
 
     // Out through a gap the last icicle hasn't filled, or in the middle when the arrows point outward; by twos the party splits.
+    // It counts the icicles, so it is no later than a quarter second, and sprints out when it would be.
     private Vector2 ThroughTheBounds(int time, float bar, bool inPairs)
     {
+        hurries = play.Late > OnTheBeat;
         var roll = state.Bounds[time];
         var gap = roll.LastGaps[0];
-        var after = Seen - bar;
+        var after = fight.Now - MathF.Min(play.Late, OnTheBeat) - bar;
         if (after < 7.1f) return new(0.2f, -0.3f);
         if (inPairs)
         {
             var north = MathF.Abs(gap.Y) > 0.5f;
-            var toTheFirst = DoesAsOthers != (time == 0 ? north ? Seat is T or M : Seat is T or R : north ? Seat is T or M : Seat is T or H);
+            var toTheFirst = time == 0 ? DoesAsOthers != (north ? Seat is T or M : Seat is T or R) : north ? MyChainSpot.Y < 0f : MyChainSpot.X < 0f;
             gap = north ? new(0f, toTheFirst ? -1f : 1f) : new(toTheFirst ? -1f : 1f, 0f);
         }
         if (!roll.GetOut)
@@ -197,8 +221,8 @@ internal sealed class TfvHuman
             };
         if (after < 7.5f) return gap * 3f;
         var out_ = gap * 11.6f;
-        if (time == 2 && after > 8.7f) return RoundTheRing(MyChainSpot);
-        if (time == 1 && after > 9.4f) return RoundTheRing(BesideTheWall(1));
+        if (time == 2 && after > 8.7f && Me.Length() > 10.3f) return RoundTheRing(MyChainSpot);
+        if (time == 1 && after > 9.4f && Me.Length() > 10.3f) return RoundTheRing(BesideTheWall(1));
         return out_;
     }
 
@@ -276,15 +300,20 @@ internal sealed class TfvHuman
     // The tank before the others, the healer and the ranged a little behind the melee.
     private Vector2 InTheLash(int time, float mark)
     {
-        var planned = time switch { 0 => 0, 1 => 2, _ => 1 };
-        if (DoesAsOthers && time < 2) planned = 2 - planned;
-        if (fight.Spinelash.IsBroken(planned)) planned = Enumerable.Range(0, 3).First(window => !fight.Spinelash.IsBroken(window));
-        var x = (planned - 1) * 13.6f;
+        if (lash.Time != time)
+        {
+            var planned = time switch { 0 => 0, 1 => 2, _ => 1 };
+            if (DoesAsOthers && time < 2) planned = 2 - planned;
+            lash = (time, fight.Spinelash.IsBroken(planned) ? Enumerable.Range(0, 3).First(window => !fight.Spinelash.IsBroken(window)) : planned);
+        }
+        var x = (lash.Window - 1) * 13.6f;
         if (Seen > mark + 5.5f && state.SpinelashOn[time] != Seat) x = fight.Grief!.Position.X;
         return time == 2
             ? new(x, Spot(new(0f, -5.4f), new(0f, 1.6f), new(0f, -3.4f), new(0f, 1.1f)).Y)
             : new Vector2(x, Spot(new(0f, -4f), new(0f, 1.8f), new(0f, 0.3f), new(0f, 3f)).Y) + new Vector2(MathF.Sin(play.AsideBearing * MathF.PI / 180f) * play.Aside, 0f);
     }
+
+    private (int Time, int Window) lash = (-1, 0);
 
     // ---- the gaol
 
@@ -313,9 +342,9 @@ internal sealed class TfvHuman
 
     private IReadOnlyList<Vector2> InTheHalves => Seat switch
     {
-        H => [new(4.2f, 13.2f), new(-3f, 13.2f), new(0.6f, 6.8f), new(7f, 11f)],
-        M => [new(14f * East, -4.8f), new(17.4f * East, -10.8f), new(10.4f * East, -11.2f), new(16.4f * East, -4.4f)],
-        _ => [new(-18.6f * East, -4.8f), new(-18.6f * East, -12.2f), new(-12.6f * East, -9.4f), new(-16.4f * East, -3.4f)],
+        H => [new(4.2f, 13.2f), new(-3f, 13.2f), new(-0.6f, 6.6f), new(7f, 11f)],
+        M => [new(14f * East, -4.8f), new(17.4f * East, -10.8f), new(10.4f * East, -11.2f), new(11f * East, -4.2f)],
+        _ => [new(-18.6f * East, -4.8f), new(-18.6f * East, -12.2f), new(-12.4f * East, -9.4f), new(-13.6f * East, -2.4f)],
     };
 
     private Vector2 FightsTheFonts
@@ -336,11 +365,14 @@ internal sealed class TfvHuman
     {
         var which = Seen < first ? 0 : Math.Min(3, 1 + (int)((Seen - first) / 2f));
         var spot = spots[which];
-        var burning = fight.Eruptions.Burning;
+        foreach (var one in fight.Eruptions.Burning) firstSeen.TryAdd(one, fight.Now);
+        var burning = fight.Eruptions.Burning.Where(one => firstSeen[one] <= Seen).ToList();
         if (burning.All(one => Vector2.Distance(one, spot) > 6.5f)) return spot;
         return TheRoom.Where(at => burning.All(one => Vector2.Distance(one, at) > 6.6f) && (!fight.Gaol.IsShut || Vector2.Distance(at, new(0f, -8f)) > 8f))
             .DefaultIfEmpty(spot).MinBy(at => Vector2.Distance(at, spot) + 0.6f * Vector2.Distance(at, Me));
     }
+
+    private readonly Dictionary<Vector2, float> firstSeen = [];
 
     private static readonly Vector2[] TheRoom = [.. from x in Enumerable.Range(-19, 39) from z in Enumerable.Range(-14, 29) select new Vector2(x, z)];
 
@@ -427,7 +459,7 @@ internal sealed class TfvHuman
         }
     }
 
-    private void Hits(TfvFlame flame) => ((FakeUserActions)Natives.UserActions).Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, AnAttack, (ulong)flame.Enemy.GameObjectId));
+    private static void Hits(TfvFlame flame) => Presses(AnAttack, flame.Enemy);
 
     // Stands beyond wherever it is to go next, on the line from it to there, with its ring's width to spare.
     private Vector2 Tows(TfvFlame flame, Lead lead)
@@ -482,7 +514,7 @@ internal sealed class TfvHuman
         ((FakeLocalPlayerInput)Natives.PlayerInput).MovementInputActive = far >= 0.01f;
         if (far < 0.01f) return;
         var toward = RoundThePools(at, to);
-        var speed = play.Pace == TfvHumanPace.Sprinting && far >= SprintsWalksOf ? SprintSpeed : WalkSpeed;
+        var speed = play.Pace == TfvHumanPace.Sprinting && far >= SprintsWalksOf || hurries ? SprintSpeed : WalkSpeed;
         var next = at + (toward - at) / MathF.Max(0.001f, Vector2.Distance(at, toward)) * MathF.Min(Vector2.Distance(at, toward), speed * delta);
         me.SetPosition(new Placement(new Vector3(next.X, 0f, next.Y), MathF.Atan2(next.X - at.X, next.Y - at.Y)));
     }

@@ -10,8 +10,8 @@ namespace AnoMech.Scenarios.Tfv;
 
 public sealed partial class TfvPartyFinderAi
 {
-    private const float InsideTheGap = 1.4f, PastTheGap = 11.3f;
-    private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.6f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f, SettledAfter = 7.65f;
+    private const float InsideTheGap = 0.4f, PastTheGap = 11.3f, ClearOfTheIcicles = 10.3f, IciclesAreDownAfter = 9.4f;
+    private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.72f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f, SettledAfter = 7.72f;
 
     private void WaitsInTheMiddle(float at) => walker.Go(at, Together(Vector2.Zero));
 
@@ -41,6 +41,9 @@ public sealed partial class TfvPartyFinderAi
         SideOf(role, one => GapsAreNorthAndSouth(roll)
             ? firstToTheNorth(one) ? -Vector2.UnitY : Vector2.UnitY
             : firstToTheWest(one) ? -Vector2.UnitX : Vector2.UnitX, settles: bar + SettledAfter);
+
+    private Vector2? OnceOutOfTheRing(PartyRole role, float bar, Func<Vector2> then) =>
+        fight.Now > bar + IciclesAreDownAfter || At(role).Length() > ClearOfTheIcicles ? then() : null;
 
     private PartyRole? makesRoom;
 
@@ -149,19 +152,27 @@ public sealed partial class TfvPartyFinderAi
 
     private const float LaneOfTheSideWindows = 13.4f;
 
+    private (int Time, int Window) lane = (-1, 0);
+
     private float Lane(int time, float mark, int window)
     {
-        var planned = LaneOf(window);
-        if (fight.Now < mark + 0.3f || Human is not { } human || WhereTheHumanIs is not { } at) return planned;
+        if (lane.Time != time) lane = (time, window);
+        if (fight.Now < mark + 0.3f || Human is not { } human || WhereTheHumanIs is not { } at) return LaneOf(lane.Window);
         if (state.SpinelashOn[time] == human) return at.X;
-        var goes = fight.Now < mark + 2f ? HumansHeading()?.X : null;
-        var taken = Enumerable.Range(0, 3).Where(other => other != window && !fight.Spinelash.IsBroken(other) && (goes is { } way
-            ? (at.X - planned) * way > 4f && (LaneOf(other) - at.X) * way > -2f
-            : MathF.Abs(at.X - LaneOf(other)) < 4f)).OrderBy(other => MathF.Abs(at.X - LaneOf(other))).Select(other => (int?)other).FirstOrDefault();
-        return taken is { } other ? LaneOf(other) : planned;
-
-        static float LaneOf(int window) => (window - 1) * LaneOfTheSideWindows;
+        lane = (time, GoesToward(at, window) ?? lane.Window);
+        return LaneOf(lane.Window);
     }
+
+    private int? GoesToward(Vector2 at, int planned)
+    {
+        var whole = Enumerable.Range(0, 3).Where(window => !fight.Spinelash.IsBroken(window)).OrderBy(window => MathF.Abs(at.X - LaneOf(window))).ToList();
+        if (HumansHeading() is not { } heading || MathF.Abs(heading.X) < 0.5f)
+            return whole.Where(window => MathF.Abs(at.X - LaneOf(window)) < 4f).Select(window => (int?)window).FirstOrDefault();
+        var ahead = whole.Where(window => (LaneOf(window) - at.X) * heading.X > -2f).ToList();
+        return ahead.Contains(planned) ? planned : ahead.Select(window => (int?)window).FirstOrDefault();
+    }
+
+    private static float LaneOf(int window) => (window - 1) * LaneOfTheSideWindows;
 
     private void SharesTheLash(int time, float mark, int window, float from)
     {

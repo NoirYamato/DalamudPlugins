@@ -35,12 +35,14 @@ public sealed partial class TfvPartyFinderAi
         SharesTheLash(1, mark: 259.41f, window: 2, from: 255.2f);
         walker.Go(255.3f, PassesTheSin);
 
-        walker.Go(270.1f, Together(new(7.5f, 1f)));
-        EveryoneTakes(role => ForcesThePass(role) ? TfvPuddle.LightMiddle : TfvPuddle.DarkEast, SecondPassIsForcedFrom, 278f);
+        walker.Go(270.1f, role => (CameFromTheEastWindow ? new Vector2(7.5f, 1f) : new Vector2(-1f, 0.6f)) + Beside(role));
+        EveryoneTakes(role => ForcesThePass(role) ? TfvPuddle.LightMiddle : CameFromTheEastWindow ? TfvPuddle.DarkEast : TfvPuddle.DarkMiddle, SecondPassIsForcedFrom, 278f);
         walker.Go(270.2f, PassesTheSin);
         walker.Go(274.6f, InPairs);
         walker.Go(274.7f, PassesTheSin);
     }
+
+    private bool CameFromTheEastWindow => lane is not { Time: 1, Window: 0 or 1 };
 
     private void BoundsWithChains()
     {
@@ -50,7 +52,7 @@ public sealed partial class TfvPartyFinderAi
         walker.Go(283.3f, PassesTheSin);
         walker.Go(bar + FreeToWalkAfter, role => ExitOf(roll, bar, role, Northern, Western) * InsideTheGap + Beside(role) * 0.7f);
         walker.Go(bar + OutThroughTheGapAfter, role => ExitOf(roll, bar, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f, sprints: true);
-        walker.Go(bar + 8.6f, role => FromTheExit(roll, role, ChainSpot(role, 1)), sprints: true);
+        walker.Go(bar + 8.6f, role => OnceOutOfTheRing(role, bar, () => FromTheExit(roll, role, ChainSpot(role, 1))), sprints: true);
         walker.Go(297.4f, InPairs);
         walker.Go(299f, PassesTheSin);
         walker.Go(305.9f, role => FollowsTheHumansRing(role, role is T or M ? InFront : Behind));
