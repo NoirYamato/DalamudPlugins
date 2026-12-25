@@ -48,23 +48,23 @@ internal sealed class TopP4BlueScreenPullLogs : ITopPullLogMeasures
         ("aim 1", "Round 1's aim (the repeats' cast)", "AimEveryonesLine);", 1),
         ("beams 1", "Round 1's beams", "FireBeams);", 1),
         ("ring cast 1", "The first Wave Repeater's cast", "ringHelper?.Cast(Actions.WaveRepeater, ", 1),
-        ("visual 32534 1", "Omega's first 32534", "omega?.Cast(P4ActionId.WaveCannonVisual)", 1),
+        ("visual 32534 1", "Omega's first 32534", "omega?.Cast(P4ActionId.WaveCannonVisual,", 1),
         ("line stacks 1", "Round 1's line stacks", "FireLineStacks(0)", 1),
         ("markers 2", "Round 2's markers", "MarkStackTargets(1)", 1),
         ("ring 2 1", "The first Wave Repeater's second ring", "ringHelper?.Cast(Actions.WaveRepeaterRing2)", 1),
         ("aim 2", "Round 2's aim", "AimEveryonesLine);", 2),
-        ("visual 32534 2", "Omega's second 32534", "omega?.Cast(P4ActionId.WaveCannonVisual)", 2),
+        ("visual 32534 2", "Omega's second 32534", "omega?.Cast(P4ActionId.WaveCannonVisual,", 2),
         ("beams 2", "Round 2's beams", "FireBeams);", 2),
         ("ring 3 1", "The first Wave Repeater's third ring", "ringHelper?.Cast(Actions.WaveRepeaterRing3)", 1),
         ("ring 4 1", "The first Wave Repeater's fourth ring", "ringHelper?.Cast(Actions.WaveRepeaterRing4)", 1),
-        ("visual 31618 1", "Omega's 31618", "omega?.Cast(P4ActionId.WaveCannonVisual2)", 1),
+        ("visual 31618 1", "Omega's 31618", "omega?.Cast(P4ActionId.WaveCannonVisual2,", 1),
         ("line stacks 2", "Round 2's line stacks", "FireLineStacks(1)", 1),
         ("markers 3", "Round 3's markers", "MarkStackTargets(2)", 1),
         ("aim 3", "Round 3's aim", "AimEveryonesLine);", 3),
         ("ring cast 2", "The second Wave Repeater's cast", "ringHelper?.Cast(Actions.WaveRepeater, ", 2),
-        ("visual 31619 1", "Omega's 31619", "omega?.Cast(P4ActionId.WaveCannonVisual3)", 1),
+        ("visual 31619 1", "Omega's 31619", "omega?.Cast(P4ActionId.WaveCannonVisual3,", 1),
         ("beams 3", "Round 3's beams", "FireBeams);", 3),
-        ("visual 31620 1", "Omega's 31620", "omega?.Cast(P4ActionId.WaveCannonVisual4)", 1),
+        ("visual 31620 1", "Omega's 31620", "omega?.Cast(P4ActionId.WaveCannonVisual4,", 1),
         ("line stacks 3", "Round 3's line stacks", "FireLineStacks(2)", 1),
         ("ring 2 2", "The second Wave Repeater's second ring", "ringHelper?.Cast(Actions.WaveRepeaterRing2)", 2),
         ("ring 3 2", "The second Wave Repeater's third ring", "ringHelper?.Cast(Actions.WaveRepeaterRing3)", 2),
@@ -216,7 +216,7 @@ internal sealed class TopP4BlueScreenPullLogs : ITopPullLogMeasures
 
     public IEnumerable<LogFinding> Findings()
     {
-        var (castAt, castSeconds) = SimSource.EventTime(Scenario, "omega?.Cast(P4ActionId.WaveCannonCast)");
+        var (castAt, castSeconds) = SimSource.EventTime(Scenario, "omega?.Cast(P4ActionId.WaveCannonCast,");
         foreach (var (key, name, line, occurrence) in Timeline)
         {
             var (where, seconds) = SimSource.EventTime(Scenario, line, occurrence);
@@ -290,14 +290,10 @@ internal sealed class TopP4BlueScreenPullLogs : ITopPullLogMeasures
         };
 
         var headings = new Spread(omegaHeadings.Select(h => TopPull.AngleBetween(h, Math.PI) * 180 / Math.PI));
-        yield return new LogFinding(Section, "Omega faces north the whole phase: his heading off north at his casts",
-            SimSource.Line(Scenario, "UNVERIFIED: Omega faces north for the whole phase"), "0 degrees", headings.Describe(" degrees"),
+        yield return new LogFinding(Section, "Omega faces north from his Wave Cannon on: his heading off north at his casts",
+            SimSource.Line(Scenario, "Placement OmegaSpot = new(Vector3.Zero, MathF.PI)"), "0 degrees", headings.Describe(" degrees"),
             headings.Count == 0 ? Verdict.NotInTheseLogs : headings.Max < 1 ? Verdict.Matches : Verdict.Differs);
 
-        yield return new LogFinding(Section, "Whether the marker, rings, beams and line stacks show from an invisible helper",
-            $"{SimSource.Line(Scenario, "UNVERIFIED: whether the instant rings, beams and line stacks show")}, "
-            + SimSource.Line(Scenario, "UNVERIFIED: whether the marker shows"),
-            "the sim casts them from invisible helpers", "what the client draws is not logged", Verdict.NotInTheseLogs);
         yield return new LogFinding(Section, "P4's weather and music", SimSource.Line(Constants, "byte Weather ="),
             $"P3's: weather {TopP4Constants.Weather}, BGM {TopP4Constants.Bgm}", "ACT logs neither", Verdict.NotInTheseLogs);
     }
