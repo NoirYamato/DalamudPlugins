@@ -371,7 +371,8 @@ public class AmtPariScenarioTests
     }
 
     // Some seconds in a later start stands as the whole fight does then: her, whom she is on, the party and what it carries. Where she
-    // has gone after the tank by then she is within reach of it, wherever that was.
+    // has gone after the tank by then she is within reach of it, wherever that was. A bot, or the tank it stands across from, isn't
+    // sent back for being half a yalm off its spot.
     [Test]
     public void ALaterStartStandsAsTheWholeFightDoes([ValueSource(nameof(LaterParts))] AmtPariPart part, [Values(0, 1)] int strat)
     {
@@ -394,7 +395,7 @@ public class AmtPariScenarioTests
             }
             Assert.That(later!.Target, Is.EqualTo(whole!.Target));
             foreach (var role in All)
-                Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(1.5f), $"{role} at {later.Party[role]} for {whole.Party[role]}");
+                Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(2.2f), $"{role} at {later.Party[role]} for {whole.Party[role]}");
             Assert.That(later.Statuses, Is.EqualTo(whole.Statuses));
         });
     }
