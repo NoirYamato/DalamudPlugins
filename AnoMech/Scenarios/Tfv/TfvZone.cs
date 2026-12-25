@@ -30,6 +30,20 @@ public static class TfvZone
                 new(WaymarkSlot.Three, new Vector3( -5.50f, 0f,  13.75f)),
                 new(WaymarkSlot.Four,  new Vector3( -5.50f, 0f, -13.50f)),
             ]),
+            new WaymarkLayout("FAE safety",
+            [
+                new(WaymarkSlot.A,     new Vector3( 18.00f, 0f, -13.00f)),
+                new(WaymarkSlot.B,     new Vector3(  8.00f, 0f,  -6.50f)),
+                new(WaymarkSlot.C,     new Vector3(-10.00f, 0f,   0.00f)),
+                new(WaymarkSlot.D,     new Vector3(-18.00f, 0f,  13.00f)),
+                new(WaymarkSlot.One,   new Vector3(  5.75f, 0f, -13.50f)),
+                new(WaymarkSlot.Two,   new Vector3(  5.75f, 0f,  13.75f)),
+                new(WaymarkSlot.Three, new Vector3( -5.50f, 0f,  13.75f)),
+                new(WaymarkSlot.Four,  new Vector3( -5.50f, 0f, -13.50f)),
+            ]),
         ],
     };
+
+    // UNVERIFIED: its weather, and that it has no track of its own.
+    public static readonly IPhase Whole = new Phase(Instance, "", 171, 0);
 }
