@@ -68,11 +68,10 @@ public static class AmtSwordmasterActions
         DeathExplanation = HeavenRule,
     };
 
-    private const int TwoSwordsNeed = 2;
-
-    private static readonly IEnemyActionEffect[] ThePreysAlone = [Damage(OnTheVulnerable), On(new TheCaught(count => count > 1), DamageDown)];
-    private static readonly IEnemyActionEffect[] ForTwo =
-        [Damage(OnTheVulnerable, split: Stack(TwoSwordsNeed, understacked: TankBuster)), On(new TheCaught(count => count < TwoSwordsNeed), DamageDown)];
+    // Whoever has no part in the jump lives through the hit and is thrown off to its death.
+    private static readonly IEnemyActionEffect[] ThePreysAlone = [Damage(OnTheVulnerable), On(new WhoeverIsNotThePrey(), DamageDown, Instakill())];
+    // UNVERIFIED: that a tank alone under two swords dies as anybody does.
+    private static readonly IEnemyActionEffect[] ForTwo = [Damage(OnTheVulnerable), On(new OneAlone(), DamageDown, Instakill())];
 
     public static readonly EnemyAction JumpNearAlone = Jump(ActionId.JumpNearAlone, ThePreysAlone);
     public static readonly EnemyAction JumpFarAlone = Jump(ActionId.JumpFarAlone, ThePreysAlone);
@@ -100,7 +99,7 @@ public static class AmtSwordmasterActions
 
     private static readonly IEnemyActionEffect[] FromASide =
     [
-        On(new TheShut(isShut: true), Damage(ThroughAnInvulnerability, Lethal)),
+        On(new TheShut(isShut: true), Damage(ThroughAnInvulnerability, Lethal), DamageDown),
         On(new TheShut(isShut: false), Damage()),
     ];
 
@@ -231,7 +230,7 @@ public static class AmtSwordmasterActions
     {
         Effects = [Damage(OnTheStruck, split: Stack(FangsNeed, understacked: TankBuster))],
         Timing = new() { ImpactDelay = 0.36f },
-        DeathExplanation = "his fangs run three times through somebody, a line all four share",
+        DeathExplanation = "his fangs run three times through the healer, a line all four share",
     };
 
     // -- The rocks --
@@ -253,7 +252,11 @@ public static class AmtSwordmasterActions
 
     public static readonly EnemyAction Plummet = new(ActionId.Plummet)
     {
-        Effects = [Damage(split: Falloff(Geometry.PlummetKillsWithin))],
+        Effects =
+        [
+            On(new WhoeverIsNoTank(), Damage(split: Falloff(Geometry.PlummetKillsWithin))),
+            On(new OnlyThose(DamageCheck.IsTank), Damage(split: Falloff(Geometry.PlummetKillsATankWithin))),
+        ],
         Timing = new() { ImpactDelay = AfterTheBar + 0.68f },
         DeathExplanation = "the largest rock kills whoever is near; stand in the corner across from it",
     };
@@ -271,10 +274,14 @@ internal sealed class WhoeverIsNoTank : ITargetAdjustment
     public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits) => hits.Where(hit => !DamageCheck.IsTank(hit)).ToList();
 }
 
-// All of those caught, or none, by how many they are.
-internal sealed class TheCaught(Func<int, bool> are) : ITargetAdjustment
+internal sealed class WhoeverIsNotThePrey : ITargetAdjustment
 {
-    public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits) => are(hits.Count) ? hits : [];
+    public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits) => hits.Where(hit => hit != ctx.Target).ToList();
+}
+
+internal sealed class OneAlone : ITargetAdjustment
+{
+    public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits) => hits.Count == 1 ? hits : [];
 }
 
 // Whoever has the side the hit comes from shut, or open.

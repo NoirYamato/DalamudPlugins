@@ -11,7 +11,6 @@ namespace AnoMech.Scenarios.Amt.Swordmaster;
 public sealed class AmtSwordmasterState
 {
     private const float FirstLinesLieAt = 10f, SecondLinesLieAt = 5f;
-    private const int FangsATime = 3, TimesHeBaresHisFangs = 3;
 
     public AmtSwordmasterPart StartsWith { get; }
     public float StartsAt { get; }
@@ -49,13 +48,13 @@ public sealed class AmtSwordmasterState
     public AmtAxis LastCones { get; }
     public IReadOnlyList<AmtWave> LargeWaves { get; }
 
-    // UNVERIFIED: that he picks them at random each time.
-    public IReadOnlyList<IReadOnlyList<PartyRole>> FangsAt { get; }
+    // Whom he turns to as each Maw of the Wolf begins.
+    public IReadOnlyList<PartyRole> MawsAt { get; }
 
     // The run's own, for the strat to look at.
     internal SimEnemy? Boss { get; set; }
-    // The two Portents of the first Quartering while they can be passed on.
-    internal List<SimTether> Portents { get; } = [];
+    // The first Quartering's Portents while they can be passed on, each by the line whose holder it started on.
+    internal List<(AmtBentLine Line, SimTether Tether)> Portents { get; } = [];
     // Where the last Echoing Hush, Silent Eight or Silent Heat went down, and where the heat still burns.
     internal List<Vector2> Echoes { get; } = [];
     internal List<Vector2> Heat { get; } = [];
@@ -108,8 +107,11 @@ public sealed class AmtSwordmasterState
         var largeWaves = Shuffled(AmtWave.All, rng);
         LargeWaves = overrides.LargeWaves ?? largeWaves;
 
-        FangsAt = Enumerable.Range(0, TimesHeBaresHisFangs)
-            .Select(_ => (IReadOnlyList<PartyRole>)Enumerable.Range(0, FangsATime).Select(_ => OneOf(seats.Roles, rng)).ToList()).ToList();
+        MawsAt = ((PartyRole?[])[overrides.FirstMawAt, overrides.SecondMawAt]).Select(pick =>
+        {
+            var rolled = OneOf(seats.Roles, rng);
+            return pick ?? rolled;
+        }).ToList();
     }
 
     // Where he stands with the party off the rocks' diagonal, ahead of the last Quartering.

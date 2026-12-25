@@ -29,6 +29,8 @@ public sealed class AmtSwordmasterStateOverrides
     public PerRoleSetting<AmtFirstTask> FirstTask { get; set; } = new();
     public AmtEcho? FirstEcho { get; set; }
     public AmtSide? LastWounds { get; set; }
+    public PartyRole? FirstMawAt { get; set; }
+    public PartyRole? SecondMawAt { get; set; }
 
     public PerRoleSetting<AmtAxis> SecondHoles { get; set; } = new();
     public PerRoleSetting<AmtSide> SecondLine { get; set; } = new();
@@ -62,7 +64,13 @@ public sealed class AmtSwordmasterStateOverrides
     public SettingsConflicts Validate()
     {
         var conflicts = new SettingsConflicts();
-        if (!PerRole.SeatsActive) return conflicts;
+        if (!PerRole.SeatsActive)
+        {
+            TheKeptHoleIsOneOfTheTwo(ThirdHoles.Mine, KeptHole.Mine);
+            return conflicts;
+        }
+
+        foreach (var role in PartySeats.Light.Roles) TheKeptHoleIsOneOfTheTwo(ThirdHoles[role], KeptHole[role]);
         foreach (var mark in Enum.GetValues<AmtMark>())
             foreach (var heaven in Heavens)
                 conflicts.AtMost(1, heaven.Marks.Held(PartySeats.Light, mark), "the same mark of Near or Far from Heaven");
@@ -82,5 +90,11 @@ public sealed class AmtSwordmasterStateOverrides
             && AmtSideExtensions.NorthAndSouth.Any(side => FirstHole.Held(PartySeats.Light, side).Count > 0))
             conflicts.Add("The first Malefic Quartering opens sides across from each other alone.");
         return conflicts;
+
+        void TheKeptHoleIsOneOfTheTwo(AmtCorner? holes, AmtSide? kept)
+        {
+            if (holes is { } two && kept is { } one && !two.Sides().Contains(one))
+                conflicts.Add("The side left open at the third Malefic Quartering is one of the two that were open before it.");
+        }
     }
 }

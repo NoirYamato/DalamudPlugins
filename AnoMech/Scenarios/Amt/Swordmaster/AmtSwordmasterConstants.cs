@@ -143,8 +143,9 @@ public static class AmtSwordmasterConstants
         public const float RocksStandAt = 5.5f;
         public const float FireUnderARockReaches = 2.5f;
         public const float ARocksShadowIsWide = 3.6f;
-        // UNVERIFIED: nobody was seen inside it but close by.
-        public const float PlummetKillsWithin = 15f;
+        // UNVERIFIED: both, as nobody was seen well inside either.
+        public const float PlummetKillsWithin = 24f;
+        public const float PlummetKillsATankWithin = 15f;
         // UNVERIFIED: that the bonds snap here, and that they are given so long.
         public const float BondsSnapPast = 30f;
         public const float BondsHoldFor = 8f;

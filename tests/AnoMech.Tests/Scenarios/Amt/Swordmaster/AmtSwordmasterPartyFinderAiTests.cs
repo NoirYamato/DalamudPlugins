@@ -55,12 +55,58 @@ public class AmtSwordmasterPartyFinderAiTests
         {
             if (!p.Crossed(50f)) return;
             var state = AmtSwordmasterScenarioTests.State(p);
-            holders = [.. state.Portents.Select(tether => ((ISimPartyMember)tether.A!).Role)];
+            holders = [.. state.Portents.Select(portent => ((ISimPartyMember)portent.Tether.A!).Role)];
             lines = state.FirstLines.Select(line => line.On).ToList();
         });
 
         Assert.That(holders, Has.Length.EqualTo(2));
         Assert.That(holders.Concat(lines), Is.EquivalentTo(All));
+    }
+
+    // However near him or far off a player holds it.
+    [Test]
+    public void ItsPartnerTakesAPlayersTether([Values(3f, 4f, 8f, 11f)] float away)
+    {
+        PartyRole? holder = null;
+        AmtSwordmasterScenarioTests.Play(AmtSwordmasterPart.Pull, Random.Shared.Next(), o => (o.FirstHole[MainTank], o.FirstTask[MainTank]) = (AmtSide.North, AmtFirstTask.Line),
+            MainTank, [new Takeover(44.5f, new Vector2(-1f, away))], 49.1f, p =>
+            {
+                if (p.Crossed(49f)) holder = ((ISimPartyMember)AmtSwordmasterScenarioTests.State(p).Portents.Single(portent => portent.Line.On == MainTank).Tether.A!).Role;
+            }, passes: false, godMode: false);
+
+        Assert.That(holder, Is.Not.Null.And.Not.EqualTo(MainTank));
+    }
+
+    // Wherever along the row a player bends its line, off his axis or on it, by its own wall or by the other.
+    [Test]
+    public void ThePartyLeavesAPlayersLineRoom([Values(-9f, -5.5f, -2f, 0f, 1f, 2f, 5f, 9f)] float alongTheRow, [Values] bool isLate)
+    {
+        for (var seed = 1; seed <= 4; seed++)
+        {
+            var run = AmtSwordmasterScenarioTests.Play(AmtSwordmasterPart.Pull, seed, o => (o.FirstHole[MainTank], o.FirstTask[MainTank]) = (AmtSide.North, AmtFirstTask.Line),
+                MainTank, [new Takeover(44.5f, new Vector2(0f, 8f))], 55f, p =>
+                {
+                    if (!p.Crossed(isLate ? 51.2f : 49.5f)) return;
+                    var line = AmtSwordmasterScenarioTests.State(p).FirstLineOn(MainTank)!;
+                    p.Member(MainTank)!.SetPosition(new Vector3(alongTheRow, 0f, line.Lane > 0f ? 14f : 4f));
+                }, passes: false, godMode: false);
+            Assert.That(run.Deaths, Is.Empty, $"seed {seed}");
+            Assert.That(run.Failures, Is.Empty, $"seed {seed}");
+        }
+    }
+
+    // On the markers there.
+    [Test]
+    public void EachHasATileAtSilentEight()
+    {
+        var stood = Stood(AmtSwordmasterPart.Echoes, 94.1f, _ => { });
+        Assert.Multiple(() =>
+        {
+            AssertStands(stood, MainTank, new(-7f, -15f));
+            AssertStands(stood, MeleeDpsA, new(7f, -15f));
+            AssertStands(stood, RegenHealer, new(-7f, 17f));
+            AssertStands(stood, PhysRangedDps, new(7f, 17f));
+        });
     }
 
     // The two with the same sides stand across from each other and each has a cubby of its own on an open side.
@@ -93,6 +139,47 @@ public class AmtSwordmasterPartyFinderAiTests
         }, MainTank, [new Takeover(142.5f - AmtSwordmasterParts.FightClock(AmtSwordmasterPart.Lava), there)]);
 
         Assert.That(CubbyAt(stood[MeleeDpsA]), Is.EqualTo(taken.Across()));
+    }
+
+    // The ranged has to have the player's cubby at the last wave, before which its heat goes out.
+    [Test]
+    public void NoneWalksIntoAPlayersHeat([Values(12.5f, 14f, 16f, 18f)] float deep)
+    {
+        var starts = AmtSwordmasterParts.FightClock(AmtSwordmasterPart.Lava);
+        var burnt = new HashSet<PartyRole>();
+        AmtSide? endsIn = null;
+        AmtSwordmasterScenarioTests.Play(AmtSwordmasterPart.Lava, Random.Shared.Next(), AmtSwordmasterScenarioTests.Rolled, MainTank,
+            [new Takeover(143f - starts, new Vector2(-5f, -deep)), new Takeover(151f - starts, new Vector2(0f, 1f))], 199f - starts, p =>
+            {
+                burnt.UnionWith(All.Where(role => role != MainTank && p.Member(role)!.HasStatus(AmtSwordmasterConstants.StatusId.BleedsInTheHeat)));
+                if (p.Crossed(198.8f - starts)) endsIn = CubbyAt(p.Member(PhysRangedDps)!.Position.Flat());
+            }, passes: false, godMode: true);
+
+        Assert.That(burnt, Is.Empty);
+        Assert.That(endsIn, Is.EqualTo(AmtSide.North));
+    }
+
+    // Each stays where it took the last swords till the next have shown where they go.
+    [TestCase(AmtSwordmasterPart.ThirdQuartering, 183.82f, 189.39f, 194.96f)]
+    [TestCase(AmtSwordmasterPart.LargeSwords, 280.17f, 285.74f, 291.27f)]
+    public void NoneSetsOffAheadOfTheNextSwords(AmtSwordmasterPart part, params float[] bars)
+    {
+        var starts = AmtSwordmasterParts.FightClock(part);
+        var stood = new Dictionary<PartyRole, Vector2>();
+        var gone = new List<(PartyRole, float, float)>();
+        AmtSwordmasterScenarioTests.Play(part, Random.Shared.Next(), stopAt: bars[^1] + 1f - starts, probe: p =>
+        {
+            foreach (var bar in bars)
+            foreach (var role in All)
+            {
+                var stands = p.Member(role)!.Position.Flat();
+                if (p.Crossed(bar - 1.5f - starts)) stood[role] = stands;
+                if (p.Crossed(bar + 0.3f - starts)) gone.Add((role, bar, Vector2.Distance(stood[role], stands)));
+            }
+        });
+
+        Assert.That(gone, Has.Count.EqualTo(12));
+        Assert.That(gone, Has.All.Matches<(PartyRole, float, float Far)>(one => one.Far < 0.5f));
     }
 
     // Two swords from open sides cross where each stands, and at the last wave one from the side that stays open.

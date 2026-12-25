@@ -102,11 +102,11 @@ public sealed partial class AmtSwordmasterScenario
             state.Portents.Clear();
             foreach (var line in state.FirstLines)
                 if (world.Party.Living(line.On) is { } first && boss is not null)
-                    state.Portents.Add(world.Tether(End.Passable(first, PassedWithin, PassableEnd.MinInterceptForward), boss, TetherId.Portent(state.FirstHole[line.On]), hit - tethers + 0.1f));
+                    state.Portents.Add((line, world.Tether(End.Passable(first, PassedWithin, PassableEnd.MinInterceptForward), boss, TetherId.Portent(state.FirstHole[line.On]), hit - tethers + 0.1f)));
         });
         clock.Add(hit, () =>
         {
-            foreach (var (line, tether) in state.FirstLines.Zip(state.Portents))
+            foreach (var (line, tether) in state.Portents)
                 if (tether is { IsActive: true, A: { } holder } && holder.IsAlive()) Strike(holder, state.FirstHole[line.On], FirstSidesHold);
         });
     }
@@ -137,29 +137,37 @@ public sealed partial class AmtSwordmasterScenario
 
     // -- Unyielding Will: a sword that runs in along its lane and turns at the joint beside its player --
 
-    // UNVERIFIED: how near its lane a player has to stand for the first leg to be all there is.
-    private const float ItTurnsNoMoreWithin = Geometry.LineIsWide / 2f;
+    // How near its lane a player has to stand for the first leg to be all there is.
+    private const float ItTurnsNoMoreWithin = 1.7f;
     private const float AJointFollowsEvery = 0.1f, AJointRunsAt = 9f, ReachesTheJointAfter = 0.2f, ALineLeavesAfter = 1.5f;
 
-    private void BentLines(IReadOnlyList<AmtBentLine> lines, float come, float bar, float bind, float first, float last)
+    private sealed class Bent(AmtBentLine line, SimEnemy? sword, SimEnemy? joint)
     {
-        var props = new List<(AmtBentLine Line, SimEnemy? Sword, SimEnemy? Joint)>();
-        clock.Add(come, () => props.AddRange(lines.Select(line => (line,
+        public AmtBentLine Line => line;
+        public SimEnemy? Sword => sword;
+        public SimEnemy? Joint => joint;
+        public SimTether? LastLegShows { get; set; }
+    }
+
+    // `turns`: from when a tether shows that the line has a last leg, as long as its player is off the lane.
+    private void BentLines(IReadOnlyList<AmtBentLine> lines, float come, float bar, float turns, float bind, float first, float last)
+    {
+        var props = new List<Bent>();
+        clock.Add(come, () => props.AddRange(lines.Select(line => new Bent(line,
             SpawnProp(BNpcBaseId.LineSword, BNpcNameId.ForceOfWill, new Placement(line.AtTheWall.OnTheFloor(), line.From.Inward())),
             SpawnProp(BNpcBaseId.Joint, BNpcNameId.ForceOfWill, new Placement(Beside(line) ?? line.AtTheWall.OnTheFloor(), line.From.Inward()))))));
-        clock.Add(bar, () =>
+        clock.Add(bar, () => props.ForEach(prop =>
         {
-            foreach (var (line, sword, joint) in props)
-            {
-                if (sword is null || joint is null) continue;
-                sword.Cast(ActionId.UnyieldingWill, joint, animationLock: 0f);
-                world.Tether(sword, joint, TetherId.UnyieldingWill, first - bar);
-                if (world.Party.Living(line.On) is { } target) world.Tether(joint, target, TetherId.UnyieldingWill, last - bar);
-            }
-        });
+            if (prop.Sword is not { } sword || prop.Joint is not { } joint) return;
+            sword.Cast(ActionId.UnyieldingWill, joint, animationLock: 0f);
+            world.Tether(sword, joint, TetherId.UnyieldingWill, first - bar);
+        }));
         clock.Every(AJointFollowsEvery, come + AJointFollowsEvery, bind, () => props.ForEach(prop =>
         {
-            if (Beside(prop.Line) is { } there && prop.Joint is { } joint && joint.Position.FlatDistance(there) > 0.02f) joint.MoveTo(there, AJointRunsAt);
+            if (Beside(prop.Line) is not { } there || prop.Joint is not { } joint || world.Party.Living(prop.Line.On) is not { } target) return;
+            if (joint.Position.FlatDistance(there) > 0.02f) joint.MoveTo(there, AJointRunsAt);
+            if (there.FlatDistance(target.Position) <= ItTurnsNoMoreWithin) prop.LastLegShows?.Despawn();
+            else if (clock.Now >= turns && prop.LastLegShows is not { IsActive: true }) prop.LastLegShows = world.Tether(joint, target, TetherId.UnyieldingWill, last - clock.Now);
         }));
         clock.Add(bind, () => props.ForEach(prop =>
         {
