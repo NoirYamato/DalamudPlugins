@@ -42,7 +42,7 @@ public sealed partial class AmtSwordmasterPartyFinderAi
         var tether = state.FirstLines.Zip(state.Portents).Where(one => one.First == line).Select(one => one.Second).FirstOrDefault();
         var isPassed = tether?.A is not ISimPartyMember holder || holder.Role != line.On;
         if (role == line.On) return isPassed || clock.Now >= ItWaitsNoLongerThan ? WhereTheLineBendsRight(line) : FromTheOpenSide(role, TheLineWaitsAt, 2f * APairStandsApart);
-        if (isPassed || world.Party.Living(line.On) is null) return FromTheOpenSide(role, InHisReach, 2f * APairStandsApart);
+        if (isPassed || world.Party.Living(line.On) is null) return FromTheOpenSide(role, InHisReach, 0f);
         return Him + Vector2.Normalize(Spot(line.On) - Him) * TheTetherIsTakenAt;
     }
 
@@ -54,7 +54,7 @@ public sealed partial class AmtSwordmasterPartyFinderAi
     }
 
     private const float ByHim = 5.5f, DeepInACubby = 18.4f;
-    private const float RunsForItsCubbyAt = 142.4f, IsOnItsWayToACubby = 8f;
+    private const float RunsForItsCubbyAt = 142.4f, IsOnItsWayToACubby = 4f;
 
     private void TheSecondQuartering()
     {

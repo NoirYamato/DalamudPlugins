@@ -315,22 +315,27 @@ internal sealed class AmtSwordmasterHuman
         }
     }
 
+    // The outer two choose their end as they line up, the inner two where they run and only when they are bound to each other.
     private float MyPlaceInTheLine => play.Seat switch
     {
-        MainTank => -7.5f,
+        MainTank => play.IsContrary ? 7.5f : -7.5f,
         MeleeDpsA => -3f,
         RegenHealer => 3f,
-        _ => 7.5f,
+        _ => play.IsContrary ? -7.5f : 7.5f,
     };
 
     private float MyCorner
     {
         get
         {
+            if (play.Seat is MainTank or PhysRangedDps) return MathF.Sign(MyPlaceInTheLine);
             var (one, other) = state.Bonds.Single(bond => bond.One == play.Seat || bond.Other == play.Seat);
-            var partner = one == play.Seat ? other : one;
-            var goes = play.Seat is MainTank || play.Seat == MeleeDpsA && partner != MainTank || partner == PhysRangedDps ? -1f : 1f;
-            return play.IsContrary ? -goes : goes;
+            return (one == play.Seat ? other : one) switch
+            {
+                MainTank => 1f,
+                PhysRangedDps => -1f,
+                _ => play.Seat == MeleeDpsA != play.IsContrary ? -1f : 1f,
+            };
         }
     }
 

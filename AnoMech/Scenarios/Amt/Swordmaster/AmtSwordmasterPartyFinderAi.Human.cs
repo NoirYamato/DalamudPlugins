@@ -11,7 +11,7 @@ public sealed partial class AmtSwordmasterPartyFinderAi
     private const float ReadsItsWayAhead = 0.8f;
     private const float FastestOnFoot = 8f;
     private const float TakesTheOtherSide = 2.5f;
-    private const float AStepOffItsSpot = 2.2f;
+    private const float AStepOffItsSpot = 2.2f, AStepIsLessThan = 0.6f;
     private const float StandsByHim = 12f;
 
     private Vector2? wasAt;
@@ -41,6 +41,8 @@ public sealed partial class AmtSwordmasterPartyFinderAi
         goesTo = stands + gone * ReadsItsWayAhead;
     }
 
+    private bool HasStopped => Human is { } human && Vector2.Distance(goesTo, Spot(human)) < AStepIsLessThan;
+
     private Vector2? TowardTheHuman => Human is not null && Vector2.Distance(goesTo, Him) is > 1f and < StandsByHim ? Vector2.Normalize(goesTo - Him) : null;
 
     private Vector2 WithTheHumansLayout(PartyRole role, Func<PartyRole, Vector2> layout, PartyRole prey, PartyRole circle)
@@ -55,8 +57,8 @@ public sealed partial class AmtSwordmasterPartyFinderAi
         }
         else mirrored = false;
         var turned = new Vector2(1f, mirrored ? -1f : 1f);
-        var off = goesTo - its * turned;
-        return layout(role) * turned + (off.Length() < AStepOffItsSpot ? off : Vector2.Zero);
+        var off = Spot(human) - its * turned;
+        return layout(role) * turned + (off.Length() < AStepOffItsSpot && HasStopped ? off : Vector2.Zero);
     }
 
     private static T TheOneItTakes<T>(Vector2 goes, params (T Which, Vector2 Lies)[] choices) => choices.MinBy(choice => Vector2.Distance(choice.Lies, goes)).Which;
