@@ -4,6 +4,8 @@ namespace AnoMech.Scenarios.Top.P4BlueScreen;
 
 public sealed class TopP4BlueScreenSettingsWindow
 {
+    private static readonly PartyRole[] Melee = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB];
+
     public TopP4BlueScreenStateOverrides Overrides { get; } = new();
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
@@ -16,6 +18,7 @@ public sealed class TopP4BlueScreenSettingsWindow
         {
             for (var set = 0; set < TopP4BlueScreenState.Sets; set++)
                 Overrides.SetOneLightPartyInSet(set, null);
+            Overrides.LimitBreakSeat = null;
             if (solo) ResetMine();
         }
         if (SettingsGrid.Begin("##p4bluescreen"))
@@ -25,6 +28,8 @@ public sealed class TopP4BlueScreenSettingsWindow
                 if (solo) DrawMarker(set);
                 DrawOneLightParty(set);
             }
+            Overrides.LimitBreakSeat = SettingsGrid.Seat("Melee limit break:", "##p4limitbreak", Overrides.LimitBreakSeat, Melee,
+                "The melee who presses limit break 3 on Omega once he is back from his reboot. Auto: M1.");
             SettingsGrid.End();
         }
     }

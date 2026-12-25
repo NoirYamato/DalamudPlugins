@@ -27,6 +27,13 @@ public sealed class TopP4BlueScreenState
     // rolled on its own, so a player can be marked in consecutive sets and any pair can be picked.
     public RoleList StackTargets(int set) => stackTargets[set];
 
+    // The melee who presses limit break 3 on Omega once he is back.
+    public PartyRole LimitBreakSeat { get; }
+
+    internal SimEnemy? Omega { get; set; }
+    internal TopP6LimitBreaks? LimitBreaks { get; set; }
+    internal bool PlayerPressesItsOwnLimitBreaks { get; }
+
     public TopP4BlueScreenState(Rng rng, SimParty party, TopP4BlueScreenStateOverrides overrides)
     {
         // Every roll is drawn whether or not it is overridden, so pinning one leaves the others as
@@ -35,6 +42,8 @@ public sealed class TopP4BlueScreenState
         stackTargets = overrides.StackTargets is { } pinned
             ? pinned.Select(targets => new RoleList(party, targets)).ToList()
             : rolled;
+        LimitBreakSeat = overrides.LimitBreakSeat is MeleeDpsA or MeleeDpsB ? overrides.LimitBreakSeat.Value : MeleeDpsA;
+        PlayerPressesItsOwnLimitBreaks = overrides.PlayerPressesItsOwnLimitBreaks;
     }
 
     private static RoleList RollSet(Rng rng, SimParty party, TopP4BlueScreenStateOverrides overrides, int set)

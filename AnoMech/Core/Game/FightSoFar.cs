@@ -184,7 +184,7 @@ public sealed class FightSoFar(SimWorld world, params PhaseBefore[] before)
         Placement: OutOfReach));
 
     // Half a point over, which the bar's whole points drop.
-    private static float LastPointOf(SimEnemy enemy) => enemy.Proxy is { MaxHealth: > 0 and var most } ? 1.5f / most : 1f;
+    public static float LastPointOf(SimEnemy enemy) => enemy.Proxy is { MaxHealth: > 0 and var most } ? 1.5f / most : 1f;
 
     // Goes on without one that never comes, so `then` always runs.
     private void OnceTheyLand(IReadOnlyList<SimEnemy?> enemies, int looksLeft, Action act)

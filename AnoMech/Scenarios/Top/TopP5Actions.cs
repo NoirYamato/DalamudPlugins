@@ -14,18 +14,26 @@ public static class TopP5Actions
     private static readonly VulnSpec FirstRaysVulnerability = TankPresses.InvulnerabilityStatuses
         .Aggregate(VulnSpec.None.VulnerableTo(StatusId.MagicVulnerabilityUp), (spec, statusId) => spec.ProtectedBy(statusId));
 
+    // Each form has a pair of its own: an action's animation is another on the other form's body, where Omega-F's ray
+    // is Omega-M's warp.
+    public static readonly EnemyAction SolarRayOfM = FirstHit(ActionId.SolarRay);
+    public static readonly EnemyAction SolarRayOfF = FirstHit(ActionId.SolarRay_81AD);
+    public static readonly EnemyAction SolarRayAgainOfM = SecondHit(ActionId.SolarRay_7B01);
+    public static readonly EnemyAction SolarRayAgainOfF = SecondHit(ActionId.SolarRay_7B02);
+
     // UNVERIFIED: both hits' damage delay.
-    public static readonly EnemyAction SolarRay = new(ActionId.SolarRay)
+    private static EnemyAction FirstHit(uint actionId) => new(actionId)
     {
+        Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(FirstRaysVulnerability, TankBuster), ApplyStatus(StatusId.MagicVulnerabilityUp, 4f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Solar Ray is a tank buster round Omega's target: only tanks may stand in it",
     };
 
-    // On whoever Omega targets as it goes out. The sheet gives it a bar that retail never shows.
-    public static readonly EnemyAction SolarRaySecond = new(ActionId.SolarRay_81AD)
+    // No bar, and on whoever Omega targets as it goes out.
+    private static EnemyAction SecondHit(uint actionId) => new(actionId)
     {
-        Cast = new() { CastSecondsOverride = 0f },
+        Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(FirstRaysVulnerability, TankBuster)],
         Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Solar Ray hits twice: the tank the first hit left vulnerable hands Omega to the other tank, or takes both under its invulnerability",

@@ -356,11 +356,11 @@ public class TeaP2BjccVerdictTests
         Assert.That(tethered, Is.False);
     }
 
-    // The third: from its first check at 38.95 M1 is put 7.0 y from it and drained; at the clearing, 57.01, it leaves
-    // with every Nisi: R1, put 7.0 y from it at 57.5, is never tethered.
+    // The third: from its first check at 38.95 M1 is put 7.0 y from it and drained; at 55.79 it leaves with the gaol: R1,
+    // put 7.0 y from it at 57.5, is never tethered.
     [TestCase(38.9f, true)]
     [TestCase(57.5f, false)]
-    public void TheThirdTornadoChecksFromTheWavePlusFourPointSixNineUntilGavelsClearing(float putAt, bool drained)
+    public void TheThirdTornadoChecksFromTheWavePlusFourPointSixNineUntilItLeavesAfterPropellerWind(float putAt, bool drained)
     {
         var tetheredAt = float.NaN;
         var gone = float.NaN;
@@ -381,7 +381,7 @@ public class TeaP2BjccVerdictTests
         else
         {
             Assert.That(run.Passed, run.ToString);
-            Assert.That(gone, Is.EqualTo(57.01f).Within(0.05f), "it leaves at the clearing");
+            Assert.That(gone, Is.EqualTo(55.79f).Within(0.05f), "it leaves as the gaol does");
             Assert.That(tetheredAt, Is.NaN);
         }
     }

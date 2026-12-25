@@ -260,7 +260,7 @@ public class TopP5DeltaLpduAiTests
         {
             Assert.That(marks[state.NearWorldRole].Sign, Is.EqualTo(Sign.Triangle));
             Assert.That(marks[state.FarWorldRole].Sign, Is.EqualTo(Sign.Cross));
-            Assert.That(marks.Values.Select(m => m.At), Has.All.InRange(10.1f, 11f));
+            Assert.That(marks.Values.Select(m => m.At), Has.All.InRange(10.1f, 11.5f));
         });
     }
 

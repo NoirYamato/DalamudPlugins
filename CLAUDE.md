@@ -27,7 +27,7 @@ change:
   "Omega Reconfigured" (`Scenarios/Top/P3OmegaReconfigured/`), the three off the menu, the `TopZone.P3` phase,
   `TopP3Constants.cs` and `TopP3Actions.cs` (P3 ids and actions, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`);
-- TOP P4 (below): the Blue Screen scenario with an `[LPDU] Light PF` strat, the `TopZone.P4` phase,
+- TOP P4 (below): the whole phase as one scenario, Blue Screen, with an `[LPDU] Light PF` strat, the `TopZone.P4` phase,
   `TopP4Constants.cs` and `TopP4Actions.cs` (P4 ids and actions, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`);
 - TOP P5 Delta (below):
@@ -50,7 +50,8 @@ change:
 - TOP P5 Run: Dynamis (below): upstream's Delta, Sigma and Omega played as one, "Run: Dynamis"
   (`Scenarios/Top/P5RunDynamis/`), with Omega's Solar Rays and swings between them (`TopP5Actions.cs`, kept out of
   upstream's `TopActions.cs`); in upstream's three scenarios a `Play` that takes up the Omega the part before left and
-  rolls from a fork of the run's stream, and in Sigma's and Omega's overrides and States a pin of the seats the part
+  rolls from a fork of the run's stream, in Omega's the second Hello World's order dealt as the first goes off, a hook in
+  Sigma's strat for its signs (`PlaceSigns`), and in Sigma's and Omega's overrides and States a pin of the seats the part
   before left Quickening Dynamis on (`TopDynamis.cs`); upstream's three entries off the menu, their files and tests
   kept; in Core, `Core/Game/Party/HeardInvulnerabilities.cs` (a human tank's own invulnerability heard with "Resolve
   your own actions" off) and, in `TankPresses`, a debug-driven player's invulnerability status put on as a bot's is,
@@ -271,7 +272,8 @@ change:
 - Start from (below), every whole-phase scenario's first row: `Scenarios/StartFromSetting.cs` and
   `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`; for the setup's row and the run bar's picker, each such scenario is an
   `IStartsFromAPart` and its settings window hands out a `StartFromPick` on its own row's labels (a line each);
-- the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
+- the signs of a raid's automarker (`Core/Game/Ai/Automarks.cs`, below), and
+  the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
 - the pull-log reports (below): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
   UCoB, that check their values, UNVERIFIED or settled, against the user's ACT logs, and the ACT log parser they read
@@ -783,10 +785,10 @@ anywhere, since they hold other players' names.
     it: the tail after a pull can carry the next phase's before the reset sets the first's again.
   - A part's literal is read from its `fight.X(start + 4.8f)` line and put on K by where its part starts
     (`TeaP2Source.Part`, through `TeaP2BjccParts.FightClock`), so each timeline row is held against K itself. A row
-    timed from another event says so (Gavel's clearing, from Gavel's own release), and one whose time is the party's
-    doing (the shield's break, the bosses' leaving) is a pick and reads inconclusive. An actor appears on the client's
-    add line 0.1 to 0.45 s after the server made it, so an appearing matches from 0.15 s before the sim's time to
-    0.55 s after it.
+    timed from another event says so (Gavel's clearing, from Gavel's own release, and the gaol's leaving, from Propeller
+    Wind's), and one whose time is the party's doing (the shield's break, the bosses' leaving) is a pick and reads
+    inconclusive. An actor appears on the client's add line 0.1 to 0.45 s after the server made it, so an appearing
+    matches from 0.15 s before the sim's time to 0.55 s after it.
   - A rule's distances are read off players standing still around the moment (`StillAround`: still half a second either
     side, since another player's drawn track trails the server's); the Nisi's touch also off the logging player walking
     in on one standing still while their distance falls: its own spot runs ahead of the server's, so its reading bounds
@@ -983,8 +985,8 @@ Every phase speaks the lines its fight does, by the right speaker, for as long a
   logs. UNVERIFIED what it looks like.
 - `SpokenLinesTests` holds every phase's lines in order with their speaker, length and time; `FruLinesTests` FRU's. A line that moves
   or is added goes into its table.
-- Not played, since the fight says them outside what the sims play: TEA 24013 to 24015 (between P3 and P4), TOP 35810 and 35811
-  (after P3), 35815 and 35816 (after P4), 35820 (after P5), 35821 (5 s before P6 opens), Kefka's 45520 (7 s before
+- Not played, since the fight says them outside what the sims play: TEA 24013 to 24015 (between P3 and P4), TOP 35816
+  (after P4), 35820 (after P5), 35821 (5 s before P6 opens), Kefka's 45520 (7 s before
   DMU P3), 45534 to 45536 (between DMU P4 and P5), 45546 (after the end of our P3), 45545 (after the end of our P5), DSR
   32615 (between P6 and P7) and 32613 (after P7's fall), and what only an enrage or a wipe draws.
 - In-game checks owed: that the boxes, chat lines and barks come once each, the narrator's box, the barks' voices.
@@ -2010,7 +2012,8 @@ that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases
   the follower would count from the phase's start by the casts of the boss the player is looking at.
 - `Throughout`, one there from the pull to the end (TOP's eye), keeps beneath the scenario's own of its kind, so a scenario that
   spawns one ticks its `FightSoFar`: the eye's laser in TOP P2 and P5 is otherwise read from the middle of the arena.
-- What it asks of the sim: TOP P4's Omega turns targetable about 1 s into the run rather than at once, and FRU P3 starts 2.5 s
+- What it asks of the sim: TOP P4's Omega turns targetable about 1 s into the run rather than at once, 2 s before he shuts
+  down, and FRU P3 starts 2.5 s
   before Ultimate Relativity's cast rather than 1, with that bar begun and called off once just before it, in place of Hell's
   Judgment.
 - `FightSoFarTests` holds the order, the steps, the acts, the health, the leaving and which starts play it.
@@ -2030,7 +2033,8 @@ agree with where we hit (every fight checked on 2026-12-24).
   deadly tiles, rings and bubbles) gets that beat first, since it is by the beat that others know it is gone. What burns
   on the floor (heat, a pillar, the fire under a rock) goes with `SimEventObject.BurnOut` instead, by its state.
 - What goes off one after another is spawned in that order. Two that spawn on one frame reach the client in either.
-- The sign over a boss for a line at one player names that player (`AttachLockonVfx(lockon, at)`: AMT Lone Swordmaster's Fangs).
+- The sign over a boss for a line at one player names that player (`AttachLockonVfx(lockon, at)`: AMT Lone Swordmaster's Fangs, FRU P2's
+  Hallowed Ray).
   Without it the line runs from the boss to himself.
 - An icon over an actor that isn't a head marker is a VFX on that actor (`SimCharacter.ShowVfx`), not one placed on the ground
   where it stands, which nobody can tell whose it is.
@@ -2038,6 +2042,10 @@ agree with where we hit (every fight checked on 2026-12-24).
   fight is over for whoever follows it once its boss is gone.
 - What can be hit in the fight is targetable, its rocks too (AMT Lone Swordmaster), and a prop that lights up plays its timeline
   as well as its status.
+- An action whose animation runs from its caster to its target (TOP P4's stack marker, 22393) shows nothing from
+  `SpawnVisibility.InvisibleHelper`, which the client never draws: no ring on the target either. Its caster is a helper spawned
+  `Visible` with `ModelCharaId: EnemySpawnConfig.UnseenBody`. The fight's own caster is the plain helper; why it shows there
+  and not from ours is unknown. A hit that hangs on its caster's spot alone shows from an invisible helper.
 - `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
 
 ## Sent before a spawn lands
@@ -2213,6 +2221,9 @@ NA strat and tests kept. One strat, EU `[LPDU] Light PF`; party-only, no solo or
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the
 `TopZone.P3` phase. Their ids are in `TopP3Constants.cs`. Values nobody has measured (weather, rot contact
 radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune them in that one place.
+- The arena is the dark floor (79) but for Hello World, which plays under purple beams (176): it turns about 3.7 s after
+  Hello World hits and back about 1.8 s after Critical Error does, both read off videos to about a second, so a start from
+  the Monitors never turns.
 - Intermission runs from the end of P2 until Omega turns targetable: Wave Repeater rings, Colossal Blow arms
   (the set that warps in first goes off first; the State rolls three left and three right arms onto random
   spots, so a set can be all one kind, which changes only how an arm looks and warps in), Sniper Cannon spreads
@@ -2223,7 +2234,8 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   play the merge from that cast: Omega-M's and Omega-F's at it, Omega-M's hide 3.03s after it. Every
   mistake kills on the spot with a reason; the first ring's deaths show 0.6s after its bar (UNVERIFIED), ahead of
   the void zone in the same circle. Its one strat has an Automarkers On/Off setting (default On); it lives in the
-  overrides and the State, and only `TopP3IntermissionLpduAi` reads it, to add signs: both settings put everyone
+  overrides and the State, and only `TopP3IntermissionLpduAi` reads it, to add signs (up from 9.65s, as the debuffs
+  land, off at 28.35s, as the cannons go off; Automarks, below): both settings put everyone
   on the same spots. Change bot movement only with `TopP3IntermissionLpduHumanTests` and
   `TopP3IntermissionLpduMarginTests` green.
 - Hello World tracks each player's debuffs itself (pairs rotating through defamation, remote tether, stack and
@@ -2259,8 +2271,13 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   hits 2 random players on its side (`CharacterFind.OnSideN`, as P5 does), filling up with random others when
   fewer stand there. Bots aim theirs by turning after they arrive. The run starts at Critical Error's cast, as
   the fight's lead-in does: bots stack west of Omega, line up on the west arc once it resolves, and hold the
-  line until the monitors appear at 19.4s. With Automarkers On its strat marks at 19.5s: Bind 1-3 on the monitor
-  players and Attack 1-5 on the rest, each in line-up order.
+  line until the monitors appear at 19.4s. With Automarkers On its strat marks from 19.85s: Bind 1-3 on the monitor
+  players and Attack 1-5 on the rest, each in line-up order; the signs come off at 29.7s, as the monitors fire.
+- Automarks (`Core/Game/Ai/Automarks.cs`) plays a strat's signs as a raid's automarker does (the user's ask, 2026-12-25,
+  after Lemegeton's TOP automarkers): they go up one at a time, the first within 0.35s of the debuffs it reads landing and
+  each next 0.1 to 0.35s after, in the order the strat hands them, and all come off as those debuffs go. Its delays come
+  from a stream of their own, so signs move no roll. The LPDU strats of P3 and P5 use it; `AiManager.Automarker`, which
+  puts them all up at once and leaves them, stays for the others. A test reads the signs a run sent with `SignLog`.
 
 ## TOP P3 Omega Reconfigured
 `Scenarios/Top/P3OmegaReconfigured/`, "Omega Reconfigured" (the fight's name for the phase), in the `TopZone.P3`
@@ -2289,28 +2306,48 @@ party-only, no solo or multiplayer.
   each part.
 
 ## TOP P4
-`Scenarios/Top/P4BlueScreen/` in the `TopZone.P4` phase, which keeps P3's weather and BGM 950. Its ids are in
-`TopP4Constants.cs` (it reuses P3's Omega and Wave Repeater ids); unmeasured values and rules are marked
-UNVERIFIED there and in the scenario.
-- The run starts 3s before Omega's Wave Cannon cast and ends after the last Wave Repeater ring; the Blue Screen
-  enrage isn't played. Three rounds: each aims a line from the centre at every player; just after, each player's
-  beam fires from the centre toward where that player stands then, so it can leave the aimed line; the repeats
+`Scenarios/Top/P4BlueScreen/` in the `TopZone.P4` phase: the whole phase, from Omega as P3 leaves him, shutting down, to
+the Blue Screen, with no Start from (the user's ask, 2026-12-25). Its ids are in `TopP4Constants.cs` (it reuses P3's Omega
+and Wave Repeater ids); unmeasured values and rules are marked UNVERIFIED there and in the scenario.
+- Before the Wave Cannons: Omega faces the main tank, targetable, until he shuts down at 3s on his last point of health
+  (his line, 31559, model state 4). He is back at 10.1s in full health, targetable and with Infinite Limit (his line,
+  31610, model state 0x0B), and takes the middle facing north at 18.3s.
+- The arena opens on P3's floor (79) and turns at 7.5s to the phase's own (89: a pale purple floor lit with circuits,
+  static outside), seen in game to match a clear. The shell round the arena (map effect slot 0x14) fades in at 5s and out
+  at 67.1s. BGM 950 carries on from P3 and stops at 65.1s.
+- The Wave Cannon cast is at 19.5s. Three rounds: each aims a line from the centre at every player; just after, each
+  player's beam fires from the centre toward where that player stands then, so it can leave the aimed line; the repeats
   resolve down the aimed lines 5.3s after the aim, then the two line stacks toward their marked players; Wave
   Repeater rings run through rounds 2 and 3. In the fight the beams fire 0.53-0.54s after the aim in every round;
-  the sim aims round 1 at 8.0s, 0.08s early, and fires its beams at 8.6s. Rounds 2 and 3 are timed from one pull:
-  aims at 18.28 and 28.53s, each landing with one of Omega's visuals (32534, then 31619 with the second Wave
-  Repeater's cast), beams at 18.82 and 29.06s, line stacks at 23.71 and 33.96s, the second Wave Repeater's rings at
-  35.65, 37.7 and 39.75s. The repeats cast from the aim, but their orange lines only flash, 4.4-4.8s into the cast
+  the sim aims round 1 at 24.5s, 0.08s early, and fires its beams at 25.1s. Rounds 2 and 3 are timed from one pull:
+  aims at 34.78 and 45.03s, each landing with one of Omega's visuals (32534, then 31619 with the second Wave
+  Repeater's cast), beams at 35.32 and 45.56s, line stacks at 40.21 and 50.46s, the second Wave Repeater's rings at
+  52.15, 54.2 and 56.25s. The repeats cast from the aim, but their orange lines only flash, 4.4-4.8s into the cast
   (`P4Duration.RepeatOmenDelay`, UNVERIFIED; past 4.55s a pause would hide them).
+- The stack marker is the animation of an instant action (22393) on its target: a ring there and a beam to it from the body
+  of whoever casts it. Seen in game: from an invisible helper, which has no body, none of it shows, and from Omega it does,
+  whatever the lock. So two helpers of their own cast it, drawn with nothing to see (`EnemySpawnConfig.UnseenBody`), at the
+  centre. UNVERIFIED in game with that body. The beams, repeats, line stacks and rings hang on their caster's spot alone and
+  do show from invisible helpers.
+- The melee limit break 3: the gauge is full as he shuts down, and one has to land on him from his return (10.1s) until
+  the Blue Screen's bar ends (57.1 to 65.1s), or the Blue Screen wipes the party at 66.2s (UNVERIFIED, since no clear shows
+  him left with health). The first melee's bot presses it at 10.5s, or the second's by the settings; a human on it
+  presses their own, with a reason if they don't. A seat on a job with no melee limit break has the run press it, as does
+  a human's with "Resolve your own actions" off.
+  `TopP6LimitBreaks` holds the gauge, which fills again over 409s from his return, and hears the presses.
 - Every mistake kills on the spot with a reason: two beams or a repeat line, both line stacks, a line stack with
   fewer than 4 unless only tanks are in it (UNVERIFIED), a ring band, or the arena edge. A player dead since the
   aim fires no beam, and a dead marker fires no line stack.
 - The markers are rolled per set. The settings force or forbid a marker per seat per set (at most 2 Yes and 6 No
   in a set), and a row per set puts both markers in one light party (forcing the strat's flex) or one in each. A
   row on Auto rolls like the seat rows alone, and no row changes another set's roll.
-- One strat, EU `[LPDU] Light PF`; no solo or multiplayer. The bots' spot radii (13.5 / 11 / 13 / 11 / 10.5)
+- One strat, EU `[LPDU] Light PF`; no solo or multiplayer. The bots hit Omega 6y out on the bearings of their first spots
+  until 19s. Their spot radii (13.5 / 11 / 13 / 11 / 10.5)
   and the 20° stack-2 bearing in `TopP4BlueScreenLpduAi` are UNVERIFIED. Change bot movement only with
-  `TopP4BlueScreenLpduHumanTests` and `TopP4BlueScreenLpduMarginTests` green.
+  `TopP4BlueScreenLpduHumanTests` and `TopP4BlueScreenLpduMarginTests` green. `TopP4BlueScreenRebootTests` holds what comes
+  before and after the Wave Cannons, and the limit break.
+- In-game checks owed: the stack markers, Omega's shutdown and return, the shell's fade, the limit break by hand and the
+  Blue Screen.
 
 ## TOP P5 Delta
 Upstream's `Scenarios/Top/P5Delta/` with NoirMech's EU strat in front; tests pass upstream's as `NaStrat = 1`.
@@ -2345,8 +2382,9 @@ group, the automarkers and the eye's turn; `TopP5DeltaLpduAiTests` holds the ord
     spawns, hit areas and replay.
 - The moves follow the fight's cues rather than upstream's timings. The line-up goes at 11s, about a second after
   the tethers appear, so a human in a healer tie sees the bots' pick long before the fists (18.25s).
-- With Automarkers On both strats mark at 10.5s, just after the Hello World debuffs land: a Triangle on Near
-  World and a Cross (the + marker) on Distant World.
+- With Automarkers On both strats mark just after the Hello World debuffs land (LPDU's from 10.65s, one after the other, as
+  TOP P3's Automarks does): a Triangle on Near World and a Cross (the + marker) on Distant World. They come off at 54.5s,
+  once those debuffs have gone off.
 - The forced-band flags, Automarkers and the eye's `EffectIndex` travel in `TopP5DeltaAiReplayStateMessage`, so
   a peer's replay decides the same way. Upstream's `4bb8b6c`, on its `mp-host-driven-bots` branch and not on
   `master`, removes that replay layer: if a release brings it, drop those fields with it, and rework the tests that
@@ -2365,8 +2403,13 @@ group, the automarkers and the eye's turn; `TopP5DeltaLpduAiTests` holds the ord
 Upstream's `Scenarios/Top/P5Omega/` with NoirMech's EU strat in front; tests pass upstream's as `NaStrat = 1`.
 - `TopP5OmegaLpduAi` is upstream's strat written out again with its two Hello World layouts moved onto the user's
   strategy board (its OMEGA pt 1 and pt 2 panels), and with the tether takers fetching the Blaster tethers (below).
-  Everything else is upstream's: the moves and their times, arrival times and jitters, the assignment lists, the marks
-  and their times, the opening clump and both Omega dodges.
+  Everything else is upstream's: the moves and their times, arrival times and jitters, the assignment lists, the marks,
+  the opening clump and both Omega dodges.
+- Its marks go up as soon as they are known and come off once they are spent (Automarks, TOP P3): the first set at 9.8s,
+  as Run: ****mi*'s bar ends and Omega swings at the tank (the user's ask, 2026-12-25), the second at 42.1s, as the first
+  Hello World goes off, and none after 59.6s. So the second Hello World's order is dealt at 41.9s from the stacks as they
+  will be; when a monitor or a Hello World goes to somebody else, it is dealt again at 46s from the stacks as they are,
+  and the marks with it at 47s.
 - First Hello World: Distant World stands south, (0.2, 10) for the monitors firing west and mirrored for east,
   where upstream's stands north. That reflects upstream's layout north to south, with monitors 1 and 2, jumps 1
   and 4 and jumps 2 and 3 trading places, so it resolves the same: the far jumps now go to jump 1 and then jump 4
@@ -2421,6 +2464,8 @@ plays Sigma as NA does (the user's word, 2026-12-19).
   seats are upstream's.
 - Upstream's strat is index 1 and gains `Group => "NA"`, which its Tuufless strat, a subclass at index 2, inherits;
   upstream's tests play the first strat, which plays as upstream's does. `TopP5SigmaLpduAiTests` holds the order.
+- LPDU's marks go up within 4s of 39.8s, once the glitch tethers are done, and come off at 68.2s (Automarks, TOP P3);
+  upstream's strat puts them all up at 43.5s.
 
 ## TOP P5 Run: Dynamis
 `Scenarios/Top/P5RunDynamis/`, "Run: Dynamis" (the fight's name for the phase), in the `TopZone.P5` phase: the whole
@@ -2439,7 +2484,9 @@ or multiplayer.
 - Between the parts, what upstream's three leave out: Omega-M shows at 15.38 and turns targetable on the main tank at
   16.46; four Solar Rays (19.59, 101.48, 190.85, 274.07), each a tank buster on Omega's target with Magic Vulnerability
   Up for 4 s, and its second hit 8.14 s on, with no bar, on whoever Omega targets then, which kills a carrier of the
-  first's vulnerability short of a tank's invulnerability (`TopP5Actions`); and two swings after each pair of rays,
+  first's vulnerability short of a tank's invulnerability (`TopP5Actions`; each form has a pair of its own, since on
+  Omega-M's body Omega-F's ray plays a warp and not a ray); Omega's warp back to the middle right before each Run:
+  ****mi* cast (34.93, 206.27; Sigma's is in its own timeline); and two swings after each pair of rays,
   Omega-M's (7C01) after the first two and Omega-F's (7C02) after the last two, 30.77 and 33.81, 112.66 and 115.70,
   202.02 and 205.06, 285.25 and 288.28.
 - The tanks: LPDU's TOP mitigation sheet by the two tanks' jobs (the user's source, 2026-12-19;
@@ -4120,7 +4167,7 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   did not burn it) checks on and floods the arena 25.73 s after its wave (`P2Duration.TornadoFloodsAfterItsWave`,
   `FloodsAt`) unless it is frozen or gone by then: Severe Contamination from it, which kills everyone, once (`Flooded`),
   the deaths given the reason it was left standing with. The second tornado so flooded the arena 16.7 s after the cone
-  missed it; UNVERIFIED for the first, never seen left standing, and the third leaves with Gavel's clearing before it
+  missed it; UNVERIFIED for the first, never seen left standing, and the third leaves with the gaol before it
   would. The sim's wipe stands in for the party falling, as the one flood seen took it down with the Punishings it set
   off. It schedules nothing, so neither its checks nor its flood keep a run going. The Chakrams part's tornado checks
   first 2.39 s after the part's end, in Missile Command, which freezes it.
@@ -4204,7 +4251,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   (`TheTornadoWasNotFrozen`) and floods the arena 25.73 s after its wave, if it still stands and the fight still plays
   (`TeaP2Tornado`). A dead ice tank leaves no ice, so no freeze. `LayTheGrown(at, secondsLeft)` is a later start's.
 - `TeaP2GelidGaol`: BNpc 11393 (name 9219) on the frozen tornado's exact centre, seen, untargetable and never on the
-  enemy list, once a run (`StandsOn`, `Enemy`); it decides nothing, and stands until Gavel clears it in the Verdict part.
+  enemy list, once a run (`StandsOn`, `Enemy`); it decides nothing, and stands until it fades after Propeller Wind in
+  the Verdict part.
 - `TeaP2Enumerations`: `Mark` puts the markers on the living of the State's two damage dealers; `Resolve`, 5.1 s later,
   casts Enumeration from a helper on each living marked player where it stands then (a row with no effect, so a right
   count shows no hit, on upstream's lock for the same row) and takes in everyone within 5 y of it, the marked one among
@@ -4279,11 +4327,11 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     (25.24), no invulnerability sparing them; his slot 1 goes off 0.8 s after it goes out (26.34);
   - 34.26 the third water (on its carrier just west of B, four in it) and lightning (on the first water's healer, with
     the off tank) go off; neither debuff they move on goes off again before Gavel's clearing; tornado 3 rises at 35.26
-    and checks from 38.95 until the clearing;
+    and checks from 38.95 until it leaves with the gaol;
   - 46.69 Propeller Wind, Cruise Chaser's 6 s bar from where he stands, cast at nobody (held to 55.79): as it ends
-    (52.39) everyone he sees dies (below);
+    (52.39) everyone he sees dies (below), and 3.1 s after it goes off (55.79) the gaol and tornado 3 fade;
   - 49.81 Gavel, Brute Justice's 5 s bar, a raidwide that hurts nobody: as it ends (54.51) the Final Judgments are read
-    (below), and 2.2 s after it goes out (57.01) the clearing;
+    (below), and 2.05 s after it goes out (56.86) the clearing, whatever was read;
   - 60.1 (K 136.5) the Super Jump part begins, or in a run pinned to end with the part the timeline ends (`EndsHere`).
 - `TeaP2PlasmaShield`: 3.2 s after Limit Cut goes out the shield (BNpc 11343, named 8658) stands 4.25 y ahead of Cruise
   Chaser's centre along his Limit Cut facing and 0.3 y to its right, turned as he was, targetable, listed and carrying
@@ -4313,17 +4361,21 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   invulnerability, the presses heard just before caught up first. Only the Gelid Gaol hides anyone
   (`TeaP2GelidGaol.HiddenFrom`): everyone while his centre stands within its 2.88 y hitbox of its centre, since every
   sight line from there starts inside it; beyond that, whoever stands farther from him than its centre and within
-  asin(2.88 / d) of its bearing, d his distance from it; nobody once it has left. UNVERIFIED: the model of his sight
-  past the gaol and that the wind kills whom he sees (the guides'; the one pull seen had its one living player hidden).
+  asin(2.88 / d) of its bearing, d his distance from it; nobody once it has left. 3.1 s after it goes off the gaol
+  fades, and every tornado still standing with it (`GelidGaolFadesAfterTheWind`): the client drops both on one tick 3.3
+  to 3.8 s after the wind, once half a second's fade is over. The wind's own schedule, so Gavel's reading can't leave
+  the gaol standing. In the fight that is about 1.6 s after Gavel goes out, so which of the two takes them can't be
+  told. UNVERIFIED: the model of his sight past the gaol and that the wind kills whom he sees (the guides'; the one pull
+  seen had its one living player hidden).
 - Gavel: as its bar ends, a living player that does not carry the Final Decree Nisi its Final Judgment names kills
   everyone (`TeaP2Nisi.NotHeldAsJudged`, each death as Final Sentence, 18493, through `WipeAllPlayers`, so no
   invulnerability spares it), unless every seat judged that colour has died too: Gavel reads the living. Nothing is cast
   for it (18493 is a single-target row, and cast at nobody would show nothing). So every colour lost anywhere in the
-  fight is paid for here, and nowhere before. Otherwise, 2.2 s after it goes out, the clearing takes off every Nisi,
-  Final Judgment, Penalty III, compressed debuff and Resistance Down, and the gaol and every tornado still standing
-  leave; until then the Nisi still pass and clash. From the clearing nothing is carried, so a death sets nothing off.
-  UNVERIFIED: that a miss wipes (the guides', never seen) and that the statuses go with the clearing (the one player
-  seen died 1.92 s after the ability, still carrying them).
+  fight is paid for here, and nowhere before. Either way, 2.05 s after it goes out, the clearing takes off every Nisi,
+  Final Judgment, Penalty III, compressed debuff and Resistance Down (in the fight the first four go in one instant);
+  until then the Nisi still pass and clash. From the clearing nothing is carried, so a death sets nothing off. It is scheduled as the bar
+  starts, never from the reading: a miss under godmode is reported and the run plays on, and a clearing skipped there
+  left the Nisi on to clash in the Super Jump part. UNVERIFIED: that a miss wipes (the guides', never seen).
 - The third pass and the line-up are the Nisi's own rule (above), nothing added: each of group A holds its own colour
   from the second pass until that copy runs out (26.75 s into the part with the bots' timing, and later for the tanks'
   pairs); in the third pass each of group B takes its Final Judgment's colour from the seat of A that holds it (the Nisi
@@ -4458,9 +4510,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   0.62 s after it and the shield 3.2 s after it on his centre + 4.25 y ahead + 0.3 y right, only the shield's front
   taking damage, seen from its centre, the cone 0.36 s after its bar along the pick, Fire Resistance Down II's 5.96 s,
   the tornado's 4 y hitbox and its leaving 1.24 s after the cone, the gaol's 2.88 y hitbox, Propeller Wind hitting
-  nobody hidden, Gavel's clearing 2.2 s after it, that Gavel reads the living and that no cone goes out with nobody
-  alive. UNVERIFIED, besides those above: Brute Justice's hold after Flarethrower's and Gavel's bars (2.1 s, his other
-  bars').
+  nobody hidden, the gaol and tornado 3 gone 3.6 s after it, Gavel's clearing 2.05 s after Gavel, that Gavel reads the
+  living and that no cone goes out with nobody alive. UNVERIFIED, besides those above: Brute Justice's hold after
+  Flarethrower's and Gavel's bars (2.1 s, his other bars').
 - For the Super Jump part the fight settles, in `TeaP2Constants` without a mark, Photon's hits 0.36 s after its release;
   the landing 0.4 s after Super Jump goes out (4.31 s after its cast, n=23); the ray's five hits, the first 0.62 s after
   it starts and the rest 1.07 s apart; that Super Jump lands on the farthest player and the ray goes at the farthest as
@@ -5217,7 +5269,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   (its casts, a start here with the gaol and the grown ice, the Final Judgments, the second and third stacks and their
   tornadoes, a lone lightning carrier paid at the next go-off), `TeaP2BjccShieldTests`, `TeaP2BjccFlarethrowerTests`
   (the pick, the cone's hold, the burn by the hitbox and the flood), `TeaP2BjccPropellerWindTests`,
-  `TeaP2BjccGavelTests` (the living read, the clearing, a colour lost earlier paid here), `TeaP2BjccThirdPassTests`,
+  `TeaP2BjccGavelTests` (the living read, the clearing after a pass and after a miss under godmode, a colour lost
+  earlier paid here), `TeaP2BjccThirdPassTests`,
   `TeaP2BjccVerdictTankTests` (both bosses' holds, the drags and the park), `TeaP2BjccVerdictStateTests` (the fork and
   Your Verdict) and `TeaP2BjccVerdictPlanTests`; for the punch also `TeaTankShareTests`. A change to a shared piece also
   needs `TeaPressesTests`, `TeaBossTests`, `TeaBossConeTests`, `TeaLiquidRageTests`, `TeaPartyTests`
@@ -5259,8 +5312,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   him when it stands; Flarethrower's bar, Brute Justice's turn and the cone from his own spot toward the main
   tank, his stillness after it, Fire Resistance Down II on whom it covers and tornado 2 leaving 1.24 s after it;
   tornadoes 2 and 3 tethering and draining a seat too near; Cruise Chaser's walk behind the gaol and how his
-  model overlapping it looks; Propeller Wind's bar and its release with nobody hit; Gavel's bar and hit, and the
-  clearing (every status gone, the gaol and tornado 3 fading); the Your Verdict row; the bots' break-up after the
+  model overlapping it looks; Propeller Wind's bar and its release with nobody hit, and the gaol and tornado 3
+  fading about 3 s after it; Gavel's bar and hit, and the clearing (every status gone, in godmode with a colour missing
+  too); the Your Verdict row; the bots' break-up after the
   second stacks, the main tank's drag on the rolls that need it, the third pass in the line, the splits, the main tank
   leading Brute Justice beside the line-up and the line-up from both sides, and beside a player: a partner bot joining a
   player carrier only once its own old colour has run out, the bot waiting on the off tank's place going to a player off
@@ -6853,9 +6907,11 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   Diamond Dust: Mirror Image 25.95, Diamond Dust 31.05 with her voice line, the oracle's reflection's Axe or Scythe Kick
   38.90 with its voice line and its line in chat (`FruP2Quotes` through `NpcYells`), Frigid Stone 47.27, Heavenly Strike
   51.57, Sinbound Holy x4 from 55.67, Shining Armor 64.02, Twin Stillness or Silence 66.95 with its voice and chat lines
-  (cleaves 70.17, 72.60). Hallowed Ray 78.35 (its marker, lockon 525, on her), then her own beam (83.89; every clear
+  (cleaves 70.17, 72.60). Hallowed Ray 78.35, its sign (lockon 525, 78.26) over her in every clear and naming the one
+  player it goes at, any of the eight (`FruP2UsurperState.HallowedRay`), as the client draws it from her to whom it names:
+  naming nobody it lies under her feet. Then her own beam (83.89; every clear
   has her, not a helper, fire it: its sheet row plays her firing animation, which a helper's unseen model would not
-  show), a line 65 y long and 6 wide along her facing at whoever stands nearest her as it goes off, which the party
+  show), a line 65 y long and 6 wide along her facing at that player, which the party
   shares: she turns to them 0.1 s before (the client plays it along her model's facing, a turn reaching the model a
   frame or more later) and back to the main tank at 85.49. Mirror, Mirror 90.05: a blue mirror on a random eighth 20 y out and two red ones a quarter apart (five
   layouts, `FruP2RedMirrors`); she dashes 8 y out opposite the blue one, her Scythe Kick 101.22 (106.93), the blue
@@ -6911,18 +6967,19 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   to the veil after the crystals fall.
 - UNVERIFIED: the NpcYell rows as the voice lines' text; each intermission line within half a second of the clears;
   her "Reap!" voiced as the reflection's is; when a Holy puddle arms (1.5 s after showing; no clear has
-  anyone in a live one); Hallowed Ray's count, how it picks its line (the clears all stack, so nearest and her target
-  look alike) and whether she faces it through her bar; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
+  anyone in a live one); Hallowed Ray's count (two public pulls live with six in it), whom it goes at
+  (FFLogs keeps the sign but not whom it names, and in 111 pulls everybody alive stands in one line; a public wiki says a
+  random player) and whether she faces it through her bar; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
   do on a hit (nobody stands in one); the curse chain's limit (between 23 and 25.7); when the mirrors light up and go,
   when the crystals show and how the veil is drawn; how often each mirror layout comes up; the centre tower's look as
   players leave it; and every strat spot the raidplans do not draw.
-- Tests: `FruP2UsurperScenarioTests` (each rule; Hallowed Ray her own beam down the whole stack) and
+- Tests: `FruP2UsurperScenarioTests` (each rule; Hallowed Ray her own beam at the one its sign names, for all eight) and
   `FruP2UsurperLpduAiTests` (every first icicle and both kicks with either role marked, every reflection eighth with
   both Twin cleaves and the Hallowed Ray stack on the waymark the party ends by, every mirror layout with both Banishes on either
   role, all 28 hammer baiter pairs with either orb order, every weight slot, every crystal fall order). Soaks clear: 500
   seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
-- In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), Hallowed Ray's beam from
-  her down the stack, the mirrors' and crystals' looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
+- In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), Hallowed Ray's sign from her to a player
+  and its beam down the stack, the mirrors' and crystals' looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
 
 ## FRU P3 Oracle
 `Scenarios/Fru/P3Oracle/`, "Oracle of Darkness", in upstream's `FruZone.P3` phase (its weather and BGM), after the

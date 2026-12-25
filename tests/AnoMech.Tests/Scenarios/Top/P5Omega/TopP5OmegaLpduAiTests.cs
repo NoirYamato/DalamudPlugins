@@ -17,7 +17,7 @@ namespace AnoMech.Tests;
 // or the Blaster tethers (second), then jumps 1-4; the automarkers sign them Triangle, Cross, Bind 1-2 and Attack 1-4.
 //
 //   0, 20, 24  upstream's opening clump and both Omega dodges; 62 the clump again.
-//   28, 47     upstream's marks for each Hello World.
+//   9.8, 42.1  the signs of each Hello World, one at a time, as soon as a raid's automarker knows them; 59.6 all off.
 //   32  first Hello World, written for the monitors firing west and mirrored east: Near (10, 0), Distant (0.2, 10)
 //       south where upstream's stands north (0.2, -10), monitors (-10, -10) / (-10, 10), jumps (0.2, -19), (19, -4),
 //       (19, 4), (0.2, 19).
@@ -36,10 +36,14 @@ public class TopP5OmegaLpduAiTests
     private const float Tolerance = 0.45f;
 
     private const float FirstHelloWorldMove = 32f;
-    private const float FirstHelloWorldMarks = 28f;
+    private const float FirstHelloWorldSigns = 9.8f;
     private const float FirstHelloWorldSpotsReached = 41.1f;
-    private const float SecondHelloWorldMarks = 47f;
+    private const float SecondHelloWorldSigns = 42.1f;
     private const float SecondHelloWorldSpotsReached = 59f;
+
+    private const float LastSignWithin = 2.9f;
+    private const float SignsAgainIfAStackWentAstray = 47f;
+    private const float SignsOff = 59.6f;
 
     private const float RimRadius = 18f;
     private const float WorldHolderRadius = 10f;
@@ -70,6 +74,9 @@ public class TopP5OmegaLpduAiTests
 
     internal static readonly Sign[] HelloWorldSigns =
         [Sign.Triangle, Sign.Cross, Sign.Bind1, Sign.Bind2, Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4];
+
+    private static readonly Sign[] SignsAsTheyGoUp =
+        [Sign.Bind1, Sign.Bind2, Sign.Cross, Sign.Triangle, Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4];
 
     // ---- The pinned roll -------------------------------------------------------------------------------------------
 
@@ -351,7 +358,7 @@ public class TopP5OmegaLpduAiTests
     [Test]
     public void WithTheBeetleWestTheSecondHelloWorldIsTheOmegaPt2Board()
     {
-        var spots = MarkedSpots(o => Pin(o, MonitorSide.Left, Direction.W), SecondHelloWorldMarks, SecondHelloWorldSpotsReached, out var seed);
+        var spots = MarkedSpots(o => Pin(o, MonitorSide.Left, Direction.W), SecondHelloWorldSigns, SecondHelloWorldSpotsReached, out var seed);
         var beetle = new Vector2(-20f, 0f);
         var why = $"seed {seed}: {string.Join(", ", spots.Select(s => $"{s.Key} {s.Value}"))}";
         Assert.Multiple(() =>
@@ -378,7 +385,7 @@ public class TopP5OmegaLpduAiTests
     [Test]
     public void WithTheMonitorsEastTheFirstHelloWorldIsTheOmegaPt1Board()
     {
-        var spots = MarkedSpots(o => Pin(o, MonitorSide.Right, Direction.N), FirstHelloWorldMarks, FirstHelloWorldSpotsReached, out var seed);
+        var spots = MarkedSpots(o => Pin(o, MonitorSide.Right, Direction.N), FirstHelloWorldSigns, FirstHelloWorldSpotsReached, out var seed);
         var why = $"seed {seed}: {string.Join(", ", spots.Select(s => $"{s.Key} {s.Value}"))}";
         Assert.Multiple(() =>
         {
@@ -394,26 +401,76 @@ public class TopP5OmegaLpduAiTests
         });
     }
 
-    // Each set clears the last and signs the Hello World's order: OT SH M1 M2 MT H1 R1 R2 at 28, M1 M2 OT SH MT H1 R1
-    // R2 at 47, as upstream's strat does on the same seed.
+    // Binds on the monitors or the tethers, Cross on Distant World, Triangle on Near World, Attacks on the jumps in turn,
+    // the first set as the debuffs land and the second as the first Hello World goes off, each over the one before it;
+    // with bots alone every stack goes where the first set sent it, so the second set never has to change.
     [Test]
-    public void TheMarksAndTheirTimesAreUpstreams()
+    public void TheSignsGoUpAsSoonAsTheyAreKnownAndComeOffTogether()
     {
-        var seed = Random.Shared.Next();
-        var lpdu = Marks(LpduStrat, seed, out var lpduRun);
-        var na = Marks(NaStrat, seed, out var naRun);
+        SignLog? log = null;
+        var run = ScenarioRun.Execute(typeof(TopP5OmegaScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = SignsOff + 1f,
+            Overrides = o => Pin((TopP5OmegaStateOverrides)o, MonitorSide.Left, Direction.N),
+            Probe = p =>
+            {
+                if (p.Crossed(SignsOff + 0.9f)) log = SignLog.Read(p.Fake.Timeline.Rows, SignLog.SeatsOf(p.World));
+            },
+        });
 
-        Assert.That(lpduRun.Passed && naRun.Passed, () => $"{lpduRun}{Environment.NewLine}{naRun}");
-        Assert.That(lpdu, Is.EqualTo(na), $"seed {seed}");
+        Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
         {
-            foreach (var (at, order) in new[] { (FirstHelloWorldMarks, FirstHelloWorldOrder), (SecondHelloWorldMarks, SecondHelloWorldOrder) })
+            foreach (var (at, order) in new[] { (FirstHelloWorldSigns, FirstHelloWorldOrder), (SecondHelloWorldSigns, SecondHelloWorldOrder) })
             {
-                var placed = lpdu.Where(m => m.Target is not null && m.At >= at && m.At < at + 0.5f).ToList();
-                Assert.That(placed.Select(m => (m.Target!.Value, m.Sign)), Is.EquivalentTo(order.Zip(HelloWorldSigns)), $"the marks at {at}");
-                Assert.That(placed.Select(m => m.At), Has.All.InRange(at, at + 2 * ScenarioRun.FrameSeconds), $"the marks at {at}");
+                var placed = log!.Placements(at, at + LastSignWithin);
+                Assert.That(placed.Select(m => m.Sign), Is.EqualTo(SignsAsTheyGoUp), $"the signs from {at}: {log}");
+                Assert.That(log.Up(at + LastSignWithin), Is.EquivalentTo(HelloWorldSigns.Zip(order, KeyValuePair.Create)), $"who carries what from {at}: {log}");
             }
-            Assert.That(lpdu.Count(m => m.Target is not null), Is.EqualTo(16), "no other marks");
+            Assert.That(log!.Placements(), Has.Count.EqualTo(16), $"no other signs: {log}");
+            Assert.That(log.Up(SignsOff - 0.1f), Has.Count.EqualTo(8), $"still up as the second Hello World goes off: {log}");
+            Assert.That(log.Up(SignsOff + 0.1f), Is.Empty, $"all off after it: {log}");
+        });
+    }
+
+    // Nobody can be told the second order for certain before the first Hello World has gone off: here a stack goes to
+    // somebody who isn't one of the two the tethers wanted, so the order is dealt again and its signs with it.
+    [Test]
+    public void AStackThatGoesAstrayDealsTheSecondSignsAgain()
+    {
+        SignLog? log = null;
+        PartyRole[]? order = null;
+        var strayed = false;
+        var run = ScenarioRun.Execute(typeof(TopP5OmegaScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = SignsAgainIfAStackWentAstray + LastSignWithin + 0.2f,
+            Overrides = o =>
+            {
+                Pin((TopP5OmegaStateOverrides)o, MonitorSide.Left, Direction.N);
+                ((TopP5OmegaStateOverrides)o).HelloWorld2 = null;
+            },
+            Probe = p =>
+            {
+                var state = ((TopP5OmegaScenario)p.Game.ActiveScenario!).LastState!;
+                if (p.Crossed(45.5f))
+                {
+                    var (taker, freeAgent) = (p.Member(state.HelloWorld2![2])!, p.Member(state.HelloWorld2[4])!);
+                    taker.RemoveStatus(StatusId.QuickeningDynamis, stacks: 1);
+                    freeAgent.AddStatus(StatusId.QuickeningDynamis);
+                    strayed = TopDynamis.Of(taker) == 2 && TopDynamis.Of(freeAgent) == 3;
+                }
+                if (!p.Crossed(SignsAgainIfAStackWentAstray + LastSignWithin + 0.1f)) return;
+                order = state.HelloWorld2;
+                log = SignLog.Read(p.Fake.Timeline.Rows, SignLog.SeatsOf(p.World));
+            },
+        });
+
+        Assert.That(strayed, run.ToString);
+        Assert.That(log, Is.Not.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(log!.Placements(SignsAgainIfAStackWentAstray), Has.Count.EqualTo(8), $"{log}");
+            Assert.That(log.Up(SignsAgainIfAStackWentAstray + LastSignWithin), Is.EquivalentTo(HelloWorldSigns.Zip(order!, KeyValuePair.Create)), $"{log}");
         });
     }
 
@@ -567,8 +624,8 @@ public class TopP5OmegaLpduAiTests
         return seats;
     }
 
-    // Where the LPDU strat stands each sign that was placed at `markedAt`.
-    private static Dictionary<Sign, Vector2> MarkedSpots(Action<TopP5OmegaStateOverrides> pin, float markedAt, float at, out int seed)
+    // Where the LPDU strat stands each sign that went up from `signedFrom`.
+    private static Dictionary<Sign, Vector2> MarkedSpots(Action<TopP5OmegaStateOverrides> pin, float signedFrom, float at, out int seed)
     {
         seed = Random.Shared.Next();
         var spots = new Dictionary<Sign, Vector2>();
@@ -579,42 +636,13 @@ public class TopP5OmegaLpduAiTests
             Probe = p =>
             {
                 if (!p.Crossed(at)) return;
-                foreach (var mark in MarksSoFar(p).Where(m => m.Target is not null && m.At >= markedAt && m.At < markedAt + 0.5f))
-                    spots[mark.Sign] = Flat(p.Member(mark.Target!.Value)!.Position);
+                foreach (var (_, seat, sign) in SignLog.Read(p.Fake.Timeline.Rows, SignLog.SeatsOf(p.World)).Placements(signedFrom, signedFrom + LastSignWithin))
+                    spots[sign] = Flat(p.Member(seat)!.Position);
             },
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(spots.Keys, Is.EquivalentTo(HelloWorldSigns), $"the signs placed at {markedAt}");
+        Assert.That(spots.Keys, Is.EquivalentTo(HelloWorldSigns), $"the signs placed from {signedFrom}");
         return spots;
-    }
-
-    internal readonly record struct Mark(float At, PartyRole? Target, Sign Sign);
-
-    private static List<Mark> Marks(int strat, int seed, out ScenarioRun run)
-    {
-        var marks = new List<Mark>();
-        run = ScenarioRun.Execute(typeof(TopP5OmegaScenario), strat, seed, new ScenarioRunOptions
-        {
-            StopAt = SecondHelloWorldMarks + 1f,
-            Overrides = o => Pin((TopP5OmegaStateOverrides)o, MonitorSide.Left, Direction.N),
-            Probe = p =>
-            {
-                if (p.Crossed(SecondHelloWorldMarks + 0.9f)) marks = MarksSoFar(p);
-            },
-        });
-        return marks;
-    }
-
-    // Every sign placed or cleared so far, in order; a clear has no target.
-    private static List<Mark> MarksSoFar(ScenarioProbe p)
-    {
-        var roleById = PerRole.All.ToDictionary(r => p.Member(r)!.GameObjectId.ObjectId.ToString("X8"), r => r);
-        return p.Fake.Timeline.Rows
-                .Where(r => r["kind"] == "ac_target" && r["id"] == "0x1F6")
-                .Select(r => new Mark(float.Parse(r["t"], CultureInfo.InvariantCulture),
-                                      r["target"] == "" ? null : roleById[r["target"]],
-                                      (Sign)Convert.ToUInt32(r["p"].Split(',')[0], 16)))
-                .ToList();
     }
 }
