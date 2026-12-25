@@ -15,7 +15,7 @@ public class TfvPartyFinderAiTests
 
     // The human off the strat from `from` on, walking to wherever `goes` says on the fight's clock.
     private static Played Beside(PartyRole human, TfvPart part, float from, float until, Func<ScenarioProbe, Vector2?> goes, Action<ScenarioProbe>? look = null,
-        Action<TfvStateOverrides>? pins = null, int? seed = null)
+        Action<TfvStateOverrides>? pins = null, int? seed = null, float pace = 6f)
     {
         var starts = TfvParts.FightClock(part);
         return Play(part, seed ?? Random.Shared.Next(), pins, human, [new Takeover(from - starts, null)], until - starts, probe: p =>
@@ -24,7 +24,7 @@ public class TfvPartyFinderAiTests
             if (p.Time < from - starts || p.Member(human) is not { } me || me.MovementLocked || State(p).Fight.Holds(me) || goes(p) is not { } to) return;
             var at = Flat(me.Position);
             var far = Vector2.Distance(at, to);
-            if (far > 0.01f) Stand(p, human, at + (to - at) / far * MathF.Min(far, 6f / 60f));
+            if (far > 0.01f) Stand(p, human, at + (to - at) / far * MathF.Min(far, pace / 60f));
         });
     }
 
@@ -53,6 +53,56 @@ public class TfvPartyFinderAiTests
         foreach (var spot in spots)
         foreach (var chained in new[] { MeleeDpsA, PhysRangedDps })
             Beside(human, TfvPart.SearingChains, 74.15f, 80.5f, _ => mirrored ? spot with { X = -spot.X } : spot, pins: o => (o.ChainSpots, o.FirstChains) = (plan, chained));
+    }
+
+    private static readonly PartyRole[] AsSpotsAre = [MainTank, MeleeDpsA, RegenHealer, PhysRangedDps];
+
+    // All the time there is, the third time too, which is played on the first's spots.
+    private const float ChainsHoldFor = 3.6f;
+
+    // Every spot of either set, and whoever the tank is chained to, has both chains broken with a few tenths to spare, the human
+    // no farther than its spot and half a second after the others.
+    [Test]
+    public void AHumanHalfASecondLateStillBreaksItsChain([ValueSource(nameof(Seats))] PartyRole human, [Values] TfvChainSpots plan, [Values(MeleeDpsA, PhysRangedDps)] PartyRole chained)
+    {
+        foreach (var (part, tethers) in new[] { (TfvPart.SearingChains, 74f), (TfvPart.SecondTowers, 450.23f) })
+            Assert.That(Longest(part, tethers, tethers + 0.6f, p => IsAfter(p, tethers + 0.65f) ? (plan == TfvChainSpots.Uptime ? Uptime : Safety)[Array.IndexOf(AsSpotsAre, human)] : At(p, human), 6f), Is.LessThan(ChainsHoldFor - 0.2f), $"{part}");
+
+        // Out of Bounds of Sin at the beat and at a sprint, but slow to turn for its spot.
+        for (var i = 0; i < 6; i++)
+        {
+            Vector2? exit = null;
+            Assert.That(Longest(TfvPart.BoundsWithChains, 289.83f, 291.3f, p =>
+            {
+                exit ??= Vector2.Normalize(At(p, human)) * 10.8f;
+                if (!IsAfter(p, 292f)) return exit;
+                var spot = (plan == TfvChainSpots.Uptime ? Uptime : Safety)[Array.IndexOf(AsSpotsAre, human)];
+                return RoundTheRing(At(p, human), spot);
+            }, 7.8f), Is.LessThan(ChainsHoldFor - 0.1f), "out of Bounds of Sin");
+        }
+
+        float Longest(TfvPart part, float tethers, float from, Func<ScenarioProbe, Vector2?> goes, float pace)
+        {
+            var held = 0f;
+            Beside(human, part, from, tethers + 5f, goes, look: p =>
+            {
+                if (IsAfter(p, tethers) && State(p).Fight.Chains.AreUp) held = State(p).Fight.Now - tethers;
+            }, pins: o => (o.ChainSpots, o.FirstChains, o.SecondChains, o.ThirdChains) = (plan, chained, chained, chained), pace: pace);
+            return held;
+        }
+    }
+
+    private static Vector2 At(ScenarioProbe p, PartyRole role) => Flat(p.Member(role)!.Position);
+
+    // Where to go next for `to` with the ring's last walls in the way.
+    private static Vector2 RoundTheRing(Vector2 at, Vector2 to)
+    {
+        var way = to - at;
+        var nearest = way.Length() < 0.01f ? at : at + way * Math.Clamp(-Vector2.Dot(at, way) / way.LengthSquared(), 0f, 1f);
+        if (nearest.Length() > 8.4f) return to;
+        var angle = MathF.Atan2(at.Y, at.X);
+        var turn = MathF.IEEERemainder(MathF.Atan2(to.Y, to.X) - angle, MathF.Tau);
+        return 11f * new Vector2(MathF.Cos(angle + MathF.CopySign(0.5f, turn)), MathF.Sin(angle + MathF.CopySign(0.5f, turn)));
     }
 
     // West, east and the middle in any order: the others share the line where it is taken.

@@ -76,10 +76,16 @@ public partial class TfvScenarioTests
         new("a Ball of Fire", MeleeDpsA, TfvPart.Pull, 66.8f, 5.7f, 6.3f, ActionId.FirePuddle, 67.17f) { Spot = FromTheFires },
         new("an Eruption", MeleeDpsA, TfvPart.HellishEarth, 127f, 5.7f, 6.3f, ActionId.Eruption, 127.42f)
             { Spot = (_, far) => new(17f, -11f + far), Before = (124.2f, _ => new(17f, -11f)) },
-        // The tank stands on its own cross already. It is put there right before the two are bound.
-        new("the cross of whoever the tank was chained to", MeleeDpsA, TfvPart.SearingChains, 78.1f, -7.4f, -6.6f, ActionId.SearingCross, 79.4f)
-            { Spot = (_, far) => new(far, 1f), Also = [MainTank] },
+        // The tank stands on its own cross already. The melee is put there bound, as the bots step off anybody who still walks.
+        new("the cross of whoever the tank was chained to", MeleeDpsA, TfvPart.SearingChains, 78.5f, -7.4f, -6.6f, ActionId.SearingCross, 79.6f)
+            { Spot = (p, far) => BoundAt(p, MeleeDpsA, new(far, 1f)), Also = [MainTank] },
     ];
+
+    private static Vector2 BoundAt(ScenarioProbe p, PartyRole role, Vector2 at)
+    {
+        State(p).Fight.Binds.HoldAt(p.Member(role)!, at);
+        return at;
+    }
 
     // From where all four fires are about to go off, toward the middle.
     private static Vector2 FromTheFires(ScenarioProbe p, float far)

@@ -52,11 +52,11 @@ public sealed partial class TfvPartyFinderAi
         WaitsInTheMiddle(283.2f);
         walker.Go(283.3f, PassesTheSin);
         walker.Go(bar + FreeToWalkAfter, role => ExitOf(roll, bar, role, Northern, Western) * InsideTheGap + Beside(role) * 0.7f);
-        walker.Go(bar + OutThroughTheGapAfter, role => ExitOf(roll, bar, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f, sprints: true);
-        walker.Go(bar + 8.6f, role =>
+        walker.Go(bar + 7.5f, role => ExitOf(roll, bar, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f, sprints: true);
+        walker.Go(bar + 8.3f, role =>
         {
             var next = FromTheExit(roll, role, ChainSpot(role, 1, (one, spot) => FromTheExit(roll, one, spot)));
-            return fight.Now > bar + IciclesAreDownAfter || Passes(At(role), next) > OutOfTheirReach ? next : null;
+            return fight.Now > bar + IciclesAreDownAfter || OutrunsTheIcicles(roll, bar, At(role), next) ? next : null;
         }, sprints: true);
         walker.Go(297.4f, InPairs);
         walker.Go(299f, PassesTheSin);
@@ -75,8 +75,9 @@ public sealed partial class TfvPartyFinderAi
     private Vector2 FromTheExit(TfvBoundsRoll roll, PartyRole role, Vector2 spot)
     {
         if (MathF.Abs(roll.LastGaps[0].Y) < 0.5f) return spot;
-        if (MathF.Abs(spot.X) > 16f && MathF.Abs(spot.Y) < 7f) return new(MathF.Sign(spot.X) * 14.5f, MathF.Sign(spot.Y) * 8.5f);
         var at = At(role);
+        if (MathF.Abs(spot.X) > 16f && MathF.Abs(spot.Y) < 7f)
+            return MathF.Abs(at.X) < 5f ? new(MathF.Sign(spot.X) * 7f, MathF.Sign(at.Y) * 12f) : new(MathF.Sign(spot.X) * 14.5f, MathF.Sign(spot.Y) * 8.5f);
         if (MathF.Abs(spot.Y) > 3f || MathF.Abs(at.X) > 7.9f) return spot;
         return new(MathF.Sign(spot.X) * 8.6f, MathF.Sign(at.Y) * 8.6f);
     }

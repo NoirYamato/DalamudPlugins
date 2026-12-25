@@ -10,7 +10,7 @@ namespace AnoMech.Scenarios.Tfv;
 
 public sealed partial class TfvPartyFinderAi
 {
-    private const float InsideTheGap = 0.4f, PastTheGap = 11.3f, IciclesAreDownAfter = 9.15f, OutOfTheirReach = 10.1f;
+    private const float InsideTheGap = 0.4f, PastTheGap = 11.3f, IciclesAreDownAfter = 9.15f, IciclesHitBeforeTheyLand = 0.3f, SlowestSprint = 7.4f;
     private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.72f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f, SettledAfter = 7.72f;
 
     private void WaitsInTheMiddle(float at) => walker.Go(at, Together(Vector2.Zero));
@@ -27,6 +27,18 @@ public sealed partial class TfvPartyFinderAi
         }
         else
             walker.Go(by, Together(then));
+    }
+
+    private bool OutrunsTheIcicles(TfvBoundsRoll roll, float bar, Vector2 from, Vector2 to)
+    {
+        if (Passes(from, to) < TfvBoundsRoll.Ring + 0.5f) return false;
+        var far = Vector2.Distance(from, to);
+        return Enumerable.Range(0, roll.Landings.Count).Select(i => (Walls: roll.Landings[i], In: bar + TfvBounds.LandsAfter(roll, i) - IciclesHitBeforeTheyLand - fight.Now))
+            .Where(landing => landing.In > 0f).All(landing =>
+            {
+                var then = far < 0.01f ? from : Vector2.Lerp(from, to, MathF.Min(1f, landing.In * SlowestSprint / far));
+                return landing.Walls.All(wall => Vector2.Distance(then, TfvBoundsRoll.WayOf(wall) * TfvBoundsRoll.Ring) > TfvBoundsRoll.IcicleRadius + 0.6f);
+            });
     }
 
     private static Vector2? TurnRoundTheMiddle(Vector2 gap, Vector2 to)
@@ -123,7 +135,7 @@ public sealed partial class TfvPartyFinderAi
 
     private const float RunsPastItsSpot = 6f, ChainsBreakFor = TfvChains.BreaksPast + 1f - RunsPastItsSpot, OutOfTheMiddle = 3.5f;
 
-    private const float CrossesReach = 3.4f, KeepsOffTheMiddle = 8.6f, WalksAt = 6f;
+    private const float CrossesReach = 3.4f, KeepsOffTheMiddle = 8.6f, WalksAt = 6f, NearASpot = 4f;
 
     private Vector2 ChainSpot(PartyRole role, int time, Func<PartyRole, Vector2, Vector2>? firstTo = null)
     {
@@ -143,8 +155,11 @@ public sealed partial class TfvPartyFinderAi
         var planned = state.ChainSpots == TfvChainSpots.Uptime ? UptimeChains : SafetyChains;
         if (Human is not { } human || WhereTheHumanIs is not { } at || at.Length() < OutOfTheMiddle) return planned[role];
         if (fight.Now >= fight.Chains.BindsAt) return At(role);
+        IReadOnlyDictionary<PartyRole, Vector2>[] layouts = [UptimeChains, SafetyChains, MirroredUptimeChains, MirroredSafetyChains];
+        if (HumansHeading() is null && !layouts.SelectMany(layout => layout.Values).Any(spot => Vector2.Distance(spot, at) < NearASpot)
+            && (firstTo is null || Passes(at, firstTo(human, planned[human])) > TfvBoundsRoll.Ring)) return planned[role];
         if (fight.Now > dealt.Time)
-            dealt = (fight.Now, ((IReadOnlyDictionary<PartyRole, Vector2>[])[UptimeChains, SafetyChains, MirroredUptimeChains, MirroredSafetyChains])
+            dealt = (fight.Now, layouts
                 .SelectMany(layout => layout.SelectMany(taken => Dealt(layout, human, taken.Key).Select(spots => (Spots: spots, Cost: CostOf(spots, layout, taken.Key)))))
                 .MinBy(one => one.Cost).Spots);
         return ClearOfTheHumansCross(dealt.Spots[role], dealt.Spots[human]);
