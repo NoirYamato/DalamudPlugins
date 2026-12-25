@@ -2152,8 +2152,7 @@ after it, in every fight. `LimitBreakLock.Seconds` holds the locks by action; th
   human or reads a bot's spot asks `HeldByLimitBreak` first.
 - `LimitBreakLockTests`: each lock, the walk and the Sprint that wait, the forced move, death, a cancelled bar and a human's
   own press.
-- In-game checks owed: a human's own limit break 3 rooting them and greying their actions for as long as in the game, and a
-  bot's animation playing out where it stands.
+- In-game checks owed: a bot's animation playing out where it stands.
 
 ## TOP P1
 `Scenarios/Top/P1Omega/`, "Omega", in NoirMech's `TopZone.P1` phase (weather 77 UNVERIFIED, BGM 962), first under TOP:
@@ -2437,8 +2436,7 @@ and Wave Repeater ids); unmeasured values and rules are marked UNVERIFIED there 
   and the 20° stack-2 bearing in `TopP4BlueScreenLpduAi` are UNVERIFIED. Change bot movement only with
   `TopP4BlueScreenLpduHumanTests` and `TopP4BlueScreenLpduMarginTests` green. `TopP4BlueScreenRebootTests` holds what comes
   before and after the Wave Cannons, and the limit break.
-- In-game checks owed: the stack markers, Omega's shutdown and return, the shell's fade, the limit break by hand and the
-  Blue Screen.
+- In-game checks owed: Omega's shutdown and return, the shell's fade, the limit break by hand and the Blue Screen.
 
 ## TOP P5 Delta
 Upstream's `Scenarios/Top/P5Delta/` with NoirMech's EU strat in front; tests pass upstream's as `NaStrat = 1`.
@@ -2615,8 +2613,7 @@ or multiplayer.
   marker, and Blind Faith's times, its throw and who is down after it), and
   `TopP5RunDynamisTankPlanTests` the sheet's row for every pair of tank jobs. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Run&Name~Dynamis`.
-- In-game checks owed: Blind Faith (the last warp, the player's throw against the wall and lying down, getting up again), the
-  music's start, Omega-M's arrival and Omega-F's form on a later start, the rays' bars, markers and second hits, the
+- In-game checks owed: Omega-M's arrival and Omega-F's form on a later start, the rays' bars and second hits, the
   swings, the Provokes and invulnerabilities, and a start at each part.
 
 ## TOP P6
@@ -6770,7 +6767,7 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   Upstream's `UltimatePredationScenarioTests` reads `ActiveScenario`, as it is off the menu. Gate buckets:
   `uwu-p4-human` (the human suite), `uwu`, `catalog-uwu`.
 - In-game checks owed: the gold after Ultima's white-out and at each later start, its going at a restart from Freefire
-  and in P1 to P3 after a P4 run, the gauge, Lahabrea and the bits, the limit break presses, every primal's spots and
+  and in P1 to P3 after a P4 run, the gauge, the bits, the limit break presses, every primal's spots and
   turns, the plumes' loop and fly-in, the Light Pillar's chase, the orbs' look and pairing, the knockback, the
   roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
 
@@ -7129,8 +7126,8 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   role, all 28 hammer baiter pairs with either orb order, every weight slot, every crystal fall order). Soaks clear: 500
   seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
 - In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), Hallowed Ray's sign from her to a player
-  and its beam down the stack, the mirrors' and crystals' looks and the veil, the big ice growing and breaking (and the floor
-  white under it), the mountain after it and her glow, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
+  and its beam down the stack, the mirrors' and crystals' looks and the veil, the floor
+  white under the big ice, the mountain after it and her glow, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
 
 ## FRU P3 Oracle
 `Scenarios/Fru/P3Oracle/`, "Oracle of Darkness", in upstream's `FruZone.P3` phase (its weather and BGM), after the
