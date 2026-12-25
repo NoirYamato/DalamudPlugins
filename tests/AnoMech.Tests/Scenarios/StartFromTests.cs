@@ -1,8 +1,14 @@
 using System.Reflection;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Aai.Ketuduke;
+using AnoMech.Scenarios.Aai.Lala;
+using AnoMech.Scenarios.Aai.Statice;
 using AnoMech.Scenarios.Amr.Gorai;
 using AnoMech.Scenarios.Amr.Moko;
 using AnoMech.Scenarios.Amr.Shishio;
+using AnoMech.Scenarios.Amt.Darya;
+using AnoMech.Scenarios.Amt.Pari;
+using AnoMech.Scenarios.Amt.Swordmaster;
 using AnoMech.Scenarios.Ass.Gladiator;
 using AnoMech.Scenarios.Ass.Silkie;
 using AnoMech.Scenarios.Ass.ZelessGah;
@@ -93,6 +99,12 @@ public class StartFromTests
         typeof(AmrShishioScenario),
         typeof(AmrGoraiScenario),
         typeof(AmrMokoScenario),
+        typeof(AaiKetudukeScenario),
+        typeof(AaiLalaScenario),
+        typeof(AaiStaticeScenario),
+        typeof(AmtDaryaScenario),
+        typeof(AmtSwordmasterScenario),
+        typeof(AmtPariScenario),
     ];
 
     [Test]

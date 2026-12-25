@@ -44,6 +44,7 @@ public class SimEventObject : ISimObject, IPositioned
 {
     private IEventObjectProxy? obj;
     private float lifetimeElapsed;
+    private float? leavesIn;
 
     public uint EObjRowId => SpawnConfig.EObjId;
 
@@ -77,6 +78,15 @@ public class SimEventObject : ISimObject, IPositioned
     // resolved crystals.
     public void FadeOut() => obj?.ActorControl(607, obj.EntityId, 1, 0, 100);
 
+    private const float FadeLasts = 1f;
+
+    // FadeOut alone leaves it standing unseen, in its slot and for whoever reads the client's objects.
+    public void FadeAway()
+    {
+        FadeOut();
+        leavesIn = FadeLasts;
+    }
+
     public void EObjSetState(ushort state, uint unk) => obj?.ActorControl(409, state, unk);
 
     public void DirectorEObjMod(uint state) => obj?.ActorControl(106, state);
@@ -85,6 +95,7 @@ public class SimEventObject : ISimObject, IPositioned
 
     public virtual void Tick(float deltaSeconds)
     {
+        if (leavesIn is { } left && (leavesIn = left - deltaSeconds) <= 0) Despawn();
         if (obj == null || SpawnConfig.Lifetime <= 0) return;
 
         lifetimeElapsed += deltaSeconds;

@@ -12,7 +12,7 @@ namespace AnoMech.Tests;
 // What every boss room of a four-player duty sets up, on the real sim and a fake client.
 public class BossRoomTests
 {
-    private static readonly BossRoom[] Rooms = [AssZone.ZelessGahsRoom, AaiZone.Lala, TfvZone.Instance];
+    private static readonly BossRoom[] Rooms = [AssZone.ZelessGahsRoom, AaiZone.LalasRoom, TfvZone.Instance];
 
     private static IEnumerable<TestCaseData> EachRoom() => Rooms.Select(room => new TestCaseData(room).SetArgDisplayNames(room.PlaceName()));
 

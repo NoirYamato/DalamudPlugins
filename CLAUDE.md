@@ -240,8 +240,9 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
+  (below), in `Scenarios/Amr/`, Another Aloalo Island's Ketuduke, Lala and Statice (below), in `Scenarios/Aai/`, and Another
+  Merchant's Tale's Darya, Lone Swordmaster and Pari (below), in `Scenarios/Amt/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -310,6 +311,7 @@ change:
   Run: Dynamis) kept in a setup or sent to peers failed the whole scenario's settings as they were read;
 - upstream's `ScenarioSettingsSync` leaves out only the rows it can't read, not the whole scenario's settings (Setup
   memory and Rotate);
+- in upstream's `SimEventObject`, `FadeAway`, a fade that also takes the object off (What a hit shows before it lands);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
   once it does (Sent before a spawn lands, below);
 - `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
@@ -548,14 +550,15 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass` and `catalog-amr`. `catalog-other` is for a family
-    without one, the empty rooms now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr`, `catalog-aai` and `catalog-amt`. `catalog-other`
+    is for a family without one, the empty room now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
     each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's go the same way.
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's, AAI's and AMT's go the
+    same way.
     The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
@@ -1004,8 +1007,8 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, and AMR's Shishio,
-  Gorai and Moko.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
+  Gorai and Moko, AAI's Ketuduke, Lala and Statice, and AMT's Darya, Lone Swordmaster and Pari.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1277,7 +1280,13 @@ helper pool and an arena belong to one room.
   as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends only the
   bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off, for safe
   spots that follow from where things stand), `WalkPlan.cs` beside it (a way past areas that go off one after another, AMR
-  Shishio), `Floor.ToTheWall` (how far a rectangle's wall is) and `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too).
+  Shishio), `WayRound.cs` there (the shortest way round the corners of a floor and what lies on it, AMT Lone Swordmaster),
+  `Core/Map/JoinedRectanglesArena.cs` (a floor of joined rectangles), `Core/Game/ForcedMarch.cs` (a march the fight makes a
+  player walk; TEA P4's too, and with `atItsPace` a human's client gets nowhere sooner than a bot, AAI Lala),
+  `Floor.ToTheWall` (how far a rectangle's wall is), `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target,
+  DSR's Holy Shield Bash too), `EnemyActionEffects.PushAlong` (a push the way the action runs, the same for everyone: a wind)
+  and `SimOnlyStatus.Held` (a player or an enemy held where it stands beside a status whose sheet row the sim reads no hold
+  from).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
   shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
@@ -1547,6 +1556,369 @@ isn't played.
   coming and leaving, the lines on the floor and which one glows, the tethers, the katanas of an edge, the jumps, and the
   statuses' icons.
 
+## AAI Ketuduke
+`Scenarios/Aai/Ketuduke/`, "Ketuduke", in `AaiZone.KetudukesRoom` (territory 1180, 40 by 40, map 875, BGM 991; UNVERIFIED until
+seen in game): the whole fight from the pull to his last Tidal Roar before the enrage in eight parts (`AaiKetudukeParts`, Start
+from), on the fight's clock from the pull. Savage's ids and timings, the medians of sixteen public clears, normal and Savage,
+which run on the same times. Two `Party finder` strats on one base (`AaiKetudukePartyFinderAi`): EU
+(https://materiaraiding.com/dungeon/aai), the default, and NA (https://pastebin.com/RRSG6YAK). They part at Blowing Bubbles and
+the snakes alone. Party-only, no solo or multiplayer; the enrage isn't played.
+- Fluke Gale, twice (`AaiGale`): the first wind blows east or west over two quarters across from each other, the second north or
+  south over the other two, 20 y each. Four crystals burn the row or column they lie along where the winds leave them, so what
+  lies in a wind has to be read a move ahead. Both supports are in bubbles and go with the winds and both DPS are bound, or the
+  other way round, and the last round is always the opposite of the first, its Hydro too. Four layouts of crystals for either pair
+  of quarters. Every crystal lying across faces west but one, at (-5, 15) in the last layout with the north-west's wind first, which
+  faces east in every clear that had it.
+- Blowing Bubbles (`AaiBlownBubbles`): sixteen bubbles cross the floor, four from each wall, in one of two patterns that mirror
+  each other, while six puddles go down where each stood and a stack and a spread go off among them, in either order. Each strat
+  walks steps worked out for the rows as measured. EU's is the "constant flex": the DPS alone change sides, whichever comes first,
+  and stack with the other support, tank with melee and healer with ranged. NA's tank and melee go round one way and its ranged
+  and healer the other, and tank stacks with ranged and healer with melee.
+- A bubble that touches a player holds it for a second and carries it past the wall, which kills. What it does is UNVERIFIED, and
+  so is how near a touch is, 3.5 y here: in sixteen clears players stood that far off a blown bubble and further without being
+  taken and none nearer, and the free bubble took its rider from 3.47 y. Its hold ends with the carry, so with God mode on whoever
+  it took can walk back in.
+- Strewn Bubbles and Twintides, twice: four rows go off and then the other four, under a near and a far tide in either order, and
+  every row lies there for 10.7 s first, so all eight are down before any goes off. The bots stand north and south on the line down
+  the middle, a step to its clear side. The last tides come the other way round from the first unless picked: UNVERIFIED, seen so
+  in the four clears that showed both.
+- The snakes (`AaiSnakes`): two of the four in bubbles and two players too. A snake turns to the nearest as its bar starts and
+  lashes that way, its bar on itself: one in a bubble kills who is in one too, one on the floor who isn't, so each player takes a
+  snake of the other kind. The logs name a player as the target of these bars, as they do for others whose packet names the caster.
+  EU's take their turns clockwise
+  from north in the order tank, healer, melee, ranged; NA's tank and ranged go clockwise from north, healer and melee the other
+  way round from the west, tank and melee changing when tank and ranged share a debuff. Before it they spread clockwise of their
+  snake, and look at the player from 170 to 175: one who goes counter-clockwise of its own, as a quarter of the parties did, takes
+  them all round with it.
+- Angry Seas: everyone within 5 y of the line down the middle dies and the rest are thrown 12 y off it. With the stack first the
+  pairs stay by the line on their knockback immunity, with the spread first they let it throw them.
+- Fluke Typhoon (`AaiOrbs`): two orbs of four cross the room on the wind, and so does whoever steps into the free bubble, to the
+  tower nobody walks to. The towers show with the bubbles on the orbs (UNVERIFIED). The ranged rides from the east and the healer
+  from the west. A bubble nobody took goes as the nets do
+  (UNVERIFIED when: it was ridden in every clear).
+- He waits 1.1 s before he runs at the tank, glides to the middle at 21.61 facing the way he goes, and stands there from then on,
+  turning with the tank. His swings are one clear's whole chain, on the fight's clock by the casts around each: medians over
+  clears that swung different chains leave gaps no fight has. The last four are the shared steps that chain had yet to reach. He
+  swings only with the tank in reach, so the bots' tank misses some of them.
+- A mistake that is lived through (a crystal, an orb, a puddle, a row, a tide) leaves Magic Vulnerability Up, a Damage Down for 30 s
+  and fails the run (`Scenarios/Mistakes.cs`); the next magic hit under it kills, a stack or a spread's own 1.96 s of it too.
+- Whoever is bound or in a bubble also carries `SimOnlyStatus.Held`, since the sheet rows of both hold nobody in the sim.
+- What a hit does shows as long after it goes off as measured, by action. The far tide's 0.6 s and the first circle's 0.97 s are
+  UNVERIFIED, since only the near tide was seen to hit anyone.
+- UNVERIFIED besides what the code marks: that nobody else but the two bubbled gets Fluke Gale's stacks, that the layouts and
+  patterns seen are all there are, how the crystals, orbs and snakes ride a wind, the animations, where the EU board puts anyone
+  at the crystals beyond the halves (its sheet is a picture without an address), and that he says nothing (no line is known).
+- Tests: `AaiKetudukeScenarioTests` (every cast, hit and status at its time, his walk, each later start against the whole fight,
+  one mistake at a time), `AaiKetudukeStateTests`, `AaiKetudukePartyFinderAiTests` (each strat's snakes and which side of them
+  they spread on, the pairs and the spreads among the bubbles) and the human suite `AaiKetudukePartyFinderHumanTests` on
+  `AaiKetudukeHuman` (both strats, every seat, walking or sprinting, up to half a second late, on its spots or a yalm off where
+  there is room; every gale, pattern, tide, pair of snakes, side of its snake and side of the orbs). It works out what is clear
+  with geometry of its own but for the walk among the bubbles, which it takes from its strat, at most half a yalm off when it is
+  half a second late. `HumanSeeds` (6) asks for more. Gate buckets `aai-ketuduke-human`, `aai` and `catalog-aai`.
+- In-game checks owed: the room and its music, that a bound or bubbled player really can't move and can again after, the winds'
+  signs, the crystals and the orbs landing, riding and bursting, the blowers and their bubbles, the rows, the snakes and which are
+  in bubbles, the free bubble's ride, the towers' looks, his tides, and the statuses' icons.
+
+## AAI Lala
+`Scenarios/Aai/Lala/`, "Lala", in `AaiZone.LalasRoom` (territory 1180, floor height -300, 40 by 40 in 25 tiles; seen to open in
+game, its music and look not): the whole fight from the pull to her last Inferno Theorem before the enrage in six parts
+(`AaiLalaParts`, Start from), on the fight's clock from the pull. Savage's ids and timings, the medians of nine public clears.
+Two `Party finder` strats on one base (`AaiLalaPartyFinderAi`, Planar Tactics and Symmetric Surge in its `.Surges.cs`): EU, the
+default, off the "Lumpen Cheat Sheet v1.2" (a picture, no public address known), and NA (https://pastebin.com/RRSG6YAK). They
+part at Symmetric Surge alone: who stands by the golems, and that NA's tank and melee drop their circles by the tiles they
+turned blue where the golems burn the first row. Party-only, no solo or multiplayer; the enrage isn't played.
+- A turning sign (`AaiLalaSign`): five quarters end one on with its arrow, three end one against it. Hers turns the quarter
+  Arcane Blight leaves, a player's the side that is Unseen (before Targeted Light) or its march. The count comes first, as a
+  status, and the arrow later: with Arcane Blight's bar over her, 5 to 6 s after the count over a player.
+- The signs besides: a stack marker on both 5.1 s ahead of each pair of stacks, one on all at Arcane Point and at Explosive
+  Theorem, one on the tank at Strategic Strike, tethers to her through Targeted Light, and a mark over each player after each
+  Radiance and Targeted Light for whether its Unseen side took it.
+- An Unseen side has to face the orb, or the middle at Targeted Light, within 45 degrees. The other three take a Damage Down. The
+  status's param (663 to 666) draws the side on the player.
+- To the middle she stands 0.4 s, runs there in 0.55 s facing the way she runs, and turns north 2.1 s on.
+- Runs of pulses go tile by tile, two at a time (`AaiLalaRuns`): an Arcane Array's never touch the middle line, and the orbs
+  and cubes on their tiles go off 0.17 s after the pulse that reaches them. A bright arrow lies where a run starts and a dim one
+  wherever it turns, each the way of the next tile: two and four at an array, two and one at Arcane Plot (the dim ones at Spatial
+  Tactics are UNVERIFIED).
+- Planar Tactics: mines on eight of the nine inner tiles, 1, 2, 2 and 3 to set off by the march, 24 y in 6 s. One too many goes
+  off as a Massive Explosion on its tile and wipes, and so does a stack left when its holder goes down. Everyone marches at one
+  speed, since the order the mines go in hangs on it: the human's client, which walks a forced approach at 6 y/s, follows a
+  mark that goes at the march's 4 (`atItsPace`). At 6 it reached a mine of the three's first.
+- Spatial Tactics: the orb hits everyone and each cube its cross, 1 to 4 hits to take. One too many is a Damage Down, one left
+  wipes (UNVERIFIED).
+- Symmetric Surge: the pulses and Powerful Light, under each player, leave their tiles blue, which kill 2 s on until 239.0. The
+  stacks are always on both DPS.
+- Arcane Blight and the pulses kill. Any other mistake is lived through once with a Damage Down for 30 s and fails the run, a
+  second in the same moment kills, as at ASS's bosses (`Scenarios/Mistakes.cs`), and so does one with a stack's or Powerful
+  Light's Magic Vulnerability Up still on.
+- Strategic Strike's three hits (0.6 to 0.7 s after the bar) are played as one, and it asks 25% of a tank.
+- The bots look where a player goes: whether it starts Planar Tactics on the strat's routes or on their mirror image over the
+  gap's diagonal, which they then all take; which of the two that set off two mines goes beside the one; which of the four
+  tiles it stands on at Symmetric Surge (its partner takes the other of that half); which side of the tile it drops its circle
+  on, which its partner copies; and where it stands for the last stack, where its partner comes to it.
+- UNVERIFIED besides what the code marks: that the duty's track starts with the pull; the tiles' slots (13 to 37, row by row
+  from the north-west), the edge's (38, shown at 11.2, at once in a later start) and all their beats; when the orbs, cubes and
+  golems come (the arrows' time is known, and the first two are taken to come with them) and when any of the four goes; when the
+  tethers go; how rarely the last orb goes off a beat early (1 in 12) and that either run has it as often; that the layouts seen
+  are all there are; that a mine going down, Aero II, Telluric Theorem and a Spatial hit too many are lived through; that Alpha
+  running out with a stack left wipes, and which explosion a stack of Beta left brings; that the edge kills; and that she says
+  nothing (no line is known).
+- Tests: `AaiLalaScenarioTests` (every cast, status and head marker at its time, each later start against the whole fight, one
+  mistake at a time), `AaiLalaStateTests`, `AaiLalaPartyFinderAiTests` (each strat's tiles, and the bots beside a player who
+  takes another's, its circle's other side or the mirrored routes) and the human suite `AaiLalaPartyFinderHumanTests` on
+  `AaiLalaHuman` (both strats, every seat, walking or sprinting, up to half a second late, on its spots or a yalm off where
+  there is room, its side up to 35 degrees off; every side, sign, count of mines and hits, corner, row and tile, in the tile's
+  middle or to either side of it, its circle on either side, on either set of routes). It works out what is clear with geometry
+  of its own. `HumanSeeds` (6) asks for more. Gate buckets `aai-lala-human`, `aai` and `catalog-aai`.
+- In-game checks owed: the room and its music, the tiles' looks (the mines, the blue ones, the edge), the turning arrows over
+  her and over players, the stack, spread, Arcane Point and buster markers, the marks for a side taken right or wrong, the
+  tethers, the Unseen statuses' icons, the arrows, orbs, cubes and golems, the omens, her run to the middle, and the march:
+  whether the status makes the client walk by itself, and how the paced walk looks and feels.
+
+## AAI Statice
+`Scenarios/Aai/Statice/`, "Statice", in `AaiZone.StaticesRoom` (territory 1180, map 877, BGM 991, a circle of 20 y; UNVERIFIED
+until seen in game): the whole fight from the pull to her last swing before the enrage in six parts (`AaiStaticeParts`, Start
+from), on the fight's clock from the pull. Savage's ids and timings, the medians of nine public Savage clears; the normal duty
+runs 0.15 s ahead of them from the balloons to Shocking Abandon and the same elsewhere. Two `Party finder` strats on one base
+(`AaiStaticePartyFinderAi`, with a file each for the spreads, the dartboards and the presents): EU, the default, and NA
+(https://pastebin.com/RRSG6YAK). They part at two places alone: where a march into a stack starts and ends, and which side of the
+arm each player goes to at the last dartboard. Party-only, no solo or multiplayer; the enrage isn't played.
+- The gun (`AaiGun`): of eight rounds one of the first and the last misloads, and one in between. A first that misloads makes the
+  next Trapshooting a stack and the one after it a spread, a last the other way round. The other one's number, less one, is the
+  slice Trigger Happy leaves blank. The two Trapshootings look the same, so the rounds are all there is to go by. A start between
+  a reload and what it was read for says the misloads in chat (`TellTheMisloads`).
+- Bombs (`AaiBombs`): one in the middle and five round it in two linked threes, one of which goes off. A single bomb of that three
+  glows, 17.4 s before they go off at every set, and the links, up from 3.8 s after the bar, tell the other two; both threes' links
+  look alike. At the first dartboard the outer ones turn three or four places on, each drawn by a helper of its own that stands
+  where it goes, five helpers a step, and slide there facing south all along. At the first presents the middle one always goes off,
+  and two of its ten pairs never do.
+- The dartboard (`AaiDartboard`): two rings of twelve cells in three colours, the inner one a cell on from the outer. Two darts on
+  one colour kill everyone on it, as does one on the colour the homing pattern is on (that it takes those on the colour alone is
+  UNVERIFIED). Two casts from the middle land them all: 35185, a small hit on everybody, and 36035, which goes out every time and
+  hits nobody where no dart is wrong. A dart whose holder went down lands where it lies and counts with the others.
+- At the first presents a missile and a claw each go after their player at 2.1 y a second from 194.65 and kill that player alone
+  on touch, 2 y off, until a second after the rings. The two with a missile are chained, and a chain breaks once they are 34 y
+  further apart than they were as it came on. One still whole as the fireworks go off, 5.1 s after it came on, kills both with a
+  hit of its own (36033); its icon counts down from 15 s and says nothing of that. The chained ones' circles reach 20 y, and the
+  stack beside them is the other two's. A bot with a claw goes 17 degrees along the wall away from it once the rings are over.
+- The fire arms (`AaiArms`) turn ten degrees at a time from 8 y out to the wall. The bots go behind the arm between the two
+  allowed colours, the pair by the wall close to its line, and a chained one that has to pass an arm goes round inside it. The
+  first and the fourth slice either way are of one colour, so a dart on the chain and one on the pair have to go to different
+  sides.
+- The staffs turn to one and the same player as their bars start (the healer here, UNVERIFIED), and the ball of fire the way she
+  faces.
+- The needles and the balloons' bursts are harmless: everybody stands in the blank slice under its knockback immunity.
+- A forced march (`Core/Game/ForcedMarch.cs`) is 12 y in 2 s by the way the player faces. At the last presents two march at 306.53
+  and two at 317.55, each pair one way; the bots end theirs where the rings and the bombs leave room.
+- She stands for 1.1 s at the pull. For each run to the middle she stands 0.75 s after the cast, is there half a second later and
+  turns north once the next bar is up. Her swings (`Swings`) are one real chain, not medians over several: 213.1, 216.1, 219.1 and
+  225.2 go on to 231.2.
+- Trigger Happy and an arm lived through once give a Damage Down for 30 s and fail the run, as at ASS's bosses
+  (`Scenarios/Mistakes.cs`). A second slice in the same moment kills. So does an arm's next step on whoever stays in it, and any
+  arm within the 2 s the fireworks leave everybody open to fire (241.75). Everything else that hits somebody it shouldn't kills,
+  and is at least a player's whole health in the fight: two trap hits at once, a pair stack taken alone, a bomb, a ring, a touch,
+  a chain and a wrong dart. A tank has the health for two trap spreads or two steps of an arm and lives through them; the sim
+  doesn't count further, so it lives through four as well. A trap stack of three kills too here, though the normal duty's is lived
+  through by three (UNVERIFIED in Savage).
+- Shocking Abandon asks a tank for 37% mitigation (`AbandonMitigation`): it is about 210k bare on 132k.
+- The bots look where a player stands: they share out what is left of the floor at a spread, go with the player at a stack that no
+  march of the player's leads into, take the colour the player leaves, and at both chains take the end the player doesn't go to. A
+  player who steps to and fro within a yalm stands there too (`WatchTheHuman`). One chained to the player waits in the middle at the
+  last dartboard until the player has gone 3 y out to one side, or till 236.8.
+- A stack on the first dartboard gathers in the middle, where three slices beside each other are three colours, unless the middle
+  bomb goes off, and then on a line between two bombs. Once the bombs are spent each dart takes the nearest cell of its colour to
+  where the player stands.
+- At both fireworks the bot that shares the pair's stack with the player comes within its reach: along the wall at the presents,
+  and as far out and as near the arm's line as the player at the last dartboard. Its own dart keeps it on the colour the other
+  dart leaves. With the player more than 1.6 y over on the other side it goes there too, and the chained dart lands nine degrees
+  short of its end instead, on the next colour. A chained bot with the other dart does the same whichever colour the player's is
+  on.
+- Nothing says what shows the two balloons: the sim lays out her cushion from the island's story route in their place.
+- UNVERIFIED besides what the code marks: that the EU sheet's silence at the first dartboard means NA's colours, that the threes
+  of bombs seen at the presents are all there are, and that she says nothing (no line is known).
+- Tests: `AaiStaticeScenarioTests` (every cast and status at its time for both strats, each later start against the whole fight,
+  one mistake at a time, nothing left on a player God mode keeps up), `AaiStaticeStateTests`, `AaiDartboardTests`,
+  `AaiStaticePartyFinderAiTests` (each strat's march and sides, and the bots beside a player who picks its own: every side of the
+  arm with every deal of the darts, every place to stack) and the human suite `AaiStaticePartyFinderHumanTests` on
+  `AaiStaticeHuman` (both strats, every seat, walking or sprinting, up to half a second late, on its spots or a yalm off where
+  there is room, and going the other way or to another place where that is as good; every gun, dart, march, chaser, set of bombs
+  and arm). It works out what is clear with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `aai-statice-human`,
+  `aai` and `catalog-aai`.
+- In-game checks owed: the room and its music, the rounds and the misloads on her gun, the numbers over the slices, the bombs,
+  their links and the one that glows, how they turn, the dartboard's colours, the homing pattern and the darts, the balloons and the
+  needles, the presents, who chases whom, the staffs, the chains, the ball of fire's arrow and the arms, the marches and the
+  statuses' icons.
+
+## AMT Darya
+`Scenarios/Amt/Darya/`, "Darya the Sea-maid", in `AmtZone.DaryasRoom` (territory 1317, floor height -29.5, 40 by 40 in 25
+tiles; UNVERIFIED until seen in game): the whole fight from the pull to the last Piercing Plunge before the enrage in seven
+parts (`AmtDaryaParts`, Start from), on the fight's clock from the pull. Its ids and timings, the medians of 44 public
+pulls, ten of them read whole. One strat, EU/NA `Party finder` (`AmtDaryaPartyFinderAi`, https://pastebin.com/DpQmtAJC, a part
+to a file). Party-only, no solo or multiplayer; the enrage isn't played.
+- She looks north from the middle through most of it, and to her tank only from the swings that `SheLooks` names. With her tank
+  down she turns to her next. A swing kills whoever isn't a tank, as at every other fight here, which is a simplification: in
+  the fight they mostly live through one.
+- Familiar Call (`AmtDaryaWave`): two rows and two columns of animals for each lane wave, two bombs or chickens facing each
+  other on one axis for each cone wave. Echoed Serenade shows the order by one icon over her each, and Echoed Reprise plays the
+  same animals again with no icon, on other lanes. After Aqua Spear the lanes go round in one cycle, outer, inner, middle, and
+  the fourth wave is the first again; the Reprise never starts where the Serenade did.
+- Alluring Order: a march by each player's own arrow, 18 y in 3 s, and a Tidalspout on two of the four, for exactly two each:
+  with one, three or four in it, it kills all but a tank. The first ends in the two corners Swimming in the Air left dry, clear
+  of its puddles by under a yalm; the second in the rings of Sunken Treasure, whose cracked bubble goes off with them and the
+  whole one 6.5 s later. She turns to a random wall before the first, from which the strat counts the corners.
+- Ceaseless Current: a row and a column of water from one corner, five times a tile on, with Cross Current on the marked
+  player's row and column and Surging Current's two pairs of quarters between them. The second pair, which comes on the heels
+  of the cross, kills all but a tank.
+- Aqua Spear: nine tiles of hers, both diagonals, and one of each player's stay deadly until the last Surging Current. Whoever
+  steps on one dies (UNVERIFIED: from when, and when they go). Eight tiles are left to put the four on, so that each keeps
+  three clear in a corner.
+- Sea Shackles: Near Shore's two have to stand 10 y apart, Far Shore's two within 5 (UNVERIFIED: 3.8 y was in order and nobody
+  was seen farther off). The game's names read the other way round from what they ask. Out of order it hurts both every 1.2 s
+  from 286.31 and leaves Damage Down. When one of a pair falls, the other is hurt once and is free.
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as at
+  ASS's bosses (`Scenarios/Mistakes.cs`), and so does a hit within the 2 s of vulnerability most hits leave. A ring is such a
+  mistake, so two at once kill, and one on top of a Tidalspout.
+- The marches go at 6 y/s, the pace a forced approach has by itself (`ForcedMarch`), so a human's client gets there as a bot
+  does.
+- The bots look where a player goes: which quarter it takes at the first call, which way its arrow points at both marches,
+  which of the eight tiles it puts its own on (the other three lay theirs out round it), and which side it sets off to with its
+  shackle. A player near or behind the middle is read by its arrow alone, once it stands still, and its partner ends within 3.5
+  y of where that leads. The tile is looked at again as it goes: if it isn't the one the player seemed to go for, a bot whose
+  cross would share a row or column with the player's crosses a tile farther out. Far Shore's other one stays with a player
+  from the shackles to the end, by her too, and the others wait at the rings' axis for it to choose one, until 297.5. A player
+  tied by Near Shore is read as east or west only (it has to stand on one of those sides).
+- UNVERIFIED besides what the code marks: the icons over her (from the notes alone), that the duty's track starts with the
+  pull, that the edge shows by no map effect, that the layouts and orders seen are all there are, what Piercing Plunge and her
+  swings ask of a tank, and that she says nothing (no line is known).
+- Tests: `AmtDaryaScenarioTests` (every cast, hit, status, marker, tether and move at its time, each later start against the
+  whole fight, every area from just inside and just outside, one mistake at a time, and what a player God mode keeps up is left
+  with), `AmtDaryaStateTests`, `AmtDaryaPartyFinderAiTests` (the bots beside a player who takes another's place) and the human
+  suite `AmtDaryaPartyFinderHumanTests` on `AmtDaryaHuman` (every seat, walking or sprinting, up to half a second late, on its
+  spots or a yalm off where there is room; every quarter, arrow, mark, corner, ring, tile, lane and shackle; marching from
+  behind the middle, stepping over to its tile late, staying by her with Far Shore, in either ring). It works out what is clear
+  with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `amt-darya-human`, `amt` and `catalog-amt`.
+- In-game checks owed: the room and its music, the icons over her, the animals' looks and their coming and going, the arrows'
+  statuses and whether the march's status makes the client walk by itself, the puddles, rings and bubbles and which one is
+  cracked, the deadly tiles' look, the walls' omens, the tethers and the statuses' icons.
+
+## AMT Lone Swordmaster
+`Scenarios/Amt/Swordmaster/`, "Lone Swordmaster", in `AmtZone.SwordmastersRoom` (territory 1317, 40 by 40; UNVERIFIED until
+seen in game): the whole fight from the pull to the last Malefic Quartering before the enrage in six parts
+(`AmtSwordmasterParts`, Start from), on the fight's clock from the pull. Its ids and timings, the medians of 43 public
+pulls. One strat, EU/NA `Party finder` (`AmtSwordmasterPartyFinderAi`, https://pastebin.com/DpQmtAJC, a file for the floor,
+the Quarterings and the player beside the bots). Party-only, no solo or multiplayer; the enrage isn't played.
+- A Malefic side is a compass side, whichever way its player faces (`AmtSides`, statuses 4773 to 4787, one for each set of
+  sides). A hit comes from the side it travels from, not from where its caster stands (`AmtSwordmasterActions.ComesFrom`), and
+  one from a shut side kills whoever is under no invulnerability, and leaves a Damage Down on whoever is. An open side takes
+  it for nothing.
+- Near and Far from Heaven, three times: a jump on the Prey, one sword for it alone or two for two of them, then a circle and
+  a ring on the first and the second mark. A hit leaves its player vulnerable, and nobody lives through a second one. Whoever
+  shares the Prey's one sword dies with a Damage Down and the Prey is left clean; one alone under two dies too.
+- Unyielding Will (`AmtBentLine`) runs along a row or a column to the joint beside its player and from there at the player, so
+  the last leg comes from another side than the first. Within 1.7 y of the lane there is no last leg, and the tether from the
+  joint to its player is gone while it stands there.
+- Quartering 1 leaves each player one side, two players to each of two. Whoever has a line is tethered from its open side too,
+  and hands the tether to the other with that side. Quartering 2 leaves two across from each other, 3 two next to each other,
+  all four different, of which a tether then shuts one, and 4 leaves one, all four different. The last shuts all.
+- The lava leaves the middle and a cubby at each wall from 120.9 to 225.2 (`AmtFloors.InTheLava`) and kills at once. It is an
+  event object's beat (`Beat.LavaRises`, `Beat.LavaSinks`). At Quartering 2 a line and a small sword run down each cubby, and
+  each player needs one of its own; one whose line comes from one of its open sides has one cubby alone.
+- Four waves of small swords cross the middle in Quartering 3, two over every spot, and only one over a cubby, where the last
+  is taken with the one side left. Four of large ones cross it in Quartering 4, two over every spot, one of which a rock has
+  to stop (`IsInARocksShadow`, 1.8 y to each side of its middle, all the way behind it). An arm of the last stars over a rock
+  breaks it.
+- His cones, Echoes, wounds and rocks leave a Damage Down for 30 s when lived through once, which fails the run, and kill at
+  the second in the same moment, but not a tank, as at ASS's bosses (`Scenarios/Mistakes.cs`). The largest rock kills a tank
+  within 15 y and the others within 24, which takes in the middle.
+- Maw of the Wolf goes at any one of them, a roll for each of the two (`AmtSwordmasterState.MawsAt`), and he turns to that one
+  as the bar begins. His Fangs all go at the healer.
+- A bond screams as it runs out, and at whoever is left of it as soon as the other falls.
+- He stands 1.1 s after the pull before he runs, glides to the middle before each set of cones and onto whom he jumps at, and
+  turns to the tank as the next bar starts, but holds his facing through it. For his cones, Waiting Wounds and Malefic
+  Alignment, all from the middle, he turns toward the tank but no further than 32 degrees off north, and the last Quartering
+  he casts due north (`TurnNorthward`).
+- The bots look where a player goes: the whole layout of Near and Far turns round with it, and it can take any tile at Silent
+  Eight, either wall and either cubby at Quartering 2 and either corner with its bond. At Quartering 1 they take its tether
+  however near him it holds it, and then keep clear of wherever along the row it bends its line. They walk the lava, the heat
+  and the rocks by `WayRound` and past the Plummets by `WalkPlan`, planned anew as more rocks show.
+- They set off for the next swords half a second after those have shown, and wait out the heat before they run for the last
+  wave's cubby, since a player's can lie at its mouth (`WayRound` walks into a hole that its goal lies in).
+- Two walks leave next to no time to spare: back from Silent Eight's tiles, about 0.3 s on foot, and from between a star's
+  arms right across to the last Waiting Wounds. The human suite goes by the beat at both.
+- UNVERIFIED besides what the code marks: where the smaller Plummets fall (no log shows it; they lie as the notes have them,
+  in one of two ways), how long the two rocks stand, what the edge shows, and that he says nothing (no line is known).
+- Tests: `AmtSwordmasterScenarioTests` (every cast, hit, status, marker and tether at its time, his moves and facings, each
+  later start against the whole fight, who each attack hits and spares, one mistake at a time, a player in God mode),
+  `AmtSwordmasterStateTests`, `AmtSwordmasterPartyFinderAiTests` (where the strat puts each at every puzzle, and what the bots
+  do beside a player who takes the other place), `JoinedRectanglesArenaTests`, `WayRoundTests` and the human suite
+  `AmtSwordmasterPartyFinderHumanTests` on `AmtSwordmasterHuman` (every seat, walking or sprinting, up to half a second late,
+  on its spots or a yalm off where there is room, either way round, its line bent anywhere along the row and its heat dropped
+  14 to 18 y deep; every mark, side, line, cubby, corner and bond). It works out what is clear with geometry of its own.
+  `HumanSeeds` (6) asks for more. Gate buckets `amt-swordmaster-human`, `amt` and `catalog-amt`.
+- In-game checks owed: the room and its music, the lava and its edges, the swords, the joints and their lines, the statuses'
+  icons and the signs a hit shows, the tethers and their sides, his glides, the heat, the rocks and their fires, and the
+  bonds.
+
+## AMT Pari
+`Scenarios/Amt/Pari/`, "Pari of Plenty", in `AmtZone.ParisRoom` (territory 1317, floor height -54, 40 by 40 in 16 tiles;
+UNVERIFIED until seen in game): the whole fight from the pull to the last Spurning Flames before the enrage in seven parts
+(`AmtPariParts`, Start from), on the fight's clock from the pull. Its ids and timings, the medians of public clears. Two
+EU/NA strats on one base (`AmtPariPartyFinderAi`, https://pastebin.com/DpQmtAJC, a file a group of mechanics): `Party finder,
+Braindead`, the default, and `Party finder, corner puddles`, which part at Spurning Flames alone (the walk past the stains and
+the ends of the chains), each with a waymark preset of its own. Party-only, no solo or multiplayer; the enrage isn't played.
+- She goes from place to place by a warp or on her carpet, a slide of 0.4 or 0.28 s after she turns the way she goes. A strip
+  of fire runs from the side of the arm that glows, and a carpet's ride burns everything on that side of its way.
+- Fireflight's stack goes at the healer, at any other with the healer down, and takes three to live through. The Wheel's spread
+  turns with its clear corner: looking in from it the healer is on the left and the melee on the right.
+- A cut of half the floor goes in front of her or behind her while she keeps her facing, north, south, north and south for a
+  set of four, by the sign over her for each. The half changes once a set (`AmtChange`).
+- Four Long Nights: near and far come twice each and never swap back and forth (`AmtBaits`). Fell Firework leaves the
+  resistance that kills on a second one, so it is somebody else every time, and Fire Well needs the other three together. The
+  well lands first and leaves a vulnerability, so whoever stands in both dies of the bait, a tank too; the baiter and anybody
+  else in the bait alone live. The bots go by tank, melee, ranged, healer for the near ones and the other way round for the
+  far ones, and leave a bait to a player who goes for it out of turn.
+- Pari's Curse: the ice always hides under the middle carpet, and the carpets fly three times to spots of their own
+  (`AmtShuffle.All`, twelve ways, which each fix the clone's arm and the two fires too). Three tiles stay clear of the clone's
+  half and of the fires, two of them iced. Either both Solitudes burn or the stack with one Solitude; whoever burns needs the
+  ice and whoever doesn't is hurt by it, and a curse of fire that runs out kills.
+- Spurning Flames: four waves of four stains on tiles that leave two walls' middles clear one after the other (`AmtStains`),
+  and four pairs of pillars, 10 y round where their player stood as the bar began. The chains tie a tank with any of the other
+  three (`AmtChained`) and break once the two are 35 y further apart than they stood as they came.
+- Doubling: each clone takes a player of its own, all four as near to theirs as can be, so the walls the party stands by
+  decide who has which. Its half goes from its wall toward where its player stood as the bar began, on the side of its arm,
+  and unlike her own rides burns on past that player to the far wall. The board's rule (`Towers`): a player with a clone that
+  is about to move takes the tower in the quarter on that clone's arm and stands to that side in it, steps across once the
+  spot is locked, and the two others take what is left. A tower's hit and a cut come 0.7 s apart, and both kill all but a
+  tank; an empty tower wipes.
+- The last Kindled Flame: the bots share it near and far, as parties play it. The document has the supports left and the DPS
+  right looking in, the tank and the melee trading for both flames on one side; beside a player who stands so they do that.
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run (`Scenarios/Mistakes.cs`). Any two hits
+  within a second kill all but a tank. A strip, ride, cut, cross or Sun Circlet leaves its mark for about 3 s (`StruckHard`)
+  against another of them and against a full spread or stack, but not against Fire Well, Fell Firework or a tower. Any hit
+  within the 2 s of vulnerability that a player's own fire leaves kills a tank too; a cut and Fireflight's stack leave none.
+  A stain kills outright, but not a tank. The edge of the floor kills from 17.5 s on.
+- What goes off in order comes in order: the baubles of Charmed Flight set by set and Doubling's two clones that move first
+  ahead of the others, 0.2 s apart (UNVERIFIED).
+- The bots look where a player goes: which of four spots it takes, which side of her it stands on for the cuts, which iced
+  tile, which tower and which end of a chain, as long as the rest can still be played from there. One on its way somewhere
+  counts by the spot it has come nearer to since it set off, not by the one it passes (`SpotItGoesTo`). Bots with chains walk
+  round the pillars that still burn (`RoundThePillars`), and the tank is back in her reach between them before she swings at
+  226 s.
+- UNVERIFIED besides what the code marks: that the duty's track starts with the pull, that the edge shows by no map effect,
+  that the layouts and shuffles seen are all there are, what Fire of Victory and her swings ask of a tank, and that she says
+  nothing (no line is known).
+- Tests: `AmtPariScenarioTests` (every cast, hit, status, marker, tether, swing and move at its time for both strats, each
+  later start against the whole fight, every area from just inside and just outside, one mistake at a time, and what a player
+  God mode keeps up is left with), `AmtPariStateTests`, `AmtPariPartyFinderAiTests` (who baits, who takes which tile, tower
+  and end, and the bots beside a player who takes another's) and the human suite `AmtPariPartyFinderHumanTests` on
+  `AmtPariHuman` (both strats, every seat, walking or sprinting, up to half a second late, on its spots or a yalm off where
+  there is room, and laid out the other way round; every ride, wheel, set of cuts and baits, shuffle and curse, set of stains,
+  pair of clones, set of towers and bauble, and the last Kindled Flame left and right too). It works out what is clear with
+  geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `amt-pari-human`, `amt` and `catalog-amt`.
+- In-game checks owed: the room and its music, her arms' glows and the signs over her, the carpets, the ice under one and how
+  long a flight takes, the rugs between the walls, the baubles' lights and their crosses, the stains and the pillars, the
+  letters and the chains, the clones coming and leaving, the towers, and the statuses' icons.
+
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run
 that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases before would have left (the user's ask,
@@ -1587,8 +1959,8 @@ agree with where we hit (every fight checked on 2026-12-24).
   Gladiator's halves, DMU P2's wings). `AreaSpec.Rotation` turns the area alone, for the few whose cast keeps the facing
   (FRU Twin Stillness' rear half, the line a dash leaves behind it).
 - A line through its caster is cast from there with `AreaSpec.StartsBehind`, not from its far end.
-- An event object that has gone off is despawned once it has faded: `SimEventObject.FadeOut` alone leaves it standing, and the
-  next set is read with it. A `SimEnemy` leaves by itself.
+- An event object that has gone off goes with `SimEventObject.FadeAway`: `FadeOut` alone leaves it standing unseen, and the next
+  set is read with it. A `SimEnemy` leaves by itself.
 - What goes off one after another is spawned in that order. Two that spawn on one frame reach the client in either.
 - `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
 
@@ -1607,6 +1979,9 @@ it before (`SimNpc.PacketSpawnPending`; `FakeBattleCharas.PacketSpawnFrames` mod
   `Warps.OnceThere`, or give it in the spawn itself.
 - Left dropped: the warp in of TOP P5 Delta's arm units (upstream's; they are spawned visible) and timeline 449 on UWU
   P3's four helpers (0.09 s after their spawn, as the logs have it, UNVERIFIED that it draws anything).
+- `SentBeforeItLandsTests` plays every four-player fight, from the pull and from each later start, with spawns landing late and
+  fails on anything sent to an actor too early, a cast's bar too. It doesn't see an instant cast, or a tether sent to an actor that
+  is there and ends on one that isn't.
 
 ## TOP P1
 `Scenarios/Top/P1Omega/`, "Omega", in NoirMech's `TopZone.P1` phase (weather 77 UNVERIFIED, BGM 962), first under TOP:

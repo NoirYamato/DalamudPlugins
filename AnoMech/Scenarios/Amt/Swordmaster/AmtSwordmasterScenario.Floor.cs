@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game;
+using AnoMech.Core.Map;
+using AnoMech.Core.SimObjects;
+using static AnoMech.Scenarios.Amt.Swordmaster.AmtSwordmasterConstants;
+
+namespace AnoMech.Scenarios.Amt.Swordmaster;
+
+// The floor and all that falls on it: the edge, the lava, what goes off where the party stood, the heat, the rocks and the bonds.
+public sealed partial class AmtSwordmasterScenario
+{
+    // UNVERIFIED: the lava's to a few tenths.
+    private const float TheEdgeTurnsDeadlyAt = 19.1f, LavaRisesAt = 120.9f, LavaSinksAt = 225.2f;
+
+    private void TheFloor()
+    {
+        clock.Since(TheEdgeTurnsDeadlyAt, () =>
+        {
+            world.Map.AddEffect(MapEffect.EdgeTurnsDeadly, MapEffect.Edge);
+            world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor");
+        });
+        if (clock.Plays(LavaSinksAt))
+        {
+            SimEventObject? lava = null;
+            world.Events.Add(0f, () => lava = SpawnOnTheFloor(EObjId.Lava, Vector2.Zero));
+            clock.Since(LavaRisesAt, () =>
+            {
+                lava?.PlayBeat(Beat.LavaRises.State, Beat.LavaRises.Mask);
+                world.EnforceArenaBoundary(AmtFloors.InTheLava, "walked into the lava");
+            });
+            clock.Add(LavaSinksAt, () =>
+            {
+                lava?.PlayBeat(Beat.LavaSinks.State, Beat.LavaSinks.Mask);
+                world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor");
+            });
+        }
+        if (state.StartsWith == AmtSwordmasterPart.ThirdQuartering) world.Events.Add(0f, () => HeatGoesDown(AmtSideExtensions.All.Select(side => side.InTheCubby(HeatLiesInACubbyAt))));
+        if (state.StartsWith == AmtSwordmasterPart.LargeSwords) world.Events.Add(0f, RocksLand);
+        clock.Add(HeatDiesAt, HeatDies);
+        clock.Add(RocksLeaveAt, () => state.StandingRocks.ToList().ForEach(Leaves));
+    }
+
+    private SimEventObject? SpawnOnTheFloor(uint baseId, Vector2 at) =>
+        world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = baseId, Placement = new Placement(at.OnTheFloor(), 0f) });
+
+    // -- Echoes and wounds --
+
+    private void EchoingHush(float at, EnemyAction hush) => clock.Add(at, () =>
+    {
+        TheyGoDownWhereEachStands();
+        foreach (var echo in state.Echoes) boss?.CastFromHelper(hush, at: new Placement(echo.OnTheFloor(), 0f));
+    });
+
+    private void TheyGoDownWhereEachStands()
+    {
+        state.Echoes.Clear();
+        state.Echoes.AddRange(TheLiving.Select(member => member.Position.Flat()));
+    }
+
+    private const float BetweenTwoArms = MathF.PI / 4f;
+
+    // A star is two crosses over each other.
+    private void GoOffFromTheEchoes(AmtEcho echo)
+    {
+        foreach (var from in state.Echoes)
+        {
+            if (echo == AmtEcho.Orbit)
+            {
+                boss?.CastFromHelper(AmtSwordmasterActions.EchoingOrbit, at: new Placement(from.OnTheFloor(), 0f));
+                continue;
+            }
+            foreach (var turn in (float[])[0f, BetweenTwoArms])
+                boss?.CastFromHelper(AmtSwordmasterActions.EchoingEight, at: new Placement(from.OnTheFloor(), turn));
+        }
+    }
+
+    // Three at a time: across the middle, then on one side of it, then on the other.
+    private void WaitingWounds(float[] at)
+    {
+        AmtSide?[] rows = [null, state.LastWounds.Across(), state.LastWounds];
+        foreach (var (when, row) in at.Zip(rows)) clock.Add(when, () =>
+        {
+            var middle = (row?.Way() ?? Vector2.Zero) * Geometry.WoundsStandApart;
+            var along = new Vector2(state.LastWounds.Way().Y, state.LastWounds.Way().X) * Geometry.WoundsStandApart;
+            foreach (var wound in (Vector2[])[middle - along, middle, middle + along])
+                boss?.CastFromHelper(AmtSwordmasterActions.WaitingWounds, at: new Placement(wound.OnTheFloor(), 0f));
+        });
+    }
+
+    private void SilentEight(float bar, float marks, float goesOff, float stars)
+    {
+        Bar(bar, ActionId.SilentEight);
+        ResoundingSilence(marks, goesOff);
+        clock.Add(stars, () => GoOffFromTheEchoes(AmtEcho.Eight));
+    }
+
+    private void ResoundingSilence(float marks, float goesOff)
+    {
+        clock.Add(marks, () =>
+        {
+            foreach (var member in TheLiving) member.AttachLockonVfx(LockonId.Silence);
+        });
+        clock.Add(goesOff, () =>
+        {
+            TheyGoDownWhereEachStands();
+            foreach (var member in TheLiving) boss?.CastFromHelper(AmtSwordmasterActions.ResoundingSilence, member);
+        });
+    }
+
+    // -- Silent Heat --
+
+    private const float HeatBurnsFrom = 153.0f, HeatDiesAt = 195.1f;
+    private const float HeatLiesInACubbyAt = 18.5f;
+    // UNVERIFIED: both.
+    private const float HeatKillsAfter = 2.5f, BurnsOutOfTheHeatFor = 15f;
+
+    private readonly Dictionary<SimCharacter, float> inTheHeatSince = [];
+    private readonly List<SimEventObject?> heat = [];
+
+    private void SilentHeat(float bar, float marks, float bind, float goesOff)
+    {
+        Bar(bar, ActionId.SilentHeat);
+        clock.Add(bind, () =>
+        {
+            foreach (var member in TheLiving) member.AddStatus(StatusId.Bind, AmtSwordmasterActions.BindLasts);
+        });
+        ResoundingSilence(marks, goesOff);
+        clock.Add(goesOff, () => HeatGoesDown(state.Echoes));
+    }
+
+    private void HeatGoesDown(IEnumerable<Vector2> at)
+    {
+        heat.Clear();
+        state.Heat.Clear();
+        state.Heat.AddRange(at);
+        heat.AddRange(state.Heat.Select(spot => SpawnOnTheFloor(EObjId.SilentHeat, spot)));
+    }
+
+    private void HeatDies()
+    {
+        heat.ForEach(one => one?.FadeAway());
+        state.Heat.Clear();
+    }
+
+    private void TheHeat()
+    {
+        if (clock.Now < HeatBurnsFrom) return;
+        foreach (var member in TheLiving)
+        {
+            var stands = state.Heat.Any(spot => Vector2.Distance(spot, member.Position.Flat()) <= Geometry.SilentHeatReaches);
+            if (stands && inTheHeatSince.TryAdd(member, clock.Now))
+            {
+                member.AddStatus(StatusId.BleedsInTheHeat);
+                mistakes.Tell([member], "stood in what Silent Heat left on the floor");
+            }
+            else if (!stands && inTheHeatSince.Remove(member))
+            {
+                member.RemoveStatus(StatusId.BleedsInTheHeat);
+                member.AddStatus(StatusId.BleedsOutOfTheHeat, BurnsOutOfTheHeatFor);
+            }
+            else if (stands && clock.Now - inTheHeatSince[member] >= HeatKillsAfter)
+            {
+                inTheHeatSince[member] = clock.Now;
+                member.Die(SimCharacterDeathExtensions.Environment, "stayed in what Silent Heat left on the floor");
+            }
+        }
+    }
+
+    // -- The rocks --
+
+    private const float TheTwoThatStayAt = 235.18f, TheyLandAt = 238.16f;
+    // UNVERIFIED: how long the last two stand.
+    private const float RocksLeaveAt = 299f;
+
+    private void Plummets()
+    {
+        foreach (var plummet in state.Plummets)
+            clock.Add(plummet.Bar, () => boss?.CastFromHelper(plummet.Rock, at: new Placement(plummet.Falls.OnTheFloor(), 0f)));
+        clock.Add(TheTwoThatStayAt, () =>
+        {
+            foreach (var rock in RocksStand()) boss?.CastFromHelper(AmtSwordmasterActions.FallingRock, at: rock);
+        });
+        clock.Add(TheyLandAt, RocksLand);
+    }
+
+    private IEnumerable<Placement> RocksStand() => state.Rocks.Select(way => new Placement((way * Geometry.RocksStandAt).OnTheFloor(), 0f));
+
+    private readonly List<(SimEnemy Rock, SimEventObject? Fire)> rocks = [];
+
+    private void RocksLand()
+    {
+        rocks.Clear();
+        state.StandingRocks.Clear();
+        foreach (var stands in RocksStand())
+        {
+            if (SpawnProp(BNpcBaseId.Rock, BNpcNameId.Rock, stands) is not { } rock) continue;
+            rocks.Add((rock, SpawnOnTheFloor(EObjId.FireUnderARock, stands.Position.Flat())));
+            state.StandingRocks.Add(rock);
+        }
+    }
+
+    private void Leaves(SimEnemy rock)
+    {
+        state.StandingRocks.Remove(rock);
+        rock.FadeOut();
+        foreach (var (_, fire) in rocks.Where(one => one.Rock == rock)) fire?.FadeAway();
+    }
+
+    // An arm of a star that runs over a rock's middle breaks it.
+    private void BreakTheRocks(Placement cross)
+    {
+        const float halfAnArm = 4f;
+        foreach (var rock in state.StandingRocks.ToList())
+        {
+            var off = Vector2.Transform((rock.Position - cross.Position).Flat(), Matrix3x2.CreateRotation(cross.Rotation));
+            if (MathF.Min(MathF.Abs(off.X), MathF.Abs(off.Y)) <= halfAnArm) Leaves(rock);
+        }
+    }
+
+    private void TheFires()
+    {
+        foreach (var rock in state.StandingRocks)
+        foreach (var member in TheLiving)
+            if (member.Position.FlatDistance(rock.Position) <= Geometry.FireUnderARockReaches)
+                member.Die(SimCharacterDeathExtensions.Environment, "stood in the fire under a rock");
+    }
+
+    // -- Steelsbreath Bonds --
+
+    private void Bonds(float marks, float take)
+    {
+        clock.Add(marks, () =>
+        {
+            boss?.Cast(ActionId.SteelsbreathBonds);
+            foreach (var member in TheLiving) member.AttachLockonVfx(LockonId.Bonds);
+        });
+        clock.Add(take, () =>
+        {
+            foreach (var (one, other) in state.Bonds)
+            {
+                var (first, second) = (world.Party.Living(one), world.Party.Living(other));
+                if (first is not null && second is not null)
+                    world.Tether(first, second, TetherId.Bonds, Geometry.BondsHoldFor).BreaksWhen(bond => bond.StretchGt(Geometry.BondsSnapPast));
+                else Scream(first, second);
+            }
+        });
+    }
+
+    // At whoever of the two is left.
+    private void Scream(params SimCharacter?[] bound)
+    {
+        foreach (var end in bound)
+            if (end is not null && end.IsAlive()) boss?.CastFromHelper(AmtSwordmasterActions.SteelScream, end);
+    }
+}

@@ -86,7 +86,15 @@ All using default NA pf strats unless noted otherwise:
     - Shishio _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6), _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to the last Unnatural Wail, on Savage's timings, starting at any of its nine parts (no health or enrage)
     - Gorai the Uncaged _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6) and _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to his last swing before Living Hell, on Savage's timings, starting at any of its seven parts (no health or enrage)
     - Moko the Restless _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6), _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to the last Kenki Release, on Savage's timings, starting at any of its five parts (no health or enrage)
-- Criterion and Quantum, for a party of four: being built. For now two empty boss rooms to look round in, Lala's (Another Aloalo Island) and The Final Verse's (Quantum)
+- Another Aloalo Island (Criterion), for a party of four
+    - Ketuduke _EU_ [Party finder](https://materiaraiding.com/dungeon/aai), _NA_ [Party finder](https://pastebin.com/RRSG6YAK), from the pull to his last Tidal Roar before the enrage, on Savage's timings, starting at any of its eight parts (no health or enrage)
+    - Lala _EU_ Party finder ("Lumpen Cheat Sheet"), _NA_ [Party finder](https://pastebin.com/RRSG6YAK), from the pull to her last Inferno Theorem, on Savage's timings, starting at any of its six parts (no health or enrage)
+    - Statice _EU_ Party finder and _NA_ [Party finder](https://pastebin.com/RRSG6YAK), from the pull to her last swing before her enrage, on Savage's timings, starting at any of her six parts (no health or enrage)
+- Another Merchant's Tale (Criterion), for a party of four
+    - Darya the Sea-maid _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), from the pull to the last Piercing Plunge, on the fight's timings, starting at any of its seven parts (no health or enrage)
+    - Lone Swordmaster _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), from the pull to the last Malefic Quartering, on the fight's timings, starting at any of its six parts (no health or enrage)
+    - Pari of Plenty _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), Braindead or with corner puddles, from the pull to the last Spurning Flames, on the fight's timings, starting at any of its seven parts (no health or enrage)
+- Quantum, for a party of four: being built. For now an empty boss room to look round in, The Final Verse's
 
 ## Details
 

@@ -4,7 +4,6 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Aai;
 using AnoMech.Scenarios.Tfv;
 
 namespace AnoMech.Scenarios.EmptyRoom;
@@ -52,9 +51,6 @@ public abstract class EmptyRoomScenario(string name, IPhase phase, byte level, u
         Targetable: true,
         Placement: new Placement(boss.Position, 0f)));
 }
-
-public sealed class LalaRoomScenario() : EmptyRoomScenario("Lala", new Phase(AaiZone.Lala, "", 2, 991), 90,
-    raidwide: 35845, new EmptyRoomBoss(0x40DC, 12639, Vector3.Zero));
 
 public sealed class FinalVerseRoomScenario() : EmptyRoomScenario("The Final Verse", new Phase(TfvZone.Instance, "", 171, 0), 100,
     raidwide: 44163, new EmptyRoomBoss(0x48EE, 14037, new Vector3(0f, 0f, -30f)), new EmptyRoomBoss(0x48EF, 14038, new Vector3(0f, 0f, -15f)));

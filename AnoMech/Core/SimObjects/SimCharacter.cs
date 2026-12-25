@@ -375,7 +375,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     // A status's Lock* flags don't stop anyone client-side: the local player only through the
     // server's conditions (SimPlayer), doppels not at all, so the sheet is read here.
-    public bool MovementLocked => AnyActiveStatusRow(row => row.LockMovement || row.LockControl);
+    public bool MovementLocked => HasStatus(SimOnlyStatus.Held) || AnyActiveStatusRow(row => row.LockMovement || row.LockControl);
     public bool ActionsLocked => AnyActiveStatusRow(row => row.LockActions || row.LockControl);
 
     private protected bool AnyActiveStatusRow(Func<StatusRow, bool> predicate)
