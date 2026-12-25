@@ -12,6 +12,7 @@ public class AaiLalaPartyFinderHumanTests
     private static readonly PartyRole[] Seats = [.. PartySeats.Light.Roles];
     private static readonly float[] Lates = [0f, 0.25f, 0.5f];
     private static readonly float[] TurnsOff = [0f, 35f, -35f];
+    private static readonly float[] OffItsTilesMiddle = [1.6f, 0f, -1.6f];
 
     // The two strats differ at Symmetric Surge alone, so they take turns.
     [Test]
@@ -22,7 +23,7 @@ public class AaiLalaPartyFinderHumanTests
         foreach (var k in Enumerable.Range(0, HumanSeeds))
         {
             var play = new AaiLalaHumanPlay(seat, k % 2, pace, late, k / 2 % 2, 60f * k + 30f, TurnsOff[k % 3], isContrary,
-                isContrary ? (AaiLalaTaken)(1 + k % 3) : AaiLalaTaken.Own);
+                isContrary ? (AaiLalaTaken)(1 + k % 3) : AaiLalaTaken.Own, isContrary, OffItsTilesMiddle[k % 3], isContrary);
             var seed = 101 * k + 17 + (int)seat;
             runs.Add($"seed {seed}, {play}", AaiLalaHuman.Play(play, seed), []);
         }
@@ -51,8 +52,9 @@ public class AaiLalaPartyFinderHumanTests
         foreach (var gap in Enum.GetValues<AaiLalaCorner>())
         foreach (var turn in Enum.GetValues<AaiLalaTurn>())
         foreach (var takesTheOther in mines == AaiLalaMines.Two ? new[] { false, true } : [false])
+        foreach (var mirrored in new[] { false, true })
         foreach (var k in Enumerable.Range(0, HumanSeeds))
-            Add(runs, new AaiLalaHumanPlay(seat, 0, (AssHumanPace)(k % 2), Lates[k % 3], k / 3 % 2, 75f * k, TakesTheOtherTwo: takesTheOther), 307 * k + (int)seat,
+            Add(runs, new AaiLalaHumanPlay(seat, 0, (AssHumanPace)(k % 2), Lates[k % 3], k / 3 % 2, 75f * k, TakesTheOtherTwo: takesTheOther, Mirrored: mirrored), 307 * k + (int)seat,
                 AaiLalaPart.PlanarTactics, o => (o.MineGap, o.Mines[seat], o.MineMarkers[seat], o.MarchTurn[seat]) = (gap, mines, marker, turn));
         runs.AssertNoneLostBut();
     }
@@ -77,7 +79,8 @@ public class AaiLalaPartyFinderHumanTests
         foreach (var rows in Enum.GetValues<AaiLalaGolemRows>())
         foreach (var late in Lates)
         foreach (var k in Enumerable.Range(0, HumanSeeds))
-            Add(runs, new AaiLalaHumanPlay(seat, strat, (AssHumanPace)(k / 2 % 2), late, k % 2, 60f * k, Tile: tile), 503 * k + (int)seat, AaiLalaPart.SymmetricSurge,
+            Add(runs, new AaiLalaHumanPlay(seat, strat, (AssHumanPace)(k / 2 % 2), late, k % 2, 60f * k, Tile: tile, OffItsTilesMiddle: OffItsTilesMiddle[k % 3],
+                    SpreadsOnTheOtherSide: k / 3 % 2 == 1), 503 * k + (int)seat, AaiLalaPart.SymmetricSurge,
                 o => (o.BrightCorner, o.GolemRows) = (corner, rows));
         runs.AssertNoneLostBut();
     }

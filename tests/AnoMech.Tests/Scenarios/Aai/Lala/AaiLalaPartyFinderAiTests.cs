@@ -35,12 +35,13 @@ public class AaiLalaPartyFinderAiTests
     private static Dictionary<PartyRole, AaiLalaTile> WithTheBrightCornerInTheNorthEast(ScenarioProbe p) =>
         AaiLalaScenarioTests.All.ToDictionary(role => role, role => AaiLalaTile.Under(AaiLalaScenarioTests.At(p, role)).Turned(4 - AaiLalaScenarioTests.State(p).Plot.Quarters));
 
-    // Whichever of the four a player goes to, the bots stand on the other three.
+    // Whichever of the four a player goes to, and wherever on it, the bots stand on the other three.
     [Test]
-    public void TheBotsTakeTheTilesAPlayerLeaves([ValueSource(typeof(AaiLalaScenarioTests), nameof(AaiLalaScenarioTests.All))] PartyRole player, [Values] AaiLalaTaken tile, [Values(Eu, Na)] int strat)
+    public void TheBotsTakeTheTilesAPlayerLeaves([ValueSource(typeof(AaiLalaScenarioTests), nameof(AaiLalaScenarioTests.All))] PartyRole player, [Values] AaiLalaTaken tile,
+        [Values(Eu, Na)] int strat, [Values(1.6f, 0f, -3.4f)] float offItsMiddle)
     {
         Dictionary<PartyRole, AaiLalaTile> stood = [];
-        AaiLalaHuman.Play(new AaiLalaHumanPlay(player, strat, AssHumanPace.Walking, 0.25f, Tile: tile), Random.Shared.Next(), o => o.Parts = AaiLalaPart.SymmetricSurge, PowerfulLight, p =>
+        AaiLalaHuman.Play(new AaiLalaHumanPlay(player, strat, AssHumanPace.Walking, 0.25f, Tile: tile, OffItsTilesMiddle: offItsMiddle), Random.Shared.Next(), o => o.Parts = AaiLalaPart.SymmetricSurge, PowerfulLight, p =>
         {
             if (p.Crossed(PowerfulLight - 0.05f)) stood = WithTheBrightCornerInTheNorthEast(p);
         });
@@ -48,15 +49,37 @@ public class AaiLalaPartyFinderAiTests
         Assert.That(stood.Values.Distinct().Count(), Is.EqualTo(4), string.Join(", ", stood));
     }
 
-    // After the march everyone has one beside it, with one of the two stacks between them, whichever two are marked and whichever of
-    // the two that set off two mines a player takes.
+    // With golems at the first and the third row the tank and the melee drop their circles by the wall in EU and by the tiles they lit
+    // in NA, the row below. Beside a player its partner drops its own on the side the player does.
     [Test]
-    public void EveryPairHasOneStackAfterTheMarch([ValueSource(typeof(AaiLalaScenarioTests), nameof(AaiLalaScenarioTests.All))] PartyRole player, [Values] bool takesTheOther, [Values] AaiLalaMarker marker)
+    public void ThePairDropsItsCirclesOnOneSide([Values(Eu, Na)] int strat, [Values(MainTank, MeleeDpsA)] PartyRole player, [Values(null, false, true)] bool? takesTheOther)
+    {
+        Dictionary<PartyRole, Vector2> stood = [];
+        var circles = 231.65f - AaiLalaParts.FightClock(AaiLalaPart.SymmetricSurge);
+        void Look(ScenarioProbe p)
+        {
+            if (p.Crossed(circles)) stood = AaiLalaScenarioTests.All.ToDictionary(role => role, role => AaiLalaScenarioTests.At(p, role));
+        }
+        void Pin(AaiLalaStateOverrides o) => (o.Parts, o.BrightCorner, o.GolemRows) = (AaiLalaPart.SymmetricSurge, AaiLalaCorner.NorthEast, AaiLalaGolemRows.FirstAndThird);
+        if (takesTheOther is { } other)
+            AaiLalaHuman.Play(new AaiLalaHumanPlay(player, strat, AssHumanPace.Walking, 0.25f, SpreadsOnTheOtherSide: other), Random.Shared.Next(), Pin, circles + 0.05f, Look);
+        else
+            AaiLalaScenarioTests.Play(AaiLalaPart.SymmetricSurge, Random.Shared.Next(), Pin, strat: strat, stopAt: circles + 0.05f, probe: Look);
+
+        var byTheBlue = strat == Na != (takesTheOther ?? false);
+        Assert.That(new[] { stood[MainTank].Y, stood[MeleeDpsA].Y }, Is.All.EqualTo(byTheBlue ? -5.1f : -10.9f).Within(0.6f));
+    }
+
+    // After the march everyone has one beside it, with one of the two stacks between them, whichever two are marked, whichever of
+    // the two that set off two mines a player takes and whichever of the two layouts it plays.
+    [Test]
+    public void EveryPairHasOneStackAfterTheMarch([ValueSource(typeof(AaiLalaScenarioTests), nameof(AaiLalaScenarioTests.All))] PartyRole player, [Values] bool takesTheOther, [Values] AaiLalaMarker marker,
+        [Values] bool mirrored)
     {
         var starts = AaiLalaParts.FightClock(AaiLalaPart.PlanarTactics);
         Dictionary<PartyRole, Vector2> stood = [];
         IReadOnlyList<PartyRole> marked = [];
-        AaiLalaHuman.Play(new AaiLalaHumanPlay(player, Eu, AssHumanPace.Walking, 0.25f, TakesTheOtherTwo: takesTheOther), Random.Shared.Next(), o =>
+        AaiLalaHuman.Play(new AaiLalaHumanPlay(player, Eu, AssHumanPace.Walking, 0.25f, TakesTheOtherTwo: takesTheOther, Mirrored: mirrored), Random.Shared.Next(), o =>
         {
             (o.Parts, o.Mines[player], o.MineMarkers[player]) = (AaiLalaPart.PlanarTactics, AaiLalaMines.Two, marker);
         }, 108.6f - starts, p =>

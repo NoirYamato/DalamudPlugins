@@ -16,8 +16,8 @@ public static class AaiLalaActions
     public const float DamageDownLasts = 30f;
     private const float VulnerableAfterAStack = 1f, VulnerableAfterPowerfulLight = 2f;
 
-    // UNVERIFIED: the share of the hit a human tank has to take off with Require tank mitigation on.
-    public const float StrikeMitigation = 0.2f;
+    // The share of the hit a human tank has to take off with Require tank mitigation on: what is over its health in Savage.
+    public const float StrikeMitigation = 0.25f;
 
     private const float AfterTheBar = CastSpec.ActionEffectOffset;
 
@@ -26,7 +26,8 @@ public static class AaiLalaActions
 
     private static readonly IEnemyActionEffect DamageDown = ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true, amplitude: -10);
 
-    // One is lived through, a second in the same moment or one with Magic Vulnerability Up on is not.
+    // One is lived through, a second in the same moment or one with Magic Vulnerability Up on is not. UNVERIFIED for all but
+    // Radiance and Targeted Light: that a mine going down, a golem's line and a circle left behind are.
     private static readonly IEnemyActionEffect[] AMistake =
         [Damage(OnTheVulnerable.VulnerableTo(StatusId.JustStruck)), ApplyStatus(StatusId.JustStruck, 0.25f), DamageDown];
 
@@ -42,7 +43,7 @@ public static class AaiLalaActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
+        Timing = new() { ImpactDelay = AfterTheBar + 1.05f },
     };
 
     public static readonly EnemyAction StrategicStrike = new(ActionId.StrategicStrike)
@@ -57,7 +58,7 @@ public static class AaiLalaActions
     public static readonly EnemyAction ArcaneBlight = new(ActionId.BlightCone)
     {
         Area = new() { Size = MathF.PI * 0.75f },
-        Effects = AMistake,
+        Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
         DeathExplanation = "Arcane Blight; her sign turns it from the side her bar leaves, five with the arrow and three against it",
     };
@@ -75,8 +76,8 @@ public static class AaiLalaActions
 
     private const string PulsesRule = "Bright Pulse runs along the tiles the way its arrow points";
 
-    public static readonly EnemyAction FirstPulse = OnATile(ActionId.FirstPulse, AfterTheBar + 0.6f, AMistake, PulsesRule);
-    public static readonly EnemyAction NextPulse = OnATile(ActionId.NextPulse, 0.6f, AMistake, PulsesRule);
+    public static readonly EnemyAction FirstPulse = OnATile(ActionId.FirstPulse, AfterTheBar + 0.6f, [Damage(Lethal)], PulsesRule);
+    public static readonly EnemyAction NextPulse = OnATile(ActionId.NextPulse, 0.6f, [Damage(Lethal)], PulsesRule);
 
     // Its helper stands on the tile's north edge: the client draws its omen forward.
     public static readonly EnemyAction ArcaneMine = new(ActionId.ArcaneMine)
@@ -88,11 +89,10 @@ public static class AaiLalaActions
 
     public static readonly EnemyAction ArcaneCombustion = OnATile(ActionId.ArcaneCombustion, 0.6f, [Damage()]);
 
-    public static readonly EnemyAction PowerfulLight = OnATile(ActionId.PowerfulLight, 0.6f,
+    public static readonly EnemyAction PowerfulLight = OnATile(ActionId.PowerfulLight, 0.18f,
         [Damage(OnTheVulnerable), ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableAfterPowerfulLight)],
         "Powerful Light burns the tile under each player; two on one tile kill");
 
-    // UNVERIFIED: that either is what a stack left over or a mine too many brings, and that it wipes the party.
     private static EnemyAction MassiveExplosion(uint actionId, string why) => new(actionId)
     {
         Effects = [Damage(Lethal)],
@@ -101,7 +101,9 @@ public static class AaiLalaActions
     };
 
     public static readonly EnemyAction MassiveExplosionAlpha = MassiveExplosion(ActionId.MassiveExplosion,
-        "Massive Explosion: each player sets off as many mines as Subtractive Suppressor Alpha has stacks");
+        "Massive Explosion: each player sets off as many mines as Subtractive Suppressor Alpha has stacks, and nobody goes down with one left");
+
+    // UNVERIFIED: that this is what a stack of Beta left over brings, and that it wipes the party.
     public static readonly EnemyAction MassiveExplosionBeta = MassiveExplosion(ActionId.MassiveExplosionBeta,
         "Massive Explosion: each player takes as many hits as Subtractive Suppressor Beta has stacks");
 
