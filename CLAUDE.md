@@ -318,8 +318,8 @@ change:
 - in upstream's `SimEventObject`, `FadeAway`, a fade that also takes the object off (What a hit shows before it lands);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
   once it does (Sent before a spawn lands, below);
-- an enemy spawned as a part of a boss, which the client then places on it (Cruise Chaser's Plasma Shield, TEA P2 below):
-  in upstream's `EnemySpawnConfig`, `PartOf` and `PartSlot`, which `BattleCharas.WritePart` puts in the spawn packet and
+- an enemy spawned as a part of a boss, which the client then places on it (Cruise Chaser's Plasma Shield, TEA P2 below,
+  and TFV's Devoured Eater): in upstream's `EnemySpawnConfig`, `PartOf` and `PartSlot`, which `BattleCharas.WritePart` puts in the spawn packet and
   `SpawnNpcPacket` carries to peers; and in upstream's `BattleCharas`, the line that wiped a captured packet's owner gone,
   since it would wipe the boss's id;
 - `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
@@ -1958,6 +1958,9 @@ Bearer with the chains after it, the Flameborn and the end). Party-only, no solo
 - The bosses' slides for Spinelash and their way home are half-second pushes one after another, which keep them facing south.
 - The human presses, the fight listens (`TfvPresses`): a hit on a Flameborn makes it theirs, a heal or an ability under the
   Shackles goes off, an Esuna takes Doom off. A human healer that doesn't press it is cleansed for, unless its job can't.
+- The Devoured Eater is a part of Grief (`EnemySpawnConfig.PartOf`, slot 0, his BNpcParts row 75): the client keeps it 15 y
+  ahead of him by itself (6.01 times his scale of 2.5, where the clears have it), its name 5 y up and its ring 15 y, and it has
+  no model of its own. UNVERIFIED in game.
 - Forty offerings are statuses of eight stacks, four on Grief, two on the Eater and one on each font
   (`TfvFight.GriefsOfferings`, `EatersOfferings`); another plugin reads the fight's strength from them, so they are there before
   he can be targeted.

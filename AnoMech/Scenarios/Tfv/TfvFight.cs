@@ -53,7 +53,7 @@ internal sealed class TfvFight
         State = state;
         Mistakes = new Mistakes(world, StatusId.DamageDown, TfvActions.DamageDownLasts);
         Grief = Spawn(BNpcBaseId.EminentGrief, BNpcNameId.EminentGrief, Geometry.Grief, GriefsOfferings);
-        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, EatersOfferings);
+        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, EatersOfferings, partOf: Grief);
         Vengeance = new TfvVengeance(world);
         Binds = new TfvBinds(world);
         Blaze = new TfvBlaze(this);
@@ -123,8 +123,9 @@ internal sealed class TfvFight
     // Whether a member can't, or must not, take a step.
     public bool Holds(SimCharacter member) => Binds.Holds(member) || Combos.Condemns(member);
 
-    private SimEnemy? Spawn(uint baseId, uint nameId, Vector2 stands, ushort[] offerings) => World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId, NameId: nameId,
-        Level: Level, Targetable: true, Placement: FacingSouth(stands), Statuses: [.. offerings.Select(status => new SpawnStatus(status, StacksOfAnOffering))]));
+    private SimEnemy? Spawn(uint baseId, uint nameId, Vector2 stands, ushort[] offerings, SimEnemy? partOf = null) => World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId, NameId: nameId,
+        Level: Level, Targetable: true, Placement: FacingSouth(stands), Statuses: [.. offerings.Select(status => new SpawnStatus(status, StacksOfAnOffering))],
+        PartOf: partOf?.EntityId ?? 0));
 
     public static Placement FacingSouth(Vector2 at) => new(at.OnTheFloor(), 0f);
 
