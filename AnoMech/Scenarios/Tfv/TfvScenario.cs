@@ -39,7 +39,7 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
         fight.Blaze.Play(0, bar: 10.0f, crystals: 19.73f, secondCast: 20.98f, secondCrystals: 27.73f, bars: 46.03f);
         fight.Bounds.Play(0, bar: 30.02f);
         fight.Rings.Play(0, icons: 36.95f);
-        fight.Towers.Play(goOff: 46.18f);
+        fight.Towers.Play(goOff: 46.09f);
         fight.Combos.Play(0, bar: 56.98f);
         fight.Chains.Play(0, icons: 69.98f);
         fight.Spinelash.Play(0, mark: 82.80f);
@@ -65,7 +65,7 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
         fight.Flames.Play(bar: 356.92f);
         fight.Blaze.Play(3, bar: 369.99f, crystals: 379.71f, secondCast: 380.98f, secondCrystals: 387.73f, bars: 433.07f);
         fight.Combos.Play(2, bar: 397.00f);
-        fight.Towers.Play(goOff: 411.2f);
+        fight.Towers.Play(goOff: 412.08f);
         fight.Bounds.Play(3, bar: 410.07f);
         fight.Spinelash.Play(2, mark: 421.83f);
         fight.Rings.Play(3, icons: 427.95f);

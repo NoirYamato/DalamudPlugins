@@ -21,7 +21,7 @@ public sealed partial class TfvPartyFinderAi
         EveryoneKeeps(395f, _ => TfvColour.Light);
         Combo(2, bar: 397f, from: 398.4f, new(8f, 0.6f));
         walker.Go(407.4f, role => Swapped(role, TowerOf, WhereTheHumanIs, within: 5.5f));
-        WaitsInTheMiddle(411.35f);
+        WaitsInTheMiddle(412.25f);
         Leaves(3, bar: 410.07f);
         SharesTheLashInPairs(2, mark: 421.83f, from: 421.9f);
 
@@ -29,7 +29,7 @@ public sealed partial class TfvPartyFinderAi
         EveryoneTakes(OwnPoolInTheMiddle, 433.2f, 437.6f);
         walker.Go(433.2f, Together(state.Blazes[3].Safe));
         walker.Go(447.9f, Together(new(0f, -0.6f)));
-        walker.Go(450.35f, role => ChainSpot(role));
+        walker.Go(450.35f, role => ChainSpot(role, 2));
 
         walker.Go(457.9f, Spots(tank: new(0f, -5f), healer: new(-0.2f, 2.9f), melee: new(0.3f, 0.9f), ranged: new(0.2f, 2.2f)));
         Lashes(2, bar: 459.25f);

@@ -16,7 +16,7 @@ public readonly record struct TfvBlazeRoll(bool FirstRunsAlongTheRoom, bool Mirr
     public TfvWall SafeWall => FirstRunsAlongTheRoom ? TfvWall.North : TfvWall.South;
 
     // The one spot no blast reaches.
-    public Vector2 Safe => new(FirstRunsAlongTheRoom == Mirrored ? 6f : -6f, SafeWall == TfvWall.North ? -13.4f : 13.4f);
+    public Vector2 Safe => new(FirstRunsAlongTheRoom == Mirrored ? 6.15f : -6.15f, SafeWall == TfvWall.North ? -14f : 14f);
 
     public IReadOnlyList<Vector2> Crystals(bool first)
     {

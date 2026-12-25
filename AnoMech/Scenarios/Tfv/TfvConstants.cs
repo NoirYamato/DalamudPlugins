@@ -133,6 +133,7 @@ public static class TfvConstants
         public const ushort UnholyBleeding = 2088;
         public const ushort VulnerabilityDown = 2198;
         public const ushort DamageUp = 2550;
+        public const ushort InATower = 2922;
         public const ushort TowerBleeding = 2951;
         public const ushort FireResistanceDown = 2937;
         public const ushort DamageDown = 3304;

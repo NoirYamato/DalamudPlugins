@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Map;
+using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Tfv.TfvConstants;
 
 namespace AnoMech.Scenarios.Tfv;
@@ -21,6 +22,7 @@ internal sealed class TfvTowers(TfvFight fight)
         [(MapEffect.TowerNorthWest, NorthWest), (MapEffect.TowerNorthEast, NorthEast), (MapEffect.TowerSouthWest, SouthWest), (MapEffect.TowerSouthEast, SouthEast)];
 
     private List<MapEffectTower> standing = [];
+    private readonly HashSet<SimCharacter> bleeding = [];
 
     public void Play(float goOff)
     {
@@ -35,7 +37,7 @@ internal sealed class TfvTowers(TfvFight fight)
             var empty = 0;
             foreach (var (slot, at) in All)
             {
-                var held = fight.Living.Any(seat => Vector2.Distance(seat.Member.Position.Flat(), at) <= Geometry.TowerRadius && TfvVengeance.ColourOf(seat.Member) == TfvColour.Light);
+                var held = fight.Living.Any(seat => IsIn(seat.Member, at) && TfvVengeance.ColourOf(seat.Member) == TfvColour.Light);
                 fight.World.Map.AddEffect(held ? MapEffect.TowerGoes : MapEffect.TowerExplodes, slot);
                 if (!held) empty++;
             }
@@ -44,8 +46,17 @@ internal sealed class TfvTowers(TfvFight fight)
         });
     }
 
+    private static bool IsIn(SimCharacter member, Vector2 tower) => Vector2.Distance(member.Position.Flat(), tower) <= Geometry.TowerRadius;
+
     public void Tick()
     {
         foreach (var tower in standing) tower.Tick(fight.World.Party);
+        foreach (var (_, member) in fight.Living)
+        {
+            var stands = standing.Count > 0 && All.Any(tower => IsIn(member, tower.At));
+            // UNVERIFIED: that it stops as soon as one steps out.
+            if (stands && bleeding.Add(member)) member.AddStatus(StatusId.InATower);
+            else if (!stands && bleeding.Remove(member)) member.RemoveStatus(StatusId.InATower);
+        }
     }
 }

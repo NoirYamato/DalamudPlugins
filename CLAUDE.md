@@ -240,8 +240,8 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
+  (below), in `Scenarios/Amr/`, and The Final Verse at forty offerings (below), in `Scenarios/Tfv/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -1004,8 +1004,8 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, and AMR's Shishio,
-  Gorai and Moko.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
+  Gorai and Moko, and The Final Verse.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1542,6 +1542,48 @@ isn't played.
 - In-game checks owed: the room and its music, his blades and his swords' colours, the shadows, the claws and the archers
   coming and leaving, the lines on the floor and which one glows, the tethers, the katanas of an edge, the jumps, and the
   statuses' icons.
+
+## TFV Quantum 40
+`Scenarios/Tfv/`, "Eminent Grief" in `TfvZone.Instance` (territory 1311, 40 by 30): The Final Verse at forty offerings, one fight
+against two bosses at once, from the pull to the last Unholy Darkness (543 s) in seven parts (`TfvParts`, Start from), on the
+fight's clock from the pull. Ids and timings are the medians of fourteen public clears, the swings one clear's own chain. One
+strat, EU/NA `Party finder` (`TfvPartyFinderAi`, https://pastebin.com/FH64TYyW, a file each for the opener, the gaol, Sin Bearer
+with the chains after it, the Flameborn and the end). Party-only, no solo or multiplayer; the enrage isn't played.
+- Each piece is a class of its own on `TfvFight`, which holds the run's clock, both bosses and what the pieces read of each other
+  (`TfvBlaze`, `TfvBounds`, `TfvRings`, `TfvTowers`, `TfvCombos`, `TfvChains`, `TfvSpinelash`, `TfvShackles`, `TfvGaol`,
+  `TfvLashings`, `TfvEruptions`, `TfvCrime`, `TfvDrain`, `TfvFlames`); `TfvScenario.Run` is the fight's timeline.
+- Vengeance (`TfvVengeance`, `TfvPuddle`): a pool's colour is given or renewed as it is stepped into, for 60 s, and never by
+  standing there. Light hurts Grief alone and Dark the Eater alone: a press of the player's at the wrong one is said in chat and
+  fails nothing. Letting it run out fails the run and takes the player's hands off it for 5 s.
+- What stands in for damage: both bosses' health is a show (`TfvHealth`), the 15% rule isn't played, a font falls to whoever has
+  it in reach (`TfvGaol.FoughtBy`), the minions only show, and two Flameborn bursting within 5 s or a touched ring are the
+  mistakes a party would die of or be crippled by.
+- The human presses, the fight listens (`TfvPresses`): a hit on a Flameborn makes it theirs, a heal or an ability under the
+  Shackles goes off, an Esuna takes Doom off. A human healer that doesn't press it is cleansed for, unless its job can't.
+- Forty offerings are five statuses of eight stacks, four on Grief and one on the Eater (`TfvFight.GriefsOfferings`); another
+  plugin reads the fight's strength from them, so they are there before he can be targeted.
+- The walls, windows and towers are map effects (`TfvConstants.MapEffect`), the crystals event objects. The walls are the sim's
+  own too: whoever walks into one is put back.
+- Bots walk by `TfvWalker`: beats and errands on the fight's clock, round every pool of the colour they mustn't take and round the
+  Flameborn's rings. `TfvFlameLeads` works out where an owner has to stand for its Flameborn to walk past every pool but one, and
+  the strat's Flameborn plans (`TfvFlamePlan`: one merge by default, two, or three into one) name who hits which, where they meet
+  and where they burst; whoever's would burst too soon after the last takes the long way.
+- The bots look at the human all along: the tower, the chain spot and its layout (either set, mirrored or not, the rest dealt so
+  that both chains still break), the exit of Bounds of Sin, the window, the side of the gaol, the eruptions' corner, the ring to
+  touch, Sin Bearer's place, and the Flameborn it took or left.
+- Tails and lines from a boss turn in the cast, as the clears show them.
+- UNVERIFIED besides what the code marks: the gaol's look (no map effect of it is known), what the Eater and Grief say (no line is
+  known), whether the client holds a player under this fight's Bind by itself, the towers' and the walls' leaving, the size of the
+  Flameborn's rings, what a Flameborn does in a pool of dark, and the room's weather and music.
+- Tests: `TfvScenarioTests` (every bar, hit, status, marker and tether at its time, each later start against the whole fight) and
+  its `.Mistakes` (each attack from just inside and just outside, one mistake at a time), `TfvStateTests`, `TfvPartyFinderAiTests`
+  (the bots beside a human that does something else) and the human suite `TfvPartyFinderHumanTests` on `TfvHuman` (every seat,
+  walking or sprinting, up to half a second late, on its spots or a yalm off, on the plan's spots or on the others that are as
+  common). It reads the fight with geometry of its own. `HumanSeeds` (4) asks for more. Gate buckets `tfv-human`, `tfv` and
+  `catalog-tfv`.
+- In-game checks owed: the offerings and what another plugin makes of them, the walls, their arrows and whether they stop one, the
+  windows, the towers, the crystals, the Bind, the bosses' slides, the swords and tails that tell each roll, the gaol and the
+  fonts, the Flameborn's sizes, rings and tethers, and the room's look and music.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run

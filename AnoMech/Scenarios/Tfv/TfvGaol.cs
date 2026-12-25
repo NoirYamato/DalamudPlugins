@@ -16,7 +16,7 @@ internal sealed class TfvGaol(TfvFight fight)
 {
     public const float SettlesAfter = 4.27f;
     private const float BindsAfter = 4.97f, BindsTheTaken = 3f, BindsTheRest = 1f;
-    private const float DrawsAfter = 5.97f, FliesAt = 26f, DrawnBy = 10f, DrawnAt = 15f;
+    private const float DrawsAfter = 5.97f, HeldAfter = 6.5f, FliesAt = 26f, DrawnBy = 10f, DrawnAt = 15f;
     // UNVERIFIED: to a few tenths.
     private const float FontsComeAfter = 7.6f;
     private const float TormentAfter = 59.67f;
@@ -66,6 +66,10 @@ internal sealed class TfvGaol(TfvFight fight)
                 fight.Grief?.CastFromHelper(member == Taken ? TfvActions.HellishEarthTakes : TfvActions.HellishEarthPulls, member, at: TfvFight.FacingSouth(Geometry.Gaol));
         });
         fight.Clock.Add(bar + DrawsAfter, DrawEveryone);
+        fight.Clock.Add(bar + HeldAfter, () =>
+        {
+            if (Taken.IsAlive()) Taken!.AddStatus(StatusId.HellishEarth);
+        });
         fight.Clock.Add(bar + FontsComeAfter, () =>
         {
             foreach (var at in FontSpots)
@@ -102,7 +106,6 @@ internal sealed class TfvGaol(TfvFight fight)
     private void Shut()
     {
         if (!Taken.IsAlive()) return;
-        Taken!.AddStatus(StatusId.HellishEarth);
         shut = true;
         inside.Clear();
         foreach (var (_, member) in fight.Living.Where(seat => IsInside(seat.Member))) inside.Add(member);

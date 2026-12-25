@@ -1,0 +1,108 @@
+using System.Numerics;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Tfv;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Tests.TfvScenarioTests;
+
+namespace AnoMech.Tests;
+
+// What the party finder strat's bots do beside a human that takes a spot the plan gives another.
+public class TfvPartyFinderAiTests
+{
+    private static readonly PartyRole[] Seats = [.. PartySeats.Light.Roles];
+
+    // The human off the strat from `from` on, walking to wherever `goes` says on the fight's clock.
+    private static Played Beside(PartyRole human, TfvPart part, float from, float until, Func<ScenarioProbe, Vector2?> goes, Action<ScenarioProbe>? look = null,
+        Action<TfvStateOverrides>? pins = null, int? seed = null)
+    {
+        var starts = TfvParts.FightClock(part);
+        return Play(part, seed ?? Random.Shared.Next(), pins, human, [new Takeover(from - starts, null)], until - starts, probe: p =>
+        {
+            look?.Invoke(p);
+            if (p.Time < from - starts || p.Member(human) is not { } me || me.MovementLocked || State(p).Fight.Holds(me) || goes(p) is not { } to) return;
+            var at = Flat(me.Position);
+            var far = Vector2.Distance(at, to);
+            if (far > 0.01f) Stand(p, human, at + (to - at) / far * MathF.Min(far, 6f / 60f));
+        });
+    }
+
+    private static bool IsAfter(ScenarioProbe p, float at) => State(p).Fight.Now >= at;
+
+    [Test]
+    public void ABotTakesTheTowerAHumanLeaves([ValueSource(nameof(Seats))] PartyRole human, [Values(0, 1, 2, 3)] int tower)
+    {
+        var towers = new[] { TfvTowers.NorthWest, TfvTowers.NorthEast, TfvTowers.SouthWest, TfvTowers.SouthEast };
+        Beside(human, TfvPart.Pull, 42.2f, 47.5f, _ => towers[tower]);
+    }
+
+    private static readonly Vector2[] Uptime = [new(-10f, -13.5f), new(17f, -6.3f), new(-17f, 6.3f), new(10f, 13.5f)];
+    private static readonly Vector2[] Safety = [new(-10.1f, 0f), new(8f, -6.4f), new(-18.1f, 13f), new(18f, -13f)];
+
+    // On any spot of either set, mirrored too: whoever it is chained to and whatever the others were to take, both chains break
+    // and no two crosses meet on anybody.
+    [Test]
+    public void EveryChainBreaksWhereverTheHumanGoes([ValueSource(nameof(Seats))] PartyRole human, [Values] TfvChainSpots plan, [Values] bool mirrored)
+    {
+        foreach (var spots in new[] { Uptime, Safety })
+        foreach (var spot in spots)
+        foreach (var chained in new[] { MeleeDpsA, PhysRangedDps })
+            Beside(human, TfvPart.SearingChains, 74.15f, 80.5f, _ => mirrored ? spot with { X = -spot.X } : spot, pins: o => (o.ChainSpots, o.FirstChains) = (plan, chained));
+    }
+
+    // West, east and the middle in any order: the others share the line where it is taken.
+    [TestCase(0, 1, 2)]
+    [TestCase(1, 0, 2)]
+    [TestCase(2, 0, 1)]
+    [TestCase(2, 1, 0)]
+    public void TheBotsShareTheLineWhereverTheHumanTakesIt(int first, int second, int third)
+    {
+        foreach (var human in Seats)
+        foreach (var marked in new[] { human, human == RegenHealer ? MeleeDpsA : RegenHealer })
+        {
+            var stands = human switch { MainTank => -4f, MeleeDpsA => 0.2f, RegenHealer => 1.6f, _ => 2.6f };
+            var order = new[] { first, second, third };
+            Vector2 At(int time) => new((order[time] - 1) * 13.6f, stands);
+            Beside(human, TfvPart.SearingChains, 79.7f, 94.5f, _ => At(0), pins: o => o.FirstSpinelash = marked);
+        }
+    }
+
+    // Tank and melee on the other's side of the room at Hellish Earth, and the ranged with them.
+    [TestCase(MeleeDpsA)]
+    [TestCase(PhysRangedDps)]
+    public void WhoeverHasTheOtherSideOfTheGaolLeavesItsOwn(PartyRole human)
+    {
+        var other = human == MeleeDpsA ? PhysRangedDps : MeleeDpsA;
+        var side = human == MeleeDpsA ? -1f : 1f;
+        Vector2 stood = default;
+        Beside(human, TfvPart.HellishEarth, 105f, 114f, _ => new(side * 19f, -13.4f), look: p => stood = Flat(p.Member(other)!.Position));
+        Assert.That(stood.X * side, Is.LessThan(-15f), $"{other} at {stood}");
+    }
+
+    // In whichever corner the human leads the last Eruptions, somebody else goes to the one it leaves.
+    [Test]
+    public void NobodyLeadsTheEruptionsIntoTheHumansCorner([ValueSource(nameof(Seats))] PartyRole human, [Values(-1, 1)] int x, [Values(-1, 1)] int z)
+    {
+        Vector2[] spots = [new(x * 0.5f, z * 1.4f), new(x * 6.6f, z * 5.4f), new(x * 13f, z * 9.4f), new(x * 13.8f, z * 1.8f)];
+        Beside(human, TfvPart.SecondTowers, 499f, 507.5f, p => spots[!IsAfter(p, 499.7f) ? 0 : !IsAfter(p, 501.7f) ? 1 : !IsAfter(p, 503.7f) ? 2 : 3]);
+    }
+
+    // Out of Bounds of Sin by the other of its two gaps, with whoever's ring it has to touch after it.
+    [Test]
+    public void TheBotsLeaveTheGapTheHumanTakes([ValueSource(nameof(Seats))] PartyRole human, [Values] bool theOther)
+    {
+        foreach (var arrows in Enum.GetValues<TfvWallArrows>())
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            Vector2? own = null;
+            Beside(human, TfvPart.Pull, 37.4f, 43f, p =>
+            {
+                var gap = State(p).Bounds[0].LastGaps[0];
+                var northAndSouth = MathF.Abs(gap.Y) > 0.5f;
+                own ??= northAndSouth ? human is MainTank or MeleeDpsA ? -Vector2.UnitY : Vector2.UnitY : human is MainTank or PhysRangedDps ? -Vector2.UnitX : Vector2.UnitX;
+                return own.Value * (theOther ? -1f : 1f) * (arrows == TfvWallArrows.Inward ? 11.4f : 2.6f);
+            }, pins: o => o.FirstBounds = arrows);
+        }
+    }
+}

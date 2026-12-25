@@ -129,7 +129,7 @@ public static class TfvActions
     public static readonly EnemyAction AbyssalSun = new(ActionId.AbyssalSun)
     {
         Effects = [Damage(), ApplyStatus(StatusId.TowerBleeding, 12f, atImpact: true)],
-        Timing = new() { ImpactDelay = 0.71f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     public static readonly EnemyAction LightRingMeets = new(ActionId.LightRing) { Area = new() { AdjustTargets = Targets.Nobody } };

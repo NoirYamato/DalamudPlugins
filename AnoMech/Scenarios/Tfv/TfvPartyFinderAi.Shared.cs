@@ -104,13 +104,50 @@ public sealed partial class TfvPartyFinderAi
     private static readonly IReadOnlyDictionary<PartyRole, Vector2> SafetyChains = new Dictionary<PartyRole, Vector2>
         { [T] = new(-10.1f, 0f), [M] = new(8f, -6.4f), [H] = new(-18.1f, 13f), [R] = new(18f, -13f) };
 
-    private Vector2 ChainSpot(PartyRole role)
+    private static IReadOnlyDictionary<PartyRole, Vector2> Mirrored(IReadOnlyDictionary<PartyRole, Vector2> spots) =>
+        spots.ToDictionary(spot => spot.Key, spot => spot.Value with { X = -spot.Value.X });
+
+    private static readonly IReadOnlyDictionary<PartyRole, Vector2> MirroredUptimeChains = Mirrored(UptimeChains), MirroredSafetyChains = Mirrored(SafetyChains);
+
+    private const float ChainsBreakFor = TfvChains.BreaksPast + 1f, OutOfTheMiddle = 3.5f;
+
+    private Vector2 ChainSpot(PartyRole role, int time)
     {
-        var (planned, other) = state.ChainSpots == TfvChainSpots.Uptime ? (UptimeChains, SafetyChains) : (SafetyChains, UptimeChains);
-        if (Human is not { } human || WhereTheHumanIs is not { } at || at.Length() < 7f) return planned[role];
-        var spots = other.Values.Min(spot => Vector2.Distance(spot, at)) < planned.Values.Min(spot => Vector2.Distance(spot, at)) - 1.5f ? other : planned;
-        return Swapped(role, spots, at, within: 5f);
+        var planned = state.ChainSpots == TfvChainSpots.Uptime ? UptimeChains : SafetyChains;
+        if (Human is not { } human || WhereTheHumanIs is not { } at || at.Length() < OutOfTheMiddle) return planned[role];
+        var heads = HumansHeading();
+        var (layout, taken, _) = ((IReadOnlyDictionary<PartyRole, Vector2>[])[planned, state.ChainSpots == TfvChainSpots.Uptime ? SafetyChains : UptimeChains, MirroredUptimeChains, MirroredSafetyChains])
+            .SelectMany(layout => layout.Select(spot => (layout, spot.Key, OffTo(spot.Value) - (layout == planned ? 1f : 0f) - (layout == planned && spot.Key == human ? 1f : 0f))))
+            .MinBy(one => one.Item3);
+        return Dealt(layout, human, taken, time)[role];
+
+        float OffTo(Vector2 spot)
+        {
+            if (heads is not { } way) return Vector2.Distance(spot, at);
+            var along = MathF.Max(0f, Vector2.Dot(spot - at, way));
+            return Vector2.Distance(at + way * along, spot) + 0.15f * along;
+        }
     }
+
+    private (float Time, Vector2 At, Vector2? Way) humanSeen = (float.NegativeInfinity, default, null);
+
+    private Vector2? HumansHeading()
+    {
+        if (WhereTheHumanIs is not { } at || fight.Now <= humanSeen.Time) return humanSeen.Way;
+        var went = at - humanSeen.At;
+        return (humanSeen = (fight.Now, at, went.Length() > (fight.Now - humanSeen.Time) * 2f ? Vector2.Normalize(went) : null)).Way;
+    }
+
+    private IReadOnlyDictionary<PartyRole, Vector2> Dealt(IReadOnlyDictionary<PartyRole, Vector2> layout, PartyRole human, PartyRole taken, int time)
+    {
+        PartyRole[] seats = [.. layout.Keys.Where(seat => seat != human)], spots = [.. layout.Keys.Where(spot => spot != taken)];
+        return Orders(spots).Select(order => seats.Zip(order).Append((human, taken)).ToDictionary(one => one.Item1, one => layout[one.Item2]))
+            .OrderBy(dealt => new[] { T, H }.Count(support => Vector2.Distance(dealt[support], dealt[fight.Chains.ChainedTo(time, support)]) < ChainsBreakFor))
+            .ThenBy(dealt => seats.Sum(seat => Vector2.Distance(dealt[seat], layout[seat]))).First();
+    }
+
+    private static IEnumerable<PartyRole[]> Orders(PartyRole[] of) =>
+        of.Length < 2 ? [of] : of.SelectMany(first => Orders([.. of.Where(one => one != first)]).Select(rest => (PartyRole[])[first, .. rest]));
 
     private const float LaneOfTheSideWindows = 13.4f;
 

@@ -27,7 +27,7 @@ public sealed partial class TfvPartyFinderAi
         EveryoneKeeps(67.25f, TfvScenario.OwnColour);
         EveryoneTakes(OwnPoolInTheMiddle, 67.25f, 73.8f);
         walker.Go(67.25f, Together(new(0f, -0.6f)));
-        walker.Go(74.15f, role => ChainSpot(role));
+        walker.Go(74.15f, role => ChainSpot(role, 0));
         SharesTheLash(0, mark: 82.80f, window: 0, from: 79.6f);
         walker.Go(93.4f, Spots(tank: new(-3f, -4.4f), healer: new(0.6f, 0.6f), melee: new(-4.6f, 1.4f), ranged: new(-8f, -0.6f)));
     }
