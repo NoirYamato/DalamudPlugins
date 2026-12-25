@@ -201,9 +201,9 @@ public static class TopP6Constants
         public const float GaugeRebuild = 142.9f;
 
         // UNVERIFIED, the Gauntlet's own windows for the human's melee limit breaks 3, from Cosmo Dive 2's bar end: the
-        // second must start by SecondDiveMeleeLatestPress (it is then free to leave Cosmo Meteor's baits before they
-        // decide) and the first leaves it a 4.5 s cast to do so. The enrage's must land after Run: ****mi*'s cast starts and
-        // before its damage.
+        // second must start by SecondDiveMeleeLatestPress (its lock then ends 2 s before Cosmo Meteor's baits land, as late
+        // as clears press it) and the first leaves it a 4.5 s cast to do so. The enrage's must land after Run: ****mi*'s
+        // cast starts and before its damage.
         public const float FirstDiveMeleeLatestPress = 11.2f;
         public const float SecondDiveMeleeLatestPress = 15.7f;
     }

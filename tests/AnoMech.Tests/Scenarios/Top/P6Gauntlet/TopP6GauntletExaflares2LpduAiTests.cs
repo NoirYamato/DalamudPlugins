@@ -28,12 +28,12 @@ namespace AnoMech.Tests;
 //         MT 135° and the OT 225° clockwise from the party's bearing: left and right of the far line as the party
 //         faces the boss.
 //   25.8  the first melee presses its limit break 3 on Alpha Omega right after the Cosmo Dive bar (25.4); its 4.5 s cast
-//         and 3.7 s lock hold it there until 34.0, and it stays on for the Flash Gales on the MT (35.8 and 39.0), which
-//         the way in passes, until the Cosmo Meteor part.
+//         and 3.7 s lock hold it there until 34.0.
 //   28.5  after the dive (28.1): back to the auto spots, but the OT walks out to (18, 0), past the hold's r 14 so the melee
 //         still there is never the farthest, or to (-18, 0) when the hold is within 5.5 y of that, clear of
 //         its Flash Gale; the second melee goes to the middle instead and the MT makes room for it, back to (0, -7), so
-//         it is out of the MT's Flash Gale.
+//         it is out of the MT's Flash Gale. The first melee sets off for the party's spot as its lock ends, and for (-9, -5)
+//         when the hold is right behind the MT, whose Flash Gale (35.8, 39.0) the straight way in would pass through.
 //   32.5  the second melee presses its limit break 3 from the middle, once the first's has landed and refilled the
 //         gauge; while the first's hasn't, it waits for it, until the first's window closes (36.6).
 public class TopP6GauntletExaflares2LpduAiTests
@@ -61,22 +61,22 @@ public class TopP6GauntletExaflares2LpduAiTests
     internal static readonly Vector2 OffTankEastAfterTheDive = new(18f, 0f);
     internal static readonly Vector2 OffTankWestAfterTheDive = new(-18f, 0f);
 
-    // The first melee still on the hold, the second in the middle; the off-tank out at r 18, west when the hold is east, 4 y from its
-    // east spot.
+    // The second melee in the middle, the first beside the boss when the hold is north, behind the main tank; the off-tank
+    // out at r 18, west when the hold is east, 4 y from its east spot.
     internal static Dictionary<PartyRole, Vector2> AutoSpotsAfterTheDive(int first, bool clockwise, PartyRole secondMelee = MeleeDpsB)
         => PerRole.All.ToDictionary(r => r, r => r switch
         {
             MainTank => new Vector2(0f, -7f),
             OffTank => Wave(first, clockwise).Bearing(3) == 90f ? OffTankWestAfterTheDive : OffTankEastAfterTheDive,
             _ when r == secondMelee => Vector2.Zero,
-            _ when r == (secondMelee == MeleeDpsB ? MeleeDpsA : MeleeDpsB) => OnTheDodgeRing(Wave(first, clockwise).Bearing(3)),
+            _ when r == (secondMelee == MeleeDpsB ? MeleeDpsA : MeleeDpsB) && Wave(first, clockwise).Bearing(3) == 0f => new Vector2(-9f, -5f),
             _ => AutoSpots[r],
         });
 
     internal static readonly float[] MovesAt = [0f, 2f, 8f, 12.9f, 16.7f, 18.5f, 20.3f, 22.0f, 28.5f];
 
-    // The first melee's 4.5 s limit break 3, pressed right after the Cosmo Dive bar.
-    internal const float FirstMeleePresses = 25.8f, FirstMeleeResolves = 30.3f;
+    // The first melee's 4.5 s limit break 3, pressed right after the Cosmo Dive bar, and the 3.7 s lock after it.
+    internal const float FirstMeleePresses = 25.8f, FirstMeleeResolves = 30.3f, FirstMeleeWalksAt = 34.0f;
     internal const float SecondMeleePresses = 32.5f, SecondMeleeResolves = 37.0f;
 
     // Read off the scenario's own exaflares: the k-th starts on wave.Bearing(k).
@@ -195,7 +195,8 @@ public class TopP6GauntletExaflares2LpduAiTests
         });
     }
 
-    // Every bot sets off for its spot (within the AI's jitter) as each move fires; the first melee stays where it cast.
+    // Every bot sets off for its spot (within the AI's jitter) as each move fires, the first melee's after the dive waiting for its
+    // lock to end.
     [Test]
     public void SetsOffForTheStratsSpotAtEveryMove([Values(0, 3, 5, 6)] int first, [Values] bool clockwise)
     {
@@ -218,18 +219,17 @@ public class TopP6GauntletExaflares2LpduAiTests
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems));
     }
 
-    // The first melee stands still on the hold through its limit break 3's cast and lock, and then through both Flash Gales
-    // on the main tank, whom the way in passes.
+    // The first melee stands still on the hold through its limit break 3's cast and lock.
     [Test]
-    public void TheFirstMeleeHoldsStillFromItsLimitBreakUntilTheFlashGalesHaveLanded()
+    public void TheFirstMeleeHoldsStillThroughItsLimitBreakAndItsLock()
     {
         var seen = new Dictionary<float, Vector2>();
-        float[] times = [FirstMeleePresses + 0.1f, 28.6f, FirstMeleeResolves + 3.6f, 39.0f];
+        float[] times = [FirstMeleePresses + 0.1f, 28.6f, FirstMeleeResolves, FirstMeleeWalksAt - 0.1f];
         var run = Run(MainTank, 2, true, 1.1f, p =>
         {
             foreach (var at in times)
                 if (p.Crossed(at)) seen[at] = Flat(p.Member(MeleeDpsA)!.Position);
-        }, stopAt: 39.2f);
+        }, stopAt: FirstMeleeWalksAt);
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(seen.Values.Select(at => Distance(at, seen[times[0]])), Has.All.LessThan(0.01f), "still");
@@ -237,13 +237,14 @@ public class TopP6GauntletExaflares2LpduAiTests
     }
 
     // Settled: before the first exaflare arrow, in the middle, at the start point, at the dive, as the second melee presses
-    // its limit break and at the autos.
+    // its limit break and at the autos, the first melee, held until 34.0, only by the second swing.
     [TestCase(6.0f, 2f)]
     [TestCase(11.8f, 8f)]
     [TestCase(16.1f, 12.9f)]
     [TestCase(28.0f, 22.0f)]
     [TestCase(32.5f, 28.5f)]
     [TestCase(35.7f, 28.5f)]
+    [TestCase(38.9f, 28.5f)]
     public void StandsOnTheStratsSpots(float at, float move)
     {
         var problems = new List<string>();
@@ -253,7 +254,7 @@ public class TopP6GauntletExaflares2LpduAiTests
             var run = Run(player, first, clockwise, 1.1f, p =>
             {
                 if (!p.Crossed(at)) return;
-                foreach (var role in PerRole.All.Where(r => r != player))
+                foreach (var role in PerRole.All.Where(r => r != player && !(r == MeleeDpsA && at is > FirstMeleePresses and < 38f && move == 28.5f)))
                 {
                     var off = Distance(Flat(p.Member(role)!.Position), Expected(move, first, clockwise)[role]);
                     if (off > Tolerance) problems.Add($"first {first}, clockwise {clockwise}: {role} stood {off:F2} y off its spot at {at}");
@@ -285,6 +286,61 @@ public class TopP6GauntletExaflares2LpduAiTests
                 Assert.That(spot.Length() - hold.Length(), Is.EqualTo(4f).Within(0.01f), "farther out than the hold");
             }
         });
+    }
+
+    // A human off-tank who tanks these autos where it tanked every other pair (14.5, 0), or 12 y out: the first melee's bot
+    // is off the hold by the first Flash Gale, so it is neither the farthest nor beside the off-tank.
+    [Test]
+    public void AHumanOffTankOnItsUsualSpotKeepsTheFlashGalesOffTheFirstMelee([Values(14.5f, 12f)] float radius)
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var (first, clockwise) in Patterns)
+            {
+                var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), LpduStrat, 1, new ScenarioRunOptions
+                {
+                    PlayerRole = OffTank,
+                    StopAt = 39.2f,
+                    WriteArtifactsOnFailure = false,
+                    Overrides = o => Pin((TopP6GauntletStateOverrides)o, first, clockwise, 1.1f),
+                    Takeovers = [new Takeover(30f, new Vector2(radius, 0f))],
+                });
+                Assert.That(run.Passed, () => $"first {first}, clockwise {clockwise}: {run}");
+            }
+        });
+    }
+
+    // The human first melee presses at the end of its window (36.5, G 161.6), so the second melee's bot is locked until 49.2
+    // in the middle, and the human baits 3 y off centre on its way out (M2's clock spot is south-east): it sprints clear.
+    [Test]
+    public void ASecondMeleePressedLateStillClearsCosmoMeteorsBaits()
+    {
+        const float PressesAt = 36.5f, BaitsDrop = 47.3f, BaitsLand = 51.3f;
+        var offItsClockSpot = float.MaxValue;
+        var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), LpduStrat, 1, new ScenarioRunOptions
+        {
+            PlayerRole = MeleeDpsA,
+            StopAt = BaitsLand + 0.5f,
+            WriteArtifactsOnFailure = false,
+            Overrides = o =>
+            {
+                var overrides = (TopP6GauntletStateOverrides)o;
+                Pin(overrides, 2, true, 1.1f);
+                overrides.Parts = (TopP6GauntletPart.Exaflares2, TopP6GauntletPart.CosmoMeteor);
+                overrides.PlayerPressesItsOwnLimitBreaks = true;
+            },
+            Takeovers = [new Takeover(BaitsDrop - 0.3f, new Vector2(2.1f, 2.1f)), new Takeover(BaitsDrop + 0.3f, new Vector2(-14f, 4f))],
+            Probe = p =>
+            {
+                if (p.Crossed(0f))
+                    TopP6HumanLimitBreak.Press(p.World, PressesAt, TopP6GauntletRun.LimitBreak3(MeleeDpsA), () => TopP6GauntletRun.Scenario(p).AlphaOmega?.Enemy);
+                if (p.Crossed(BaitsLand - 0.3f))
+                    offItsClockSpot = Distance(Flat(p.Member(MeleeDpsB)!.Position), TopP6GauntletLpduAi.ClockSpot(MeleeDpsB));
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(offItsClockSpot, Is.LessThan(Tolerance), "out 0.3 s before the baits land");
     }
 
     // The human first melee presses late in its window (31.6, G 156.7) and stays on the hold, 0.8 y outward of it, through

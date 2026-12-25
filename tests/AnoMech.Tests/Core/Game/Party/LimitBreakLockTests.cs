@@ -143,6 +143,60 @@ public class LimitBreakLockTests
         Assert.That(spots["free"], Is.GreaterThan(WalkSpeed / 2f), "walks on after");
     }
 
+    // A pause lets the player walk, and what is left of their lock waits for the resume.
+    [Test]
+    public void APauseLetsThePlayerWalkAndKeepsTheRestOfTheLock()
+    {
+        const float resolvedAt = 2f, lockSeconds = 3.86f, pausedAt = 3f;
+        var whilePaused = new List<bool>();
+        float? resumedAt = null, freeAt = null;
+        var run = TimelineRun.Execute(world =>
+        {
+            world.Events.Add(resolvedAt, () => ((FakeUserActions)Natives.UserActions).Act(
+                new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, LimitBreak(OffTank), 0)));
+            world.Events.Add(resolvedAt + lockSeconds + 1f, () => { });
+        }, new TimelineRunOptions
+        {
+            PlayerRole = OffTank,
+            EachFrame = game =>
+            {
+                var now = game.World.Events.Elapsed;
+                var held = Natives.PlayerConditions.StatusAffliction;
+                if (game.UserPaused) whilePaused.Add(held);
+                if (now >= pausedAt && whilePaused.Count == 0 && !game.UserPaused) game.Pause();
+                if (whilePaused.Count == 30 && game.UserPaused)
+                {
+                    game.Resume();
+                    resumedAt = now;
+                }
+                if (resumedAt is not null && now > resumedAt + 0.1f && !held) freeAt ??= now;
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(whilePaused.Skip(1), Is.Not.Empty.And.All.False, "rooted while paused");
+        Assert.That(resumedAt, Is.EqualTo(pausedAt).Within(TimelineRun.FrameLate));
+        Assert.That(freeAt, Is.EqualTo(resolvedAt + lockSeconds).Within(TimelineRun.FrameLate), "the lock's end on the run's clock");
+    }
+
+    // The freeze after a death stops the clock for good, and leaves nobody rooted.
+    [Test]
+    public void TheFreezeAfterADeathLetsThePlayerGo()
+    {
+        const float resolvedAt = 6f;
+        var held = new List<bool>();
+        TimelineRun.Execute(world =>
+        {
+            world.Events.Add(1.5f, () => world.Party.Get(MeleeDpsA)!.Die(0, "the test's"));
+            world.Events.Add(resolvedAt, () => ((FakeUserActions)Natives.UserActions).Act(
+                new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, LimitBreak(OffTank), 0)));
+            world.Events.Add(20f, () => { });
+        }, new TimelineRunOptions { PlayerRole = OffTank, HumanPlayer = true, EachFrame = _ => held.Add(Natives.PlayerConditions.StatusAffliction) });
+
+        Assert.That(held, Does.Contain(true), "held before the freeze");
+        Assert.That(held[^1], Is.False);
+    }
+
     // The resolve tells every client the lock, in tenths and one short.
     [TestCase(MainTank, 1, 18u)]
     [TestCase(MainTank, 3, 37u)]

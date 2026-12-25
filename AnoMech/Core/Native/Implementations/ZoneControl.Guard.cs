@@ -478,6 +478,7 @@ public sealed unsafe partial class ZoneControl
         am->LastUsedActionSequence = saved.Used;
         am->LastHandledActionSequence = saved.Handled;
         am->ActionQueued = false;
+        am->AnimationLock = 0f; // the run's own: a limit break's outlasts the way back
         var passed = (float)Stopwatch.GetElapsedTime(saved.TakenAt).TotalSeconds;
         for (var i = 0; i < RecastGroups; i++)
         {

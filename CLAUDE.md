@@ -2088,6 +2088,11 @@ after it, in every fight. `LimitBreakLock.Seconds` holds the locks by action; th
 - Who starts it: `PartyLimitBreakCast` for a press the run makes (the bar and the lock; a cancelled bar lets go),
   `SimPartyNpc.UseAction` for a tank's from a strat, and `ScenarioSession` for a human's, from the resolve on, since their
   own client plays the bar (the host's from `IUserActions.Acted`, a peer's from `SimParty.ActedElsewhere`).
+- What ends it early: a pause lets the player walk and keeps the rest of the lock for the resume (`SimPlayer.BeginHalt`),
+  the freeze after a death lets every human go for good, and a run's end lets everyone go, which the host tells its peers
+  before the end goes out. A start and the way back to the inn also clear the client's own `ActionManager.AnimationLock`,
+  which a limit break's resolve sets and which would outlast the run (`ResetHandler`, `ZoneControl`'s
+  `RestoreClientCounters`).
 - The client is told too: the resolve carries the lock, and 0x48's third parameter is the lock in tenths of a second less
   one (UNVERIFIED for limit breaks 1 and 2 but the tanks'). UNVERIFIED whether the client roots its player through a limit
   break's lock by itself, so the hold sets the conditions `SimPlayer` sets for a lock.
@@ -2717,10 +2722,12 @@ multiplayer.
   - at 119.4, after Wild Charge 2, everyone walks back to the autos' spots: the line leaves a non-tank farthest for
     the 123.6 Flash Gale;
   - after Cosmo Dive 2 the plan's second melee, not a fixed M2, waits in the middle, and presses once the first's has
-    landed, so a human first melee may use its whole window. The first melee stays on the hold through those autos, since
-    its lock runs to 159.1. The OT takes (18, 0) for them, 4y past the party's hold (r 14), so a melee held on the hold, or
-    standing a little outward of it, is never the farthest; when the hold is within 5.5y of that (the last exaflare east)
-    it takes (-18, 0), so its Flash Gale misses that melee;
+    landed, so a human first melee may use its whole window. The first melee sets off for the party's spot
+    as its lock ends (159.1), in time for a human OT on its usual spot to be the farthest at the first Flash Gale; from a
+    hold right behind the MT it goes to (-9, -5), since the straight way in passes the MT's Flash Gale. The OT takes
+    (18, 0) for them, 4y past the party's hold (r 14), so a human first melee pressing late, still held on the hold or a
+    little outward of it, is never the farthest; when the hold is within 5.5y of that (the last exaflare east) it takes
+    (-18, 0), so its Flash Gale misses that melee. A second melee still held as Cosmo Meteor's baits drop sprints out;
   - at 196.5, after the flares, everyone takes the autos' spots for both Magic Numbers and the enrage.
 - UNVERIFIED in `TopP6Constants`: the arrows' omen delay, the flare's 20y kill radius, the meteor stack's 5, both
   adds' enrages and 31669 from both kinds, the tank LB3's 1.0s, the gauge's rebuild, the human's melee windows and the

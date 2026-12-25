@@ -124,8 +124,8 @@ public class TopP6GauntletScenarioTests
     }
 
     // The last Flash Gale of each part lands on the autos' spots, before the next part's first move: 0.1 s before the next
-    // cast, or 3.3 s before Cosmo Meteor's. After Cosmo Dive 2 the first melee stays on the hold, the second waits in the
-    // middle, the main tank steps back to (0, -7) and, the hold being east, the off-tank stands west, out at r 18.
+    // cast, or 3.3 s before Cosmo Meteor's. After Cosmo Dive 2 the second melee waits in the middle, the main tank steps
+    // back to (0, -7) and, the hold being east, the off-tank stands west, out at r 18.
     [Test]
     public void EverySeamHoldsTheAutosSpotsThroughItsLastFlashGale()
     {
@@ -133,7 +133,6 @@ public class TopP6GauntletScenarioTests
         {
             MainTank => afterTheDive ? new Vector2(0f, -7f) : new Vector2(0f, -5f),
             OffTank => afterTheDive ? new Vector2(-18f, 0f) : new Vector2(14.5f, 0f),
-            MeleeDpsA when afterTheDive => new Vector2(14f, 0f),
             MeleeDpsB when afterTheDive => Vector2.Zero,
             _ => new Vector2(0f, 6f),
         });

@@ -112,7 +112,7 @@ public sealed class TopP6LimitBreaks : IDisposable
     public const string FirstDiveMeleeRule =
         "The first melee limit break 3 goes on Alpha Omega right after Cosmo Dive's cast bar: any later and the second can't finish before Cosmo Meteor's baits";
     public const string SecondDiveMeleeRule =
-        "The second melee limit break 3 goes on Alpha Omega as soon as the first one's refill fills the gauge, early enough to be free before Cosmo Meteor's baits";
+        "The second melee limit break 3 goes on Alpha Omega as soon as the first one's refill fills the gauge, early enough to be free to leave Cosmo Meteor's baits";
     public const string EnrageMeleeRule =
         "The phase's last melee limit break 3 must land on Alpha Omega after Run: ****mi*'s cast starts and before its damage lands";
 
