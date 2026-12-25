@@ -43,36 +43,36 @@ public class AaiStaticeScenarioTests
 
     private static readonly (uint Action, bool Bar, float[] At)[] Casts =
     [
-        (ActionId.AeroIV, true, [8.90f, 167.01f, 248.31f, 322.12f, 330.27f]),
-        (ActionId.ToTheMiddle, false, [18.07f, 81.78f, 131.99f, 179.22f, 260.5f]),
+        (ActionId.AeroIV, true, [8.90f, 167.18f, 248.31f, 322.12f, 330.27f]),
+        (ActionId.ToTheMiddle, false, [18.07f, 81.78f, 131.99f, 179.36f, 260.5f]),
         (ActionId.TrickReload, true, [19.50f, 83.39f, 269.2f]),
         (ActionId.Loaded, false, [.. Rounds(25.57f, 2, 3, 5, 6, 7, 8), .. Rounds(89.43f, 1, 2, 3, 4, 5, 7), .. Rounds(275.3f, 2, 4, 5, 6, 7, 8)]),
         (ActionId.Misloaded, false, [.. Rounds(25.57f, 1, 4), .. Rounds(89.43f, 6, 8), .. Rounds(275.3f, 1, 3)]),
-        (ActionId.FirstTrapshooting, true, [34.19f, 115.84f, 283.9f]),
-        (ActionId.SecondTrapshooting, true, [66.60f, 155.83f, 311.98f]),
-        (ActionId.TrapStack, false, [42.27f, 163.91f, 292.0f]),
-        (ActionId.TrapSpread, false, [.. Times(4, 74.67f), .. Times(4, 124.06f), .. Times(4, 320.07f)]),
-        (ActionId.TriggerHappy, true, [44.31f, 147.69f, 304.84f]),
-        (ActionId.LoadedSlice, true, [.. Times(5, 44.31f), .. Times(5, 147.69f), .. Times(5, 304.84f)]),
-        (ActionId.BlankSlice, true, [44.31f, 147.69f, 304.84f]),
-        (ActionId.RingARingOExplosions, true, [53.47f, 98.03f, 180.65f, 298.67f]),
+        (ActionId.FirstTrapshooting, true, [34.19f, 283.9f]),
+        (ActionId.SecondTrapshooting, true, [66.60f, 115.84f, 156.00f, 311.98f]),
+        (ActionId.TrapStack, false, [42.27f, 164.09f, 292.0f]),
+        (ActionId.TrapSpread, false, [.. Times(4, 74.67f), .. Times(4, 123.91f), .. Times(4, 320.07f)]),
+        (ActionId.TriggerHappy, true, [44.31f, 147.83f, 304.84f]),
+        (ActionId.LoadedSlice, true, [.. Times(5, 44.31f), .. Times(5, 147.83f), .. Times(5, 304.84f)]),
+        (ActionId.BlankSlice, true, [44.31f, 147.83f, 304.84f]),
+        (ActionId.RingARingOExplosions, true, [53.47f, 98.03f, 180.79f, 298.67f]),
         (ActionId.BombMovesOn, false, [.. Times(5, 107.17f), .. Times(5, 108.27f), .. Times(5, 109.39f)]),
-        (ActionId.Burst, true, [.. Times(3, 73.13f), .. Times(3, 120.24f), .. Times(3, 202.32f), .. Times(3, 318.38f)]),
+        (ActionId.Burst, true, [.. Times(3, 73.13f), .. Times(3, 120.24f), .. Times(3, 202.48f), .. Times(3, 318.38f)]),
         (ActionId.DartboardOfDancingExplosives, true, [103.16f]),
         (ActionId.DartLands, false, [.. Times(3, 124.96f), .. Times(2, 241.30f)]),
         (ActionId.DartsMissTheirMark, false, []),
-        (ActionId.SurpriseBalloon, true, [133.41f]),
-        (ActionId.SurpriseNeedle, true, [148.13f, 149.74f, 151.31f, 152.90f]),
-        (ActionId.Pop, true, [148.13f, 152.90f]),
-        (ActionId.BeguilingGlitter, true, [140.56f, 262.1f]),
-        (ActionId.PresentBox, true, [185.78f, 292.03f]),
-        (ActionId.FaerieRing, true, [.. Times(4, 192.99f), .. Times(4, 298.73f)]),
+        (ActionId.SurpriseBalloon, true, [133.54f]),
+        (ActionId.SurpriseNeedle, true, [148.18f, 149.75f, 151.35f, 152.96f]),
+        (ActionId.Pop, true, [148.18f, 152.96f]),
+        (ActionId.BeguilingGlitter, true, [140.68f, 262.1f]),
+        (ActionId.PresentBox, true, [185.93f, 292.03f]),
+        (ActionId.FaerieRing, true, [.. Times(4, 193.16f), .. Times(4, 298.73f)]),
         (ActionId.MissileTouches, false, []),
         (ActionId.ClawTouches, false, []),
-        (ActionId.Fireworks, true, [190.90f, 228.13f]),
-        (ActionId.FireworksPair, false, [203.56f, 240.80f]),
-        (ActionId.FireworksSpread, false, [.. Times(2, 203.58f), .. Times(2, 240.80f)]),
-        (ActionId.ShockingAbandon, true, [207.20f]),
+        (ActionId.Fireworks, true, [191.07f, 228.13f]),
+        (ActionId.FireworksPair, false, [203.73f, 240.80f]),
+        (ActionId.FireworksSpread, false, [.. Times(2, 203.73f), .. Times(2, 240.80f)]),
+        (ActionId.ShockingAbandon, true, [207.26f]),
         (ActionId.PinwheelingDartboard, true, [219.44f]),
         (ActionId.FireSpread, true, [224.97f]),
         (ActionId.FirstArm, true, Times(3, 224.97f)),
@@ -107,10 +107,10 @@ public class AaiStaticeScenarioTests
         {
             foreach (var (action, at) in new (uint, float[])[]
                      {
-                         (ActionId.AeroIV, [13.90f, 172.01f, 253.31f, 327.12f, 335.27f]), (ActionId.ShockingAbandon, [212.20f]),
-                         (ActionId.LoadedSlice, [.. Times(5, 49.31f), .. Times(5, 152.67f), .. Times(5, 309.81f)]),
-                         (ActionId.Burst, [.. Times(3, 74.6f), .. Times(3, 121.7f), .. Times(3, 203.8f), .. Times(3, 319.9f)]),
-                         (ActionId.Pop, [150.43f, 155.20f]), (ActionId.FaerieRing, [.. Times(4, 203.97f), .. Times(4, 309.70f)]), (ActionId.FirstArm, Times(3, 232.96f)),
+                         (ActionId.AeroIV, [13.90f, 172.18f, 253.31f, 327.12f, 335.27f]), (ActionId.ShockingAbandon, [212.26f]),
+                         (ActionId.LoadedSlice, [.. Times(5, 49.31f), .. Times(5, 152.81f), .. Times(5, 309.81f)]),
+                         (ActionId.Burst, [.. Times(3, 74.6f), .. Times(3, 121.7f), .. Times(3, 203.96f), .. Times(3, 319.9f)]),
+                         (ActionId.Pop, [150.48f, 155.26f]), (ActionId.FaerieRing, [.. Times(4, 204.14f), .. Times(4, 309.70f)]), (ActionId.FirstArm, Times(3, 232.96f)),
                      })
                 Assert.That(Times(run, "ability", action), Is.EqualTo(at).Within(0.12f), $"{Natives.Data.ActionName(action)} {action}");
         });
@@ -119,15 +119,15 @@ public class AaiStaticeScenarioTests
     private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
     [
         (StatusId.BullsEye, 106.72f, 18f, 3),
-        (StatusId.ForwardMarch, 145.0f, 15.98f, 1),
-        (StatusId.AboutFace, 145.0f, 15.98f, 1),
-        (StatusId.LeftFace, 145.0f, 15.98f, 1),
-        (StatusId.RightFace, 145.0f, 15.98f, 1),
-        (StatusId.ForcedMarch, 160.98f, 2.03f, 4),
-        (StatusId.BurningChains, 198.45f, 5.9f, 2),
-        (StatusId.FireResistanceDown, 203.57f, 1.96f, 4),
+        (StatusId.ForwardMarch, 145.12f, 16.02f, 1),
+        (StatusId.AboutFace, 145.12f, 16.02f, 1),
+        (StatusId.LeftFace, 145.12f, 16.02f, 1),
+        (StatusId.RightFace, 145.12f, 16.02f, 1),
+        (StatusId.ForcedMarch, 161.14f, 2.03f, 4),
+        (StatusId.BurningChains, 198.60f, 15f, 2),
+        (StatusId.FireResistanceDown, 203.73f, 1.96f, 4),
         (StatusId.BullsEye, 223.01f, 18f, 2),
-        (StatusId.BurningChains, 235.68f, 5.9f, 2),
+        (StatusId.BurningChains, 235.68f, 15f, 2),
         (StatusId.FireResistanceDown, 240.80f, 1.96f, 4),
         (StatusId.ForwardMarch, 266.5f, 40.03f, 2),
         (StatusId.AboutFace, 266.5f, 51.05f, 2),
@@ -160,7 +160,7 @@ public class AaiStaticeScenarioTests
 
         Assert.That(swings, Is.EqualTo(new[]
         {
-            3.8f, 6.8f, 14.85f, 17.9f, 51.4f, 57.4f, 60.5f, 63.5f, 66.5f, 73.6f, 76.7f, 79.7f, 109.2f, 112.2f, 115.2f, 122.3f, 125.3f, 128.4f, 131.4f, 175.1f, 178.1f,
+            3.8f, 6.8f, 14.85f, 17.9f, 51.4f, 57.4f, 60.5f, 63.5f, 66.5f, 73.6f, 76.7f, 79.7f, 109.2f, 112.2f, 115.2f, 122.3f, 125.3f, 128.4f, 131.4f, 175.2f, 178.25f,
             213.1f, 216.1f, 219.1f, 225.2f, 231.2f, 234.2f, 237.3f, 240.3f, 243.3f, 246.4f, 254.8f, 257.8f, 328.1f, 336.1f,
         }).Within(0.07f));
     }
@@ -169,7 +169,7 @@ public class AaiStaticeScenarioTests
     [Test]
     public void SheRunsToTheMiddleAndTurnsNorthForTheBarAfter()
     {
-        float[] goes = [18.07f, 81.78f, 131.99f, 179.22f, 260.5f];
+        float[] goes = [18.07f, 81.78f, 131.99f, 179.36f, 260.5f];
         Vector2 was = default;
         List<string> wrong = [];
         Play(null, Random.Shared.Next(), Rolled, probe: p =>
@@ -278,7 +278,7 @@ public class AaiStaticeScenarioTests
     // Its links show the three that burn before the ring turns, and those three burst where it has taken them.
     [TestCase(58.5f, 74.7f)]
     [TestCase(103f, 121.8f)]
-    [TestCase(186f, 203.9f)]
+    [TestCase(186f, 204.0f)]
     [TestCase(304f, 319.9f)]
     public void TheBombsWhoseLinkBurnsAreTheOnesThatBurst(float seenAt, float burstAt)
     {
@@ -356,10 +356,10 @@ public class AaiStaticeScenarioTests
 
         Assert.Multiple(() =>
         {
-            Over(LockonId.ChainsToCome, 194.45f, state!.FirstChained);
-            Over(LockonId.Pair, 195.45f, [state.FirstPairOn]);
-            Over(LockonId.Chained, 198.45f, state.FirstChained);
-            Over(LockonId.TankBuster, 207.20f, [MainTank]);
+            Over(LockonId.ChainsToCome, 194.63f, state!.FirstChained);
+            Over(LockonId.Pair, 195.62f, [state.FirstPairOn]);
+            Over(LockonId.Chained, 198.60f, state.FirstChained);
+            Over(LockonId.TankBuster, 207.26f, [MainTank]);
             Over(LockonId.ChainsToCome, 231.60f, state.LastChained);
             Over(LockonId.Pair, 232.65f, [state.LastPairOn]);
             Over(LockonId.Chained, 235.68f, state.LastChained);
@@ -429,7 +429,7 @@ public class AaiStaticeScenarioTests
         List<string> held = [];
         Play(null, Random.Shared.Next(), player: player, stopAt: 336f, passes: false, probe: p =>
         {
-            foreach (var march in new[] { 160.98f, 306.53f, 317.55f })
+            foreach (var march in new[] { 161.14f, 306.53f, 317.55f })
                 if (p.Crossed(march - 0.1f)) Stand(p, player, new(0f, -15f), Geometry.North);
             for (var at = 4f; at < 334f; at += 6f)
                 if (p.Crossed(at) && !Marching(at)) Stand(p, player, new(1f, 0f));
@@ -452,9 +452,13 @@ public class AaiStaticeScenarioTests
     public void AStackTakenByFewerThanFourKills()
         => InsideThePart(PhysRangedDps, AaiStaticePart.Pull, 42.0f, new(0f, -14f)).ShouldKillSomeone(ActionId.TrapStack);
 
+    // The two are hit twice each, which a tank lives through.
     [Test]
-    public void TwoSpreadsOnOnePlayerKill()
-        => Beside(MainTank, PhysRangedDps, AaiStaticePart.Pull, 74.5f).ShouldKill(ActionId.TrapSpread, MainTank, PhysRangedDps);
+    public void TwoSpreadsOnOnePlayerKillAllButATank([Values(MainTank, RegenHealer)] PartyRole beside)
+    {
+        PartyRole[] die = beside == MainTank ? [PhysRangedDps] : [beside, PhysRangedDps];
+        Beside(beside, PhysRangedDps, AaiStaticePart.Pull, 74.5f).ShouldKill(ActionId.TrapSpread, die).ShouldKillNoOneElse();
+    }
 
     [Test]
     public void ALitBombKills()
@@ -480,40 +484,82 @@ public class AaiStaticeScenarioTests
     private static Vector2 On(AaiColour colour, float reach, float from) =>
         Enumerable.Range(0, 12).Select(slice => Geometry.At(from + 30f * slice + 15f, reach)).First(spot => AaiDartboard.ColourAt(spot) == colour);
 
+    // One that went down with its dart has it land where it lies.
+    [Test]
+    public void ADartOnADeadPlayerStillLands()
+    {
+        var starts = AaiStaticeParts.FightClock(AaiStaticePart.FirstDartboard);
+        Fight(MeleeDpsA, AaiStaticePart.FirstDartboard).FreezeAt(124.6f - starts).At(124.7f - starts, p =>
+        {
+            Stand(p, MeleeDpsA, At(p, MainTank));
+            p.Member(MeleeDpsA)!.Die(TheEnvironment, "the test took it down");
+        }).ShouldKill(TheEnvironment, MeleeDpsA).ShouldKillSomeone(ActionId.DartsMissTheirMark);
+    }
+
     [Test]
     public void AStaffsRingKills()
-        => InsideThePart(PhysRangedDps, AaiStaticePart.FirstPresents, 203.62f, new(0f, 16.5f)).ShouldKill(ActionId.FaerieRing, PhysRangedDps);
+        => InsideThePart(PhysRangedDps, AaiStaticePart.FirstPresents, 203.8f, new(0f, 16.5f)).ShouldKill(ActionId.FaerieRing, PhysRangedDps);
 
     [Test]
-    public void AMissileKillsWhoeverItTouches([Values(MainTank, RegenHealer)] PartyRole player)
-    {
-        var starts = AaiStaticeParts.FightClock(AaiStaticePart.FirstPresents);
-        Fight(player, AaiStaticePart.FirstPresents).FreezeAt(195f - starts)
-            .At(195.2f - starts, p => Stand(p, player, AaiStaticeState.Unwrapped(State(p).Chases.Single(chase => chase.Player == MainTank)) * 0.95f)).ShouldKill(ActionId.MissileTouches, player);
-    }
+    public void AMissileKillsThePlayerItIsLinkedTo()
+        => InTheWayOf(MainTank, player: MainTank, 195.3f).ShouldKill(ActionId.MissileTouches, MainTank);
 
     [Test]
-    public void AClawKillsWhoeverItTouches([Values(MainTank, RegenHealer)] PartyRole player)
+    public void AClawKillsThePlayerItIsLinkedTo([Values(194.8f, 204.6f)] float at)
+        => InTheWayOf(RegenHealer, player: RegenHealer, at).ShouldKill(ActionId.ClawTouches, RegenHealer);
+
+    [Test]
+    public void AChaserPassesWhomItIsNotLinkedTo([Values(MainTank, RegenHealer)] PartyRole chased)
     {
+        var player = chased == MainTank ? RegenHealer : MainTank;
         var starts = AaiStaticeParts.FightClock(AaiStaticePart.FirstPresents);
-        Fight(player, AaiStaticePart.FirstPresents).FreezeAt(194.55f - starts)
-            .At(194.6f - starts, p => Stand(p, player, AaiStaticeState.Unwrapped(State(p).Chases.Single(chase => chase.Player == RegenHealer)))).ShouldKill(ActionId.ClawTouches, player);
+        Play(AaiStaticePart.FirstPresents, Random.Shared.Next(), Rolled, player, [new Takeover(194.7f - starts, null)], 197f - starts, p =>
+        {
+            for (var at = 194.8f; at < 196.3f; at += 0.1f)
+                if (p.Crossed(at - starts)) Stand(p, player, ChaserOf(p, chased));
+        });
     }
 
-    // Before the two are far enough apart it goes beside the pair's corner, on the side of its own, which is too near the melee's for the chain to break; its
-    // fireworks reach the pair there.
+    // Where the missile or the claw after `chased` is, from `at` on.
+    private static NegativeRun<AaiStaticeScenario> InTheWayOf(PartyRole chased, PartyRole player, float at)
+    {
+        var starts = AaiStaticeParts.FightClock(AaiStaticePart.FirstPresents);
+        return Fight(player, AaiStaticePart.FirstPresents).FreezeAt(at - 0.1f - starts).At(at - starts, p => Stand(p, player, ChaserOf(p, chased)));
+    }
+
+    private static Vector2 ChaserOf(ScenarioProbe p, PartyRole chased) => p.World.Children.OfType<SimTether>()
+        .Single(link => link.TetherId == TetherId.Chaser && link.B is ISimPartyMember player && player.Role == chased).A!.Position.Flat();
+
+    // The tank stops well short of the far end, away from everybody else, and runs the rest of the way at `snaps`.
+    [Test]
+    public void AChainIsJudgedAsTheFireworksGoOff([Values(203.63f, 203.85f)] float snaps)
+    {
+        var starts = AaiStaticeParts.FightClock(AaiStaticePart.FirstPresents);
+        List<PartyRole> stand = [];
+        Play(AaiStaticePart.FirstPresents, Random.Shared.Next(), Rolled, MainTank, [new Takeover(200.4f - starts, null)], 206f - starts, p =>
+        {
+            if (p.Crossed(200.5f - starts))
+                Stand(p, MainTank, new[] { -125f, 125f }.Select(aside => Geometry.At(Geometry.Bearing(At(p, MeleeDpsA)) + aside, 19f)).MaxBy(spot => Vector2.Distance(spot, Geometry.At(225f, 18f))));
+            if (p.Crossed(snaps - starts)) Stand(p, MainTank, Geometry.At(Geometry.Bearing(At(p, MeleeDpsA)) + 178f, 18.3f));
+            stand = [.. All.Where(role => p.Member(role).IsAlive())];
+        }, passes: false, godMode: false);
+        Assert.That(stand, Is.EquivalentTo(snaps < 203.73f ? All : [RegenHealer, PhysRangedDps]));
+    }
+
+    // Too near the other end for the chain to break, and beside the pair, whom its fireworks reach there.
     [Test]
     public void AChainLeftWholeKillsBothItBinds()
     {
         var starts = AaiStaticeParts.FightClock(AaiStaticePart.FirstPresents);
         Fight(MainTank, AaiStaticePart.FirstPresents).FreezeAt(200.4f - starts)
             .At(200.5f - starts, p => Stand(p, MainTank, Geometry.At(At(p, MainTank).X > 0f ? 210f : 240f, 19f)))
-            .ShouldKill(ActionId.FireworksSpread, RegenHealer, PhysRangedDps).ShouldDieOfStatus(StatusId.BurningChains, MainTank, MeleeDpsA);
+            .ShouldDieOfStatus(StatusId.BurningChains, MainTank, MeleeDpsA).ShouldKill(ActionId.FireworksSpread, RegenHealer, PhysRangedDps);
     }
 
+    // Where the rings are to go off, so that the other one doesn't come.
     [Test]
     public void AFireworksStackTakenAloneKills()
-        => InsideThePart(PhysRangedDps, AaiStaticePart.FirstPresents, 202.5f, Geometry.At(240f, 19f)).ShouldKillSomeone(ActionId.FireworksPair);
+        => InsideThePart(PhysRangedDps, AaiStaticePart.FirstPresents, 202.5f, Geometry.At(225f, 14f)).ShouldKillSomeone(ActionId.FireworksPair);
 
     [Test]
     public void AnUncoveredShockingAbandonKillsTheTank()
@@ -531,7 +577,24 @@ public class AaiStaticeScenarioTests
         Lived("a loaded slice", PhysRangedDps, AaiStaticePart.Pull, 48.5f, new(0f, -7f), 49.9f, AaiStaticeActions.LoadedSlice),
         Lived("the arms as they light", PhysRangedDps, AaiStaticePart.LastDartboard, 232.3f, new(0f, -14f), 233.9f, AaiStaticeActions.FirstArm),
         Lived("the arms further on", PhysRangedDps, AaiStaticePart.LastDartboard, 233.6f, Geometry.At(12.5f, 15f), 234.9f, AaiStaticeActions.NextArm),
+        Lived("the arms once the fireworks' burn is over", RegenHealer, AaiStaticePart.LastDartboard, 242.0f, Geometry.At(90f, 15f), 243.7f, AaiStaticeActions.NextArm),
     ];
+
+    // It is fire, and the fireworks have just left everybody open to that.
+    [Test]
+    public void AnArmRightAfterTheFireworksKills()
+        => InsideThePart(RegenHealer, AaiStaticePart.LastDartboard, 241.6f, Geometry.At(80f, 15f)).ShouldKill(ActionId.NextArm, RegenHealer);
+
+    // Between where an arm stands at one step and at the next.
+    [Test]
+    public void TwoStepsOfAnArmInARowKillAllButATank([Values(MainTank, PhysRangedDps)] PartyRole player)
+    {
+        var starts = AaiStaticeParts.FightClock(AaiStaticePart.LastDartboard);
+        List<PartyRole> stand = [];
+        Play(AaiStaticePart.LastDartboard, Random.Shared.Next(), Rolled, player, [new Takeover(233.6f - starts, Geometry.At(15f, 12f))], 236.2f - starts,
+            p => stand = [.. All.Where(role => p.Member(role).IsAlive())], passes: false, godMode: false);
+        Assert.That(stand, Is.EquivalentTo(player == MainTank ? All : All.Except([player])));
+    }
 
     private static TestCaseData Lived(string name, PartyRole player, AaiStaticePart part, float at, Vector2 to, float until, EnemyAction action)
         => new TestCaseData(player, part, at, to, until, action).SetArgDisplayNames(name);

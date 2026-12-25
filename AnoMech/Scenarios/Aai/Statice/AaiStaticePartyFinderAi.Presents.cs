@@ -11,19 +11,23 @@ namespace AnoMech.Scenarios.Aai.Statice;
 
 public abstract partial class AaiStaticePartyFinderAi
 {
-    private const float FirstChainsComeOn = 198.45f;
+    private const float FirstChainsComeOn = 198.60f;
     private const float FromTheNearClaw = 120f, FromTheFarClaw = 95f;
-    private const float LeavesTheNearClaw = 198.4f, LeavesTheFarClaw = 199.4f;
+    private const float TheRingsAreOver = 204.35f, AlongFromTheClaw = 17f;
+    private const float LeavesTheNearClaw = 198.55f, LeavesTheFarClaw = 199.55f;
+
+    private const float AlongTheWall = 8f, FireworksReach = 20.5f;
 
     private sealed record TheEnds(Vector2 One, Vector2 Other, Vector2 Pair);
 
     private void TheFirstPresents()
     {
-        moves.Move(179.6f, () => Together(Vector2.Zero));
-        moves.Move(191.4f, () => Each(role => ClawsChase(role) is { } claw ? DrawsItAway(claw) : null));
-        clock.Every(LooksEvery, 194f, FirstChainsComeOn - 0.3f, () => looks.Send(BesideItsPartner(state.FirstChained)));
-        clock.Every(LooksEvery / 2f, 197.8f, 203.4f, () => looks.Send(ToTheClearEnds()));
-        moves.Move(204.7f, AroundHer);
+        moves.Move(179.75f, () => Together(Vector2.Zero));
+        moves.Move(191.55f, () => Each(role => ClawsChase(role) is { } claw ? DrawsItAway(claw) : null));
+        clock.Every(LooksEvery, 194.15f, FirstChainsComeOn - 0.3f, () => looks.Send(BesideItsPartner(state.FirstChained)));
+        clock.Every(LooksEvery / 2f, 197.95f, 203.55f, () => looks.Send(ToTheClearEnds()));
+        moves.Move(TheRingsAreOver, () => Each(role => ClawsChase(role) is { } ? OutOfItsClawsWay(role) : null));
+        moves.Move(205.3f, AroundHer);
     }
 
     private AaiChase? ClawsChase(PartyRole role) => ChaseOf(role) is { With: AaiChaser.Claw } claw ? claw : null;
@@ -37,6 +41,13 @@ public abstract partial class AaiStaticePartyFinderAi
         return Geometry.At(claw.Bearing + toward * (IsNear(claw) ? FromTheNearClaw : FromTheFarClaw), EndStandsOut);
     }
 
+    private Vector2? OutOfItsClawsWay(PartyRole role)
+    {
+        if (world.Party.Living(role) is not { } bot || !state.Chasers.TryGetValue(role, out var claw)) return null;
+        var from = Geometry.Bearing(bot.Position.Flat());
+        return new[] { from + AlongFromTheClaw, from - AlongFromTheClaw }.Select(bearing => Geometry.At(bearing, EndStandsOut)).MaxBy(spot => Vector2.Distance(spot, claw.Position.Flat()));
+    }
+
     private bool IsNear(AaiChase claw) => Geometry.Apart(claw.Bearing, Geometry.Bearing(EndsOf(state.PresentsBombs).Pair)) <= 90f;
 
     private IAiMove ToTheClearEnds()
@@ -45,10 +56,20 @@ public abstract partial class AaiStaticePartyFinderAi
         return Each(role => ChaseOf(role) switch
         {
             { With: AaiChaser.Missile } missile when clock.Now > FirstChainsComeOn + 0.1f => EndAwayFromItsMissile(missile, ends),
-            { With: AaiChaser.Claw } claw when clock.Now > (IsNear(claw) ? LeavesTheNearClaw : LeavesTheFarClaw) => ends.Pair,
+            { With: AaiChaser.Claw } claw when clock.Now > (IsNear(claw) ? LeavesTheNearClaw : LeavesTheFarClaw) => WhereThePairStands(ends),
             _ => null,
         });
     }
+
+    private Vector2 WhereThePairStands(TheEnds ends)
+    {
+        if (world.Party.FirstHuman is not { } human || state.FirstChained.Contains(human) || HumansSpot is not { } at) return ends.Pair;
+        var isTheirsToo = Vector2.Distance(at, ends.Pair) is > PairStandsWithin and < AlongTheWall && IsClear(at, state.PresentsBombs.LitSpots(), Geometry.BombReaches) && IsClearOfTheRings(at)
+            && Vector2.Distance(at, ends.One) > FireworksReach && Vector2.Distance(at, ends.Other) > FireworksReach;
+        return isTheirsToo ? at + Vector2.Normalize(ends.Pair - at) * BesideEachOther : ends.Pair;
+    }
+
+    private static bool IsClearOfTheRings(Vector2 spot) => Cardinals.Values.All(staff => Vector2.Distance(spot, Geometry.At(staff, Geometry.StaffsStandOut)) is < Geometry.StaffsHole or > Geometry.StaffReaches);
 
     private Vector2 EndAwayFromItsMissile(AaiChase missile, TheEnds ends)
     {
@@ -87,6 +108,8 @@ public abstract partial class AaiStaticePartyFinderAi
     private const float SettledBefore = 2.2f;
 
     private IReadOnlyDictionary<PartyRole, Vector2> lastTrapSpots = new Dictionary<PartyRole, Vector2>();
+    private const float LooksWhereTheHumanStacks = 312f;
+    private Vector2? gathersLastAt;
 
     private void TheLastPresents()
     {
@@ -95,7 +118,7 @@ public abstract partial class AaiStaticePartyFinderAi
         moves.Move(299.6f, () => Each(role => state.LastTimers[role] == AaiTimer.Short ? BeforeTheMarchTo(PastTheRings) : PastTheRings));
         March(AaiTimer.Short, _ => PastTheRings);
         moves.Move(310.0f, ReadyForTheLastTrap);
-        clock.Every(LooksEvery, 312f, AaiStaticeScenario.MarchesAt(AaiTimer.Long) - SettledBefore, () => looks.Send(ReadyForTheLastTrap()));
+        clock.Every(LooksEvery, LooksWhereTheHumanStacks, AaiStaticeScenario.MarchesAt(AaiTimer.Long) - SettledBefore, () => looks.Send(ReadyForTheLastTrap()));
         March(AaiTimer.Long, role => lastTrapSpots[role]);
         moves.Move(320.7f, AroundHer);
     }
@@ -123,7 +146,11 @@ public abstract partial class AaiStaticePartyFinderAi
     {
         var lit = state.LastBombs.LitSpots();
         var theHumanIsStillToMarch = world.Party.FirstHuman is { } human && state.LastTimers[human] == AaiTimer.Long;
-        return state.Trap(5) == AaiTrap.Stack ? Cardinals.ToDictionary(own => own.Key, own => ClearOfTheBombs(lit) + Geometry.At(own.Value, BesideEachOther)) : SpreadSpots(lit, NoDarts, theHumanIsStillToMarch);
+        if (state.Trap(5) == AaiTrap.Spread) return SpreadSpots(lit, NoDarts, theHumanIsStillToMarch);
+        var plan = gathersLastAt ?? ClearOfTheBombs(lit);
+        var stack = theHumanIsStillToMarch || clock.Now < LooksWhereTheHumanStacks ? plan : WithTheHuman(plan, lit);
+        gathersLastAt = stack;
+        return Cardinals.ToDictionary(own => own.Key, own => stack + Geometry.At(own.Value, BesideEachOther));
     }
 
     private IAiMove ReadyForTheLastTrap()

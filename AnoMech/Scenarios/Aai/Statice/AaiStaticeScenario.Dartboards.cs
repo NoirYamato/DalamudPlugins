@@ -36,13 +36,16 @@ public sealed partial class AaiStaticeScenario
 
     private void Darts(float bullsEyes, float land, IReadOnlyList<PartyRole> holders, AaiColour? forbidden)
     {
+        var marked = new List<SimCharacter>();
         clock.Add(bullsEyes, () =>
         {
-            foreach (var role in holders) world.Party.Living(role)?.AddStatus(StatusId.BullsEye, BullsEyesLast);
+            marked.AddRange(holders.Select(world.Party.Living).OfType<SimCharacter>());
+            foreach (var holder in marked) holder.AddStatus(StatusId.BullsEye, BullsEyesLast);
         });
         clock.Add(land, () =>
         {
-            var darts = holders.Select(world.Party.Living).OfType<SimCharacter>().Select(holder => holder.Position).ToList();
+            // One that went down with it has its dart land where it lies.
+            var darts = marked.Select(holder => holder.Position).ToList();
             foreach (var dart in darts)
             {
                 var stands = new Placement(dart, Geometry.South);

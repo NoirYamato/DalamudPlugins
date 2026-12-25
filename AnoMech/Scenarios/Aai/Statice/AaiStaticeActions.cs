@@ -30,6 +30,12 @@ public static class AaiStaticeActions
     // One is lived through, a second in the same moment is not.
     private static readonly IEnemyActionEffect[] AMistake = [Damage(VulnerableTo(StatusId.JustStruck)), ApplyStatus(StatusId.JustStruck, 0.25f), DamageDown];
 
+    private static readonly ITargetAdjustment TheTank = new OnlyThose(DamageCheck.IsTank), TheRest = new OnlyThose(member => !DamageCheck.IsTank(member));
+
+    // Two such hits are more than anybody has but a tank.
+    private static IEnemyActionEffect[] TwiceKillsAllButATank(VulnSpec either, ushort marks, float markedFor) =>
+        [On(TheTank, Damage(either)), On(TheRest, Damage(either.VulnerableTo(marks))), ApplyStatus(marks, markedFor)];
+
     public static readonly EnemyAction Attack = new(ActionId.Attack)
     {
         Cast = new() { AnimationLock = 0.1f, FaceTarget = false },
@@ -70,7 +76,7 @@ public static class AaiStaticeActions
 
     public static readonly EnemyAction TrapSpread = new(ActionId.TrapSpread)
     {
-        Effects = [Damage(VulnerableTo(StatusId.JustStruck)), ApplyStatus(StatusId.JustStruck, 0.25f)],
+        Effects = TwiceKillsAllButATank(VulnSpec.None, StatusId.JustStruck, 0.25f),
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "Trapshooting; a gun that loads its first round spreads first and stacks last, one that misloads it the other way round",
     };
@@ -156,18 +162,21 @@ public static class AaiStaticeActions
     public static readonly EnemyAction DartLands = OnTheBoard(ActionId.DartLands, 0.25f, [Damage(Harmless)]);
     public static readonly EnemyAction DartsMissTheirMark = OnTheBoard(ActionId.DartsMissTheirMark, 0.22f, [Damage(Lethal)]);
 
+    // Marked for longer than a step takes. Fire, so it kills whoever the fireworks have just burnt.
+    private static readonly IEnemyActionEffect[] AnArm = [.. TwiceKillsAllButATank(OnTheBurnt, StatusId.JustBurnt, 1.3f), DamageDown];
+
     private const string ArmsRule = "the fire arms turn ten degrees at a time the way the ball of fire shows; follow behind one";
 
     public static readonly EnemyAction FirstArm = new(ActionId.FirstArm)
     {
-        Effects = AMistake,
+        Effects = AnArm,
         Timing = new() { ImpactDelay = AfterTheBar + 0.63f },
         DeathExplanation = ArmsRule,
     };
 
     public static readonly EnemyAction NextArm = new(ActionId.NextArm)
     {
-        Effects = AMistake,
+        Effects = AnArm,
         Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = ArmsRule,
     };

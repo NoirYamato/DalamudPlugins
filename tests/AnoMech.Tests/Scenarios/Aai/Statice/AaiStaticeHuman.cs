@@ -10,7 +10,7 @@ using static AnoMech.Core.Game.Party.PartyRole;
 namespace AnoMech.Tests;
 
 // How a scripted human plays its seat against Statice: the strat it plays, its pace, how late it reacts to what it sees and how far off
-// its spots it stands, toward `AsideBearing`, where there is room for it. A contrary one takes the other side wherever two are as good.
+// its spots it stands, toward `AsideBearing`, where there is room for it. A contrary one takes the other side or another place wherever two are as good.
 internal sealed record AaiStaticeHumanPlay(PartyRole Seat, int Strat, AssHumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
     bool IsContrary = false)
 {
@@ -25,7 +25,7 @@ internal sealed class AaiStaticeHuman
     private const float Clear = 1.3f;
     private const float RoomByTheWall = 19.2f;
     private const ushort ArmsLength = 1209;
-    private const float PressesArmsLengthAt = 149.2f;
+    private const float PressesArmsLengthAt = 149.4f;
 
     private readonly AaiStaticeHumanPlay play;
     private AaiStaticeState state = null!;
@@ -90,12 +90,12 @@ internal sealed class AaiStaticeHuman
             < 74.8f => InTheTrapAmongBombs(at, state.Trap(1), state.FirstBombs.LitSpots()),
             < 111.6f => Aside(Loose),
             < 125.1f => OnTheFirstDartboard(at, seen),
-            < 148f => Aside(Loose),
-            < 153.2f => Aside(InTheSlice(state.Guns[1])),
-            < 155.7f => Aside(Loose),
-            < 164.1f => MarchedIntoTheTrap(at),
-            < 179.6f => Aside(Loose),
-            < 204.2f => AtTheFirstPresents(at, seen),
+            < 148.1f => Aside(Loose),
+            < 153.3f => Aside(InTheSlice(state.Guns[1])),
+            < 155.8f => Aside(Loose),
+            < 164.3f => MarchedIntoTheTrap(at),
+            < 179.75f => Aside(Loose),
+            < 205.3f => AtTheFirstPresents(at, seen),
             < 225.3f => Aside(Loose),
             < 245.3f => OnTheLastDartboard(at, seen),
             < 284.6f => Aside(Loose),
@@ -177,6 +177,8 @@ internal sealed class AaiStaticeHuman
             return Dodge(at, Aside(Way(OwnBearing) * 15.5f), reach: 38f, spot => MathF.Min(FromTheBombs(spot, lit), InsideTheColour(spot, MyColour)), clear: 1.1f);
 
         var burnsInTheMiddle = lit.Contains(Vector2.Zero);
+        if (!burnsInTheMiddle && !play.IsContrary) return InTheMiddleOfTheBoard(at, seen, lit);
+        // A contrary one goes out between two bombs whether or not the middle is clear.
         var waits = burnsInTheMiddle ? 14.5f : 12f;
         var open = Numerals.Where(line => FromTheBombs(Way(line) * waits, lit) > 0.6f).OrderByDescending(line => FromTheBombs(Way(line) * waits, lit.Where(bomb => bomb != Vector2.Zero).ToList())).ToList();
         myLine ??= open[play.IsContrary && open.Count > 1 ? 1 : 0];
@@ -184,6 +186,13 @@ internal sealed class AaiStaticeHuman
         if (seen < 121.8f || MyColour is null) return Dodge(at, Aside(wait), reach: 2f, spot => FromTheBombs(spot, lit), clear: 0.5f);
         var cells = new[] { Way(myLine.Value + 5.5f) * 13.3f, Way(myLine.Value - 5.5f) * 13.3f, Way(myLine.Value + 7f) * 10.7f, Way(myLine.Value - 7f) * 10.7f };
         return Aside(cells.Where(cell => InsideTheColour(cell, MyColour) > 0f).MinBy(cell => Vector2.Distance(cell, at)), atMost: 0.5f);
+    }
+
+    // Within three yalms of the middle every colour is a step away.
+    private Vector2 InTheMiddleOfTheBoard(Vector2 at, float seen, IReadOnlyList<Vector2> lit)
+    {
+        if (seen < 121.8f || MyColour is null) return Dodge(at, Aside(Vector2.Zero), reach: 2f, spot => FromTheBombs(spot, lit), clear: 0.5f);
+        return Aside(Numerals.Select(line => Way(line + 15f) * 2.4f).Where(cell => InsideTheColour(cell, MyColour) > 0f).MinBy(cell => Vector2.Distance(cell, at)), atMost: 0.3f);
     }
 
     // ---- the marches
@@ -198,7 +207,7 @@ internal sealed class AaiStaticeHuman
 
     private Vector2 MarchedIntoTheTrap(Vector2 at)
     {
-        if (clock.Now > 160.9f) return at;
+        if (clock.Now > 161.05f) return at;
         var own = Way(OwnBearing);
         var (from, to) = state.Trap(3) == AaiTrap.Stack ? play.IsEu ? (new Vector2(0f, 5f), new Vector2(0f, -7f)) : (own * 12f, Vector2.Zero) : (own * 2f, own * 14f);
         return March(Aside(from), Aside(from) + (to - from), state.FirstMarches[play.Seat]);
@@ -226,19 +235,32 @@ internal sealed class AaiStaticeHuman
         var chase = state.Chases.Single(one => one.Player == play.Seat);
         if (chase.With == AaiChaser.Missile)
         {
-            if (seen < 198.5f) return Aside(Vector2.Zero);
+            if (seen < 198.65f) return Aside(Vector2.Zero);
             var from = Way(chase.Bearing) * 19f;
             return Clearest(at, Vector2.Distance(from, Way(board.One) * 18f) > Vector2.Distance(from, Way(board.Other) * 18f) ? board.One : board.Other, lit);
         }
-        if (seen < 191.4f) return Aside(Vector2.Zero);
+        if (seen < 191.55f) return Aside(Vector2.Zero);
         var toThePair = Off(board.Pair, chase.Bearing);
         var isNear = MathF.Abs(toThePair) <= 90f;
-        if (seen < (isNear ? 198.4f : 199.4f)) return Aside(Way(chase.Bearing + (toThePair < 0f ? -1f : 1f) * (isNear ? 120f : 95f)) * 18.3f);
-        return Clearest(at, board.Pair, lit);
+        if (seen < (isNear ? 198.55f : 199.55f)) return Aside(Way(chase.Bearing + (toThePair < 0f ? -1f : 1f) * (isNear ? 120f : 95f)) * 18.3f);
+        // Its claw is close behind by the time the rings are over.
+        if (seen > 204.25f) return new[] { 25f, -25f }.Select(aside => Way(board.Pair + aside) * 18.3f).MaxBy(spot => Vector2.Distance(spot, FromMyClaw));
+        return play.IsContrary ? Clearest(at, AlongTheWall(board, lit), lit, reach: 19f) : Clearest(at, board.Pair, lit);
     }
 
-    private Vector2 Clearest(Vector2 at, float bearing, IReadOnlyList<Vector2> lit) =>
-        Dodge(at, Way(bearing) * 18.3f, reach: 2f, spot => MathF.Min(FromTheBombs(spot, lit), FromTheRings(spot)), clear: 0.7f);
+    private Vector2 FromMyClaw => probe.World.Children.OfType<SimTether>().FirstOrDefault(link => link.B is ISimPartyMember chased && chased.Role == play.Seat && link.A is SimEnemy)?.A is { } claw
+        ? Flat(claw.Position) : Vector2.Zero;
+
+    // Twelve degrees to whichever side leaves room, and out of the reach of both ends' fireworks.
+    private static float AlongTheWall((float One, float Other, float Pair) board, IReadOnlyList<Vector2> lit)
+    {
+        float[] aside = [.. new[] { 12f, -12f }.Select(by => board.Pair + by).Where(bearing => Way(bearing) * 19f is var spot && FromTheBombs(spot, lit) > 0.9f && FromTheRings(spot) > 0.9f
+            && Vector2.Distance(spot, Way(board.One) * 18.3f) > 22f && Vector2.Distance(spot, Way(board.Other) * 18.3f) > 22f)];
+        return aside.Length > 0 ? aside[0] : board.Pair;
+    }
+
+    private Vector2 Clearest(Vector2 at, float bearing, IReadOnlyList<Vector2> lit, float reach = 18.3f) =>
+        Dodge(at, Way(bearing) * reach, reach: 2f, spot => MathF.Min(FromTheBombs(spot, lit), FromTheRings(spot)), clear: 0.7f);
 
     // ---- the last dartboard
 
@@ -253,12 +275,11 @@ internal sealed class AaiStaticeHuman
         get
         {
             var natural = IsASupport(play.Seat) == play.IsEu ? -1f : 1f;
-            // With one dart on the chain and one off it the pair's sides are settled by who has them.
+            // With one dart on the chain and one off it the pair's sides are settled by who has them, but a contrary one leaves that to the others.
             var isFree = state.LastChained.Contains(play.Seat) || state.LastDarts.Count(state.LastChained.Contains) != 1;
-            if (isFree) return play.IsContrary ? -natural : natural;
             // Of the same two seats they would share a colour.
-            var crosses = IsASupport(state.LastDarts[0]) == IsASupport(state.LastDarts[1]);
-            return crosses ? -natural : natural;
+            var crosses = !isFree && IsASupport(state.LastDarts[0]) == IsASupport(state.LastDarts[1]);
+            return crosses != play.IsContrary ? -natural : natural;
         }
     }
 
@@ -268,7 +289,7 @@ internal sealed class AaiStaticeHuman
         var side = MySide;
         var turns = state.Arms.Turn == AaiTurn.Clockwise ? 1f : -1f;
         if (!state.LastChained.Contains(play.Seat))
-            return seen < 241.4f ? Aside(Way(TheArmsLine + side * 5f) * 14f, atMost: 0.3f) : Way(TheArmsLine + side * 5f) * 5.5f;
+            return seen < 241.4f ? Aside(Way(TheArmsLine + side * (play.IsContrary ? 6f : 2.5f)) * 18.6f, atMost: 0.3f) : Way(TheArmsLine + side * 5f) * 5.5f;
         if (side == turns) return Way(TheArmsLine + side * (seen < 241.4f ? 95f : 130f)) * 18.5f;
         return seen < 237.2f && at.Length() < 13f ? Way(TheArmsLine + side * 130f) * 10f : Way(TheArmsLine + side * 95f) * 18.5f;
     }
@@ -295,7 +316,7 @@ internal sealed class AaiStaticeHuman
         }
         if (!isShort && clock.Now > 317.45f) return at;
         var lit = state.LastBombs.LitSpots();
-        var ends = state.Trap(5) == AaiTrap.Stack ? StackAwayFrom(lit) : TheSpotTheyLeave(lit);
+        var ends = state.Trap(5) == AaiTrap.Stack ? isShort && play.IsContrary ? AnotherPlaceToStack(at, lit) : StackAwayFrom(lit) : TheSpotTheyLeave(lit);
         return isShort ? ends : MarchTo(ends, march);
     }
 
@@ -303,6 +324,15 @@ internal sealed class AaiStaticeHuman
 
     private static Vector2 StackAwayFrom(IReadOnlyList<Vector2> lit) =>
         FromTheBombs(Vector2.Zero, lit) > 0f ? Vector2.Zero : Vector2.Normalize(-lit.Aggregate((sum, bomb) => sum + bomb)) * 16f;
+
+    private Vector2? another;
+
+    // The nearest place that is as clear and well away from where the others would go.
+    private Vector2 AnotherPlaceToStack(Vector2 at, IReadOnlyList<Vector2> lit)
+    {
+        var plan = StackAwayFrom(lit);
+        return another ??= Floor().Where(spot => spot.Length() < 17f && FromTheBombs(spot, lit) > 0.8f && Vector2.Distance(spot, plan) > 5f).DefaultIfEmpty(plan).MinBy(spot => Vector2.Distance(spot, at));
+    }
 
     private Vector2? took;
 

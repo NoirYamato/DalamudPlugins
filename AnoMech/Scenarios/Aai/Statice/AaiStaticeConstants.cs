@@ -94,6 +94,8 @@ public static class AaiStaticeConstants
 
         // The sim's own: hit a moment ago by what is lived through once.
         public const ushort JustStruck = SimOnlyStatus.First + 0;
+        // The same for a fire arm, which a step on finds whoever stays in it.
+        public const ushort JustBurnt = SimOnlyStatus.First + 1;
     }
 
     // UNVERIFIED: the bombs' two.

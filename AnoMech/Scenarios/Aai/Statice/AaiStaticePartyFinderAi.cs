@@ -70,10 +70,10 @@ public abstract partial class AaiStaticePartyFinderAi : IScenarioAi<AaiStaticeSt
 
     private void TheBalloons()
     {
-        moves.Move(148.0f, () => InTheBlankSlice(state.Guns[1]));
-        moves.Kbi(149.4f);
-        MarchIntoTheTrap(3, from: 155.6f, setsOff: 160.98f);
-        moves.Move(164.6f, AroundHer);
+        moves.Move(148.1f, () => InTheBlankSlice(state.Guns[1]));
+        moves.Kbi(149.5f);
+        MarchIntoTheTrap(3, from: 155.75f, setsOff: 161.14f);
+        moves.Move(164.8f, AroundHer);
     }
 
     private static IAiMove DrawHerToTheMiddle() => AiMove.Light(tank: new(0f, 6f), healer: new(-3.5f, 9f), melee: new(2f, -4f), ranged: new(3.5f, 9f));
@@ -118,8 +118,11 @@ public abstract partial class AaiStaticePartyFinderAi : IScenarioAi<AaiStaticeSt
         return Vector2.Normalize(way) * ByTheWall;
     }
 
-    private Vector2 WithTheHuman(Vector2 plan, IReadOnlyList<Vector2> lit) =>
-        humanStandsAt is { } stands && Vector2.Distance(stands, plan) > StandsWithThem && IsClear(stands, lit) ? stands : plan;
+    private Vector2 WithTheHuman(Vector2 plan, IReadOnlyList<Vector2> lit)
+    {
+        if (humanStandsAt is not { } stands || Vector2.Distance(stands, plan) <= StandsWithThem || !IsClear(stands, lit, Geometry.BombReaches)) return plan;
+        return IsClear(stands, lit, RoomForAll) ? stands : TheFloor.Where(spot => IsClear(spot, lit, RoomForAll)).MinBy(spot => Vector2.DistanceSquared(spot, stands));
+    }
 
     private void MarchIntoTheTrap(int which, float from, float setsOff)
     {

@@ -16,6 +16,7 @@ public abstract partial class AaiStaticePartyFinderAi
     private const float FarthestOut = 18.6f;
     private const float StandsWithThem = 2.5f;
     private const float ClearsABomb = Geometry.BombReaches + 1f;
+    private const float RoomForAll = Geometry.BombReaches + 2f * BesideEachOther;
     private const float InsideTheColour = 1f;
 
     private static readonly float[] ApartFromEachOther = [8f, 7.4f, 7f, 6.6f];
@@ -79,10 +80,11 @@ public abstract partial class AaiStaticePartyFinderAi
         return taken;
     }
 
-    private static bool IsWellInside(Vector2 spot, AaiColour colour)
+    private static bool IsWellInside(Vector2 spot, AaiColour colour) => AaiDartboard.ColourAt(spot) == colour && FromTheNextColour(spot) >= InsideTheColour;
+
+    private static float FromTheNextColour(Vector2 spot)
     {
-        if (AaiDartboard.ColourAt(spot) != colour || MathF.Abs(spot.Length() - Geometry.BoardSplitsAt) < InsideTheColour) return false;
         var into = Geometry.Bearing(spot) % 30f;
-        return spot.Length() * MathF.Sin(MathF.Min(into, 30f - into) * MathF.PI / 180f) >= InsideTheColour;
+        return MathF.Min(MathF.Abs(spot.Length() - Geometry.BoardSplitsAt), spot.Length() * MathF.Sin(MathF.Min(into, 30f - into) * MathF.PI / 180f));
     }
 }

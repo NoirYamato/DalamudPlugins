@@ -50,8 +50,9 @@ public sealed class AaiStaticeState
     public IReadOnlyDictionary<PartyRole, AaiTimer> LastTimers { get; }
     public IReadOnlyDictionary<AaiTimer, AaiMarch> LastMarches { get; }
 
-    // The run's own, for the strat to look at.
+    // The run's own, for the strat to look at: her, and the missile or the claw after each player.
     internal SimEnemy? Statice { get; set; }
+    internal Dictionary<PartyRole, SimEnemy> Chasers { get; } = [];
 
     public IReadOnlyList<PartyRole> FirstChained => Chases.Where(chase => chase.With == AaiChaser.Missile).Select(chase => chase.Player).ToList();
 

@@ -11,13 +11,16 @@ namespace AnoMech.Scenarios.Aai.Statice;
 
 public abstract partial class AaiStaticePartyFinderAi
 {
-    private const float FirstTrapAmongDarts = 124.06f;
+    private const float FirstTrapAmongDarts = 123.91f;
     private const float BombsAreSpent = 121.6f;
-    private const float WaitsOutsideTheMiddleBomb = 14.5f;
-    private const float OnTheOuterRing = 13.2f, OnTheInnerRing = 10.8f;
-    private const float BesideTheOuterLine = 5.2f, BesideTheInnerLine = 6.4f;
+    private const float WaitsOutsideTheMiddleBomb = 14.5f, WaitsInTheMiddle = 1f;
+    private const float JustInsideTheColour = 0.6f, RoomInTheColour = 1.2f, RoomIsWorth = 2f;
 
-    private int? gathersOnLine;
+    private static readonly ILookup<AaiColour, (Vector2 Spot, float Room)> TheBoard =
+        (from x in Enumerable.Range(-37, 75) from z in Enumerable.Range(-37, 75) select new Vector2(x, z) / 2f).Where(spot => spot.Length() <= FarthestOut)
+        .Select(spot => (Spot: spot, Room: MathF.Min(FromTheNextColour(spot), RoomInTheColour))).Where(cell => cell.Room >= JustInsideTheColour).ToLookup(cell => AaiDartboard.ColourAt(cell.Spot));
+
+    private Vector2? gathersAt;
 
     private void TheFirstDartboard()
     {
@@ -39,9 +42,9 @@ public abstract partial class AaiStaticePartyFinderAi
 
     private void StackOnThreeColours()
     {
-        moves.Move(111.6f, BehindTheirLine);
-        clock.Every(LooksEvery, 116f, BombsAreSpent - 0.4f, () => looks.Send(BehindTheirLine()));
-        clock.Every(LooksEvery, BombsAreSpent, FirstTrapAmongDarts + 0.3f, () => looks.Send(OnTheirOwnCells()));
+        moves.Move(111.6f, () => Together(WhereTheyWait()));
+        clock.Every(LooksEvery, 116f, BombsAreSpent - 0.4f, () => looks.Send(ClearOfTheTurnedBombs()));
+        clock.Every(LooksEvery / 2f, BombsAreSpent, FirstTrapAmongDarts + 0.3f, () => looks.Send(OnTheirOwnCells()));
     }
 
     private IReadOnlyDictionary<PartyRole, AaiColour> FirstDartsColours()
@@ -55,45 +58,38 @@ public abstract partial class AaiStaticePartyFinderAi
         return state.FirstDarts.ToDictionary(role => role, role => colours[role]);
     }
 
-    private static Vector2 WaitsOn(int line, bool theMiddleOneBurns) => Geometry.At(30f * line, theMiddleOneBurns ? WaitsOutsideTheMiddleBomb : Geometry.BoardSplitsAt);
-
-    private int LineTheyGatherOn()
+    private Vector2 WhereTheyWait()
     {
-        var middle = state.TurningBombs.Holds(AaiBombs.Middle);
-        if (humanStandsAt is { } stands && IsClear(stands, TurnedBombs))
-            gathersOnLine = Enumerable.Range(0, 12).MinBy(line => Vector2.Distance(WaitsOn(line, middle), stands));
-        var outer = TurnedBombs.Where(bomb => bomb != Vector2.Zero).ToList();
-        return gathersOnLine ??= Enumerable.Range(0, 12).MaxBy(line => MathF.Round(outer.Min(bomb => Vector2.Distance(WaitsOn(line, middle), bomb)), 1));
+        var ring = TurnedBombs.Where(bomb => bomb != Vector2.Zero).ToList();
+        if (!state.TurningBombs.Holds(AaiBombs.Middle)) return -Vector2.Normalize(ring.Aggregate((sum, bomb) => sum + bomb)) * WaitsInTheMiddle;
+        return Enumerable.Range(0, 12).Select(line => Geometry.At(30f * line, WaitsOutsideTheMiddleBomb)).MaxBy(spot => MathF.Round(ring.Min(bomb => Vector2.Distance(spot, bomb)), 1));
     }
 
-    private IAiMove BehindTheirLine() => Together(WaitsOn(LineTheyGatherOn(), state.TurningBombs.Holds(AaiBombs.Middle)));
+    private IAiMove ClearOfTheTurnedBombs()
+    {
+        gathersAt = WithTheHuman(gathersAt ?? WhereTheyWait(), TurnedBombs);
+        return Together(gathersAt.Value);
+    }
 
     private IAiMove OnTheirOwnCells()
     {
-        var line = gathersOnLine ?? LineTheyGatherOn();
-        var cells = new List<Vector2>
-        {
-            Geometry.At(30f * line + BesideTheOuterLine, OnTheOuterRing), Geometry.At(30f * line - BesideTheOuterLine, OnTheOuterRing),
-            Geometry.At(30f * line + BesideTheInnerLine, OnTheInnerRing), Geometry.At(30f * line - BesideTheInnerLine, OnTheInnerRing),
-        };
+        var around = humanStandsAt ?? gathersAt ?? WhereTheyWait();
+        gathersAt = around;
+        if (around.Length() > WaitsOutsideTheMiddleBomb) around = Vector2.Normalize(around) * WaitsOutsideTheMiddleBomb;
         var darts = FirstDartsColours();
-        if (world.Party.FirstHuman is { } human && darts.ContainsKey(human) && HumansSpot is { } at && cells.Any(cell => Vector2.Distance(cell, at) < 1.5f))
-            darts = WithTheHumansColour(darts, human, AaiDartboard.ColourAt(at));
-        var spots = new Dictionary<PartyRole, Vector2>();
-        foreach (var (role, colour) in darts)
-        {
-            spots[role] = cells.First(cell => AaiDartboard.ColourAt(cell) == colour);
-            cells.Remove(spots[role]);
-        }
-        foreach (var role in Cardinals.Keys.Where(role => !spots.ContainsKey(role))) spots[role] = cells[0];
-        return Each(role => spots[role]);
+        if (world.Party.FirstHuman is { } human && darts.ContainsKey(human) && humanStandsAt is { } stands) darts = WithTheHumansColour(darts, human, AaiDartboard.ColourAt(stands));
+        return Each(role => darts.TryGetValue(role, out var colour) ? NearestOf(colour, around) : around + new Vector2(BesideEachOther, 0f));
     }
 
+    private static Vector2 NearestOf(AaiColour colour, Vector2 around) => TheBoard[colour].MinBy(cell => Vector2.Distance(cell.Spot, around) + RoomIsWorth * (RoomInTheColour - cell.Room)).Spot;
+
     private const float ChainsComeOn = 235.68f;
-    private const float DartsHaveLanded = 241.4f;
-    private const float ToTheEnd = 95f, PastTheEnd = 130f, PastTheArmAhead = 130f;
-    private const float EndStandsOut = 18.3f, PairStandsOut = 14f, PassesAt = 10f;
-    private const float BesideTheArmsLine = 5f;
+    private const float FireworksGoOff = 240.80f, DartsHaveLanded = 241.4f;
+    private const float ToTheEnd = 95f, ShortOfTheEnd = 86f, PastTheEnd = 130f, PastTheArmAhead = 130f;
+    private const float EndStandsOut = 18.3f, PairStandsOut = 18.5f, PassesAt = 10f, NotYetPast = 13.2f;
+    private const float BesideTheArmsLine = 5f, OffTheArmsLine = 0.8f, CloseToTheArmsLine = 0.3f;
+    private const float PairReachesWell = 2.6f, PairStandsWithin = 2f, TooFarAcross = 1.6f, FarthestAcross = 5f;
+    private const float OutsideTheInnerRing = 12.8f;
     private const float DecidedOnceOut = 3f;
     private const float WaitsForTheHumanUntil = 236.8f;
 
@@ -102,7 +98,7 @@ public abstract partial class AaiStaticePartyFinderAi
         moves.Move(213.0f, AroundHer);
         moves.Move(225.3f, () => Together(Vector2.Zero));
         clock.Every(LooksEvery, 233f, ChainsComeOn - 0.3f, () => looks.Send(BesideItsPartner(state.LastChained)));
-        clock.Every(LooksEvery / 2f, ChainsComeOn + 0.15f, DartsHaveLanded - 0.4f, () => looks.Send(BehindTheArm()));
+        clock.Every(LooksEvery / 2f, ChainsComeOn + 0.15f, FireworksGoOff - 0.1f, () => looks.Send(BehindTheArm()));
         clock.Every(LooksEvery / 2f, DartsHaveLanded, 245.2f, () => looks.Send(OutOfTheArmsWay()));
         moves.Move(245.6f, AroundHer);
     }
@@ -115,22 +111,61 @@ public abstract partial class AaiStaticePartyFinderAi
         return AiMove.Single(chained.First(role => role != human), stands + new Vector2(BesideEachOther, 0f));
     }
 
-    private float SideOf(PartyRole role)
+    private float SideOf(PartyRole role) => state.LastChained.Contains(role) ? SideOnTheChain(role) : SideInThePair(role);
+
+    private float OwnSide(PartyRole role) => GoClockwiseOfTheArm.Contains(role) ? 1f : -1f;
+
+    private float SideOnTheChain(PartyRole role) => TheHumansSide(state.LastChained) is { } humans ? humans.Role == role ? humans.Side : -humans.Side : OwnSide(role);
+
+    private float SideInThePair(PartyRole role)
     {
-        var side = GoClockwiseOfTheArm.Contains(role) ? 1f : -1f;
-        if (state.LastChained.Contains(role)) return TheHumansSide(state.LastChained) is { } theirs ? theirs.Role == role ? theirs.Side : -theirs.Side : side;
-        var pair = Cardinals.Keys.Except(state.LastChained).ToList();
-        if (TheHumansSide(pair) is { } humans) return humans.Role == role ? humans.Side : -humans.Side;
-        var own = pair.FirstOrDefault(state.LastDarts.Contains, role);
-        var chainedDart = state.LastChained.Where(state.LastDarts.Contains).ToList();
-        var crossed = state.LastDarts.Contains(own) && chainedDart is [var other] && SideOf(other) == (GoClockwiseOfTheArm.Contains(own) ? 1f : -1f);
-        return crossed ? -side : side;
+        var partner = Cardinals.Keys.Except(state.LastChained).First(one => one != role);
+        var partners = TheHumansSide([partner])?.Side;
+        if (state.LastDarts.Where(state.LastChained.Contains).ToList() is not [var chained]) return -partners ?? OwnSide(role);
+        if (state.LastDarts.Contains(partner)) return -partners ?? -SideInThePair(partner);
+        if (chained == world.Party.FirstHuman) return -SideOfTheHumansDart(chained);
+        var across = -SideOnTheChain(chained);
+        return partners is { } side && side != across && MathF.Abs(FromTheArmsLine(HumansSpot!.Value).Aside) > TooFarAcross ? side : across;
+    }
+
+    private float SideOfTheHumansDart(PartyRole human)
+    {
+        if (humanStandsAt is { } stands && stands.Length() >= DecidedOnceOut)
+            foreach (var side in new[] { 1f, -1f })
+                if (AaiDartboard.ColourAt(stands) == ColourOf(side)) return side;
+        return SideOf(human);
+    }
+
+    private AaiColour ColourOf(float side) => AaiDartboard.ColourAt(BesideTheLine(PairStandsOut, side));
+
+    private Vector2 BesideTheLine(float along, float aside) => Geometry.At(TheArmsLine, along) + Geometry.At(TheArmsLine + 90f, aside);
+
+    private (float Along, float Aside) FromTheArmsLine(Vector2 spot) => (Vector2.Dot(spot, Geometry.At(TheArmsLine, 1f)), Vector2.Dot(spot, Geometry.At(TheArmsLine + 90f, 1f)));
+
+    private Vector2 InThePair(PartyRole role)
+    {
+        var side = SideInThePair(role);
+        var plan = BesideTheLine(PairStandsOut, side * OffTheArmsLine);
+        if (world.Party.FirstHuman is not { } human || state.LastChained.Contains(human) || HumansSpot is not { } at || at.Length() < DecidedOnceOut) return plan;
+        var (along, aside) = FromTheArmsLine(at);
+        if (along < 0f || MathF.Abs(aside) > FarthestAcross || Vector2.Distance(at, plan) <= PairStandsWithin) return plan;
+        if (!state.LastDarts.Contains(role)) return BesideTheLine(MathF.Min(along, PairStandsOut) - BesideEachOther, aside);
+        var least = side * aside < 0f ? Math.Clamp(PairReachesWell - MathF.Abs(aside), CloseToTheArmsLine, OffTheArmsLine) : OffTheArmsLine;
+        return BesideTheLine(Math.Clamp(along, OutsideTheInnerRing, PairStandsOut), side * MathF.Max(side * aside, least));
+    }
+
+    private float EndOf(PartyRole role)
+    {
+        if (!state.LastDarts.Contains(role)) return ToTheEnd;
+        var other = state.LastDarts.First(one => one != role);
+        var others = other == world.Party.FirstHuman ? SideOfTheHumansDart(other) : SideOf(other);
+        return others == SideOnTheChain(role) ? ShortOfTheEnd : ToTheEnd;
     }
 
     private (PartyRole Role, float Side)? TheHumansSide(IReadOnlyList<PartyRole> among)
     {
         if (world.Party.FirstHuman is not { } human || !among.Contains(human) || HumansSpot is not { } at || at.Length() < DecidedOnceOut) return null;
-        return (human, MathF.Sin((Geometry.Bearing(at) - TheArmsLine) * MathF.PI / 180f) < 0f ? -1f : 1f);
+        return (human, FromTheArmsLine(at).Aside < 0f ? -1f : 1f);
     }
 
     private bool RunsAheadOfTheArm(PartyRole role) => SideOf(role) == state.Arms.Way;
@@ -142,15 +177,15 @@ public abstract partial class AaiStaticePartyFinderAi
     {
         if (WaitsForTheHumanToChoose(role)) return null;
         var side = SideOf(role);
-        if (!state.LastChained.Contains(role)) return Geometry.At(TheArmsLine + side * BesideTheArmsLine, PairStandsOut);
-        return RunsAheadOfTheArm(role) ? Geometry.At(TheArmsLine + side * ToTheEnd, EndStandsOut) : RoundTheArmBehind(role, side);
+        if (!state.LastChained.Contains(role)) return InThePair(role);
+        return RunsAheadOfTheArm(role) ? Geometry.At(TheArmsLine + side * EndOf(role), EndStandsOut) : RoundTheArmBehind(role, side);
     });
 
     private Vector2 RoundTheArmBehind(PartyRole role, float side)
     {
         var passes = Geometry.At(TheArmsLine + side * PastTheArmAhead, PassesAt);
         var at = world.Party.Living(role)?.Position.Flat() ?? Vector2.Zero;
-        return clock.Now < 237.2f && at.Length() < OnTheOuterRing ? passes : Geometry.At(TheArmsLine + side * ToTheEnd, EndStandsOut);
+        return clock.Now < 237.2f && at.Length() < NotYetPast ? passes : Geometry.At(TheArmsLine + side * EndOf(role), EndStandsOut);
     }
 
     private IAiMove OutOfTheArmsWay() => Each(role =>

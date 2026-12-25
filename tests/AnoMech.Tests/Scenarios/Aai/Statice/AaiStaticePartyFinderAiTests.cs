@@ -20,7 +20,7 @@ public class AaiStaticePartyFinderAiTests
     public void EachStratMarchesIntoTheStackItsOwnWay([Values(Eu, Na)] int strat)
     {
         Dictionary<PartyRole, Vector2> from = [], to = [];
-        At(AaiStaticePart.Balloons, strat, 164f, o => o.SecondGunFirst = AaiTrap.Spread, (160.7f, p => from = Everyone(p)), (163.4f, p => to = Everyone(p)));
+        At(AaiStaticePart.Balloons, strat, 164f, o => o.SecondGunFirst = AaiTrap.Spread, (160.8f, p => from = Everyone(p)), (163.5f, p => to = Everyone(p)));
 
         Assert.Multiple(() =>
         {
@@ -74,19 +74,36 @@ public class AaiStaticePartyFinderAiTests
     public void TheBotsStackWithAPlayerAmongTheBombs()
         => Beside(PhysRangedDps, AaiStaticePart.Pull, 75.4f, o => (o.FirstGunFirst, o.FirstLit) = (AaiTrap.Spread, [1, 2, 3]), [(64f, _ => new(-12f, 6f))]);
 
-    // Behind another of the lines between the bombs than the one they would take.
+    // With the middle one not among those that burn there is no better place.
     [Test]
-    public void TheBotsGatherOnTheLineAPlayerWaitsOn([Values] bool theMiddleOneBurns)
+    public void TheBotsGatherInTheMiddleOfTheBoardWithNoBombThere()
+    {
+        Dictionary<PartyRole, Vector2> stand = [];
+        At(AaiStaticePart.FirstDartboard, Eu, 126.5f, o => (o.SecondGunFirst, o.TurningLit) = (AaiTrap.Stack, [1, 2, 3]), (120f, p => stand = Everyone(p)));
+        Assert.That(stand.Values.Select(at => at.Length()), Has.All.LessThan(3f));
+    }
+
+    // A player who waits in the middle, on a line between two slices or in the middle of one stays there, whichever colour that makes its dart's.
+    [Test]
+    public void TheBotsGatherWithAPlayerOnTheFirstDartboard([Values] bool theMiddleOneBurns, [Values(0f, 15f)] float offTheLines, [Values] AaiDart dart)
         => Beside(PhysRangedDps, AaiStaticePart.FirstDartboard, 126.5f, o =>
         {
             (o.SecondGunFirst, o.TurningLit) = (AaiTrap.Stack, theMiddleOneBurns ? [0, 1, 2] : [1, 2, 3]);
-            o.FirstDarts[PhysRangedDps] = AaiDart.No;
+            o.FirstDarts[PhysRangedDps] = dart;
         }, [(114f, p =>
         {
             var lit = State(p).TurningBombs.LitSpots(State(p).RingSteps);
-            return Enumerable.Range(0, 12).Select(line => Geometry.At(30f * line, theMiddleOneBurns ? 14.5f : 12f)).Where(spot => lit.All(bomb => Vector2.Distance(bomb, spot) > 12.8f))
-                .MaxBy(spot => Vector2.Distance(spot, At(p, MainTank)));
+            return Enumerable.Range(0, 12).Select(line => Geometry.At(30f * line + offTheLines + 3f, theMiddleOneBurns ? 14.3f : 13.2f))
+                .Where(spot => lit.All(bomb => Vector2.Distance(bomb, spot) > 12.4f)).MaxBy(spot => Vector2.Distance(spot, At(p, MainTank)));
         })]);
+
+    [Test]
+    public void TheBotsGatherWithAPlayerInTheMiddleOfTheBoard([Values(0.6f, 2.4f)] float reach, [Values] AaiDart dart)
+        => Beside(PhysRangedDps, AaiStaticePart.FirstDartboard, 126.5f, o =>
+        {
+            (o.SecondGunFirst, o.TurningLit) = (AaiTrap.Stack, [1, 2, 3]);
+            o.FirstDarts[PhysRangedDps] = dart;
+        }, [(114f, _ => Geometry.At(165f, reach))]);
 
     // Halfway between two arms on its way out. The other one of its chain runs the other way.
     [Test]
@@ -97,14 +114,64 @@ public class AaiStaticePartyFinderAiTests
             o.LastFireworks[MainTank] = AaiFirework.Chain;
         }, [(236.4f, p => Off(p, (turn == AaiTurn.Clockwise ? 40f : -40f) + side * 60f, 9f)), (238.9f, p => Off(p, side * 95f, 18.3f))]);
 
-    // So does the other one of the pair.
+    // Its dart on the colour short of the one it would take, away from the arms, leaves the other colour to the other dart.
     [Test]
-    public void AnUnchainedPlayerMayTakeEitherSideOfTheArm([Values] AaiTurn turn, [Values(-1f, 1f)] float side)
-        => Beside(RegenHealer, AaiStaticePart.LastDartboard, 241.5f, o =>
+    public void AChainedPlayersDartMayBeOnTheNextColour([Values] AaiTurn turn, [Values(MeleeDpsA, RegenHealer)] PartyRole otherDart)
+    {
+        var side = turn == AaiTurn.Clockwise ? -1f : 1f;
+        Beside(MainTank, AaiStaticePart.LastDartboard, 242.6f, o =>
+        {
+            o.ArmsTurn = turn;
+            o.LastFireworks[MainTank] = o.LastFireworks[MeleeDpsA] = AaiFirework.Chain;
+            o.LastDarts[MainTank] = o.LastDarts[otherDart] = AaiDart.Yes;
+        }, [(236.4f, p => Off(p, side * 100f, 9f)), (238.9f, p => Off(p, side * 85f, 18.3f))]);
+    }
+
+    // So does the other one of the pair, which stands by the wall or nearer in, with the arm's line close by or well to one side.
+    [Test]
+    public void AnUnchainedPlayerMayTakeEitherSideOfTheArm([Values] AaiTurn turn, [Values(-1f, 1f)] float side, [Values(14f, 18.6f)] float reach, [Values(0.8f, 2.1f)] float aside)
+        => Beside(RegenHealer, AaiStaticePart.LastDartboard, 242.6f, o =>
         {
             o.ArmsTurn = turn;
             o.LastFireworks[RegenHealer] = AaiFirework.Pair;
-        }, [(237.6f, p => Off(p, side * 5f, 14f))]);
+        }, [(237.6f, p => BesideTheArmsLine(p, reach, side * aside)), (241.6f, p => BesideTheArmsLine(p, 5f, side * 0.5f))]);
+
+    // Two darts, one on the chain and one on the pair, and the player on either colour with or without the pair's.
+    [Test]
+    public void AnUnchainedPlayerMayTakeEitherSideWhoeverHasTheDarts([Values] AaiTurn turn, [Values(-1f, 1f)] float side, [Values] AaiDart mine, [Values(MainTank, MeleeDpsA)] PartyRole chainedDart,
+        [Values(0.8f, 2.9f)] float aside)
+        => Beside(RegenHealer, AaiStaticePart.LastDartboard, 242.6f, o =>
+        {
+            o.ArmsTurn = turn;
+            o.LastFireworks[RegenHealer] = o.LastFireworks[PhysRangedDps] = AaiFirework.Pair;
+            o.LastDarts[chainedDart] = o.LastDarts[mine == AaiDart.Yes ? RegenHealer : PhysRangedDps] = AaiDart.Yes;
+        }, [(237.6f, p => BesideTheArmsLine(p, 18.6f, side * aside)), (241.6f, p => BesideTheArmsLine(p, 5f, side * 0.5f))]);
+
+    private static Vector2 BesideTheArmsLine(ScenarioProbe p, float along, float aside)
+    {
+        var line = State(p).Arms.BetweenTheAllowed(State(p).Forbidden);
+        return Geometry.At(line, along) + Geometry.At(line + 90f, aside);
+    }
+
+    // As far along the wall from where the bots would share the pair's stack as it is clear.
+    [TestCase(new[] { 0, 2, 3 }, 302f)]
+    [TestCase(new[] { 0, 1, 2 }, 212f)]
+    [TestCase(new[] { 0, 1, 4 }, 59f)]
+    public void TheOtherOneOfThePairClosesUpOnThePlayer(int[] lit, float bearing)
+        => Beside(RegenHealer, AaiStaticePart.FirstPresents, 205f, o =>
+        {
+            (o.Presents, o.PresentsLit) = (new AaiBombs(lit).OuterTwoAreNeighbours ? AaiPattern.Neighbours : AaiPattern.Apart, lit);
+            o.Chasers[RegenHealer] = AaiChaser.Claw;
+        }, [(202.6f, _ => Geometry.At(bearing, 19.2f))]);
+
+    // Though the middle is clear of the bombs.
+    [Test]
+    public void TheBotsStackAtTheEndWhereAPlayerWaits([Values] AaiTrap last)
+        => Beside(PhysRangedDps, AaiStaticePart.LastPresents, 321f, o =>
+        {
+            (o.LastGunFirst, o.LastLit) = (last == AaiTrap.Stack ? AaiTrap.Spread : AaiTrap.Stack, [1, 2, 5]);
+            o.LastTimers[PhysRangedDps] = AaiTimer.Short;
+        }, [(311f, _ => new(-1.3f, 11.2f))]);
 
     private static Vector2 Off(ScenarioProbe p, float bearing, float reach) => Geometry.At(State(p).Arms.BetweenTheAllowed(State(p).Forbidden) + bearing, reach);
 

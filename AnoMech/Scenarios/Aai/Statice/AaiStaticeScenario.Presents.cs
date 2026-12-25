@@ -91,6 +91,8 @@ public sealed partial class AaiStaticeScenario
     private const float FromTheBarToThePresents = 3.1f;
     private const float FromTheBarToTheRings = 11f;
     private const float ChasesAt = 2.1f, Touches = 2f, LooksAtItsPlayerEvery = 0.1f;
+    // UNVERIFIED: how long after the rings a missile and a claw still go after their players.
+    private const float ChasesOnAfterTheRings = 1f;
 
     private void PresentBox(float bar, float tethers, float rings, float setOff, bool chasers)
     {
@@ -100,7 +102,7 @@ public sealed partial class AaiStaticeScenario
         clock.Add(rings, () => staffs.ForEach(staff => staff?.Cast(AaiStaticeActions.FaerieRing)));
         clock.Add(rings + FromTheBarToTheRings + GoesAfter, () => staffs.ForEach(staff => staff?.FadeOut()));
         if (!chasers) return;
-        foreach (var chase in state.Chases) ChaseAPlayer(chase, bar + FromTheBarToThePresents, tethers, setOff, until: rings + FromTheBarToTheRings);
+        foreach (var chase in state.Chases) ChaseAPlayer(chase, bar + FromTheBarToThePresents, tethers, setOff, until: rings + FromTheBarToTheRings + ChasesOnAfterTheRings);
     }
 
     private void ChaseAPlayer(AaiChase chase, float comes, float tethered, float setsOff, float until)
@@ -113,19 +115,21 @@ public sealed partial class AaiStaticeScenario
             : Bring(BNpcBaseId.Claw, BNpcNameId.Claw, InwardFrom(chase)));
         clock.Add(tethered, () =>
         {
-            if (world.Party.Living(chase.Player) is { } player) link = world.Tether(chaser, player, TetherId.Chaser);
+            if (world.Party.Living(chase.Player) is not { } player || chaser is null) return;
+            link = world.Tether(chaser, player, TetherId.Chaser);
+            state.Chasers[chase.Player] = chaser;
         });
         clock.Every(LooksAtItsPlayerEvery, setsOff, until, () =>
         {
             if (touched || chaser is null || world.Party.Living(chase.Player) is not { } player) return;
-            if (TheLiving.Where(member => member.Position.FlatDistance(chaser.Position) <= Touches).MinBy(member => member.Position.FlatDistance(chaser.Position)) is not { } caught)
+            if (player.Position.FlatDistance(chaser.Position) > Touches)
             {
                 chaser.MoveTo(player.Position, ChasesAt);
                 return;
             }
             touched = true;
             chaser.StopMoving();
-            chaser.Cast(chase.With == AaiChaser.Missile ? AaiStaticeActions.MissileTouches : AaiStaticeActions.ClawTouches, caught);
+            chaser.Cast(chase.With == AaiChaser.Missile ? AaiStaticeActions.MissileTouches : AaiStaticeActions.ClawTouches, player);
             Leave();
         });
         clock.Add(until, () =>
@@ -144,11 +148,13 @@ public sealed partial class AaiStaticeScenario
 
     // -- Fireworks --
 
-    private const float ChainsLast = 5.9f;
+    // Only what the icon counts down: a chain still whole as the fireworks go off kills.
+    private const float ChainsShowFor = 15f;
     private const float ChainsBreakAfter = 34f;
 
-    private void Fireworks(float bar, float chainMarks, float pairMark, float chains, float pair, float spreads, IReadOnlyList<PartyRole> chained, PartyRole pairOn)
+    private void Fireworks(float bar, float chainMarks, float pairMark, float chains, float goOff, IReadOnlyList<PartyRole> chained, PartyRole pairOn)
     {
+        SimTether? chain = null;
         Bar(bar, ActionId.Fireworks);
         clock.Add(chainMarks, () => MarkThem(LockonId.ChainsToCome));
         clock.Add(pairMark, () => world.Party.Living(pairOn)?.AttachLockonVfx(LockonId.Pair));
@@ -157,16 +163,14 @@ public sealed partial class AaiStaticeScenario
             MarkThem(LockonId.Chained);
             if (world.Party.Living(chained[0]) is not { } one || world.Party.Living(chained[1]) is not { } other) return;
             var breaksAt = one.Position.FlatDistance(other.Position) + ChainsBreakAfter;
-            world.Tether(one, other, TetherId.Chains, ChainsLast, StatusId.BurningChains).BreaksWhen(chain => chain.StretchGt(breaksAt));
+            chain = world.Tether(one, other, TetherId.Chains, ChainsShowFor, StatusId.BurningChains).BreaksWhen(link => link.StretchGt(breaksAt));
         });
-        clock.Add(pair, () =>
+        clock.Add(goOff, () =>
         {
             if (world.Party.Living(pairOn) is { } marked) statice?.CastFromHelper(AaiStaticeActions.FireworksPair, marked);
-        });
-        clock.Add(spreads, () =>
-        {
             foreach (var role in chained)
                 if (world.Party.Living(role) is { } holder) statice?.CastFromHelper(AaiStaticeActions.FireworksSpread, holder);
+            if (chain is { IsActive: true }) PunishAnUnbrokenChain(chain);
         });
 
         void MarkThem(uint lockon)
@@ -175,10 +179,11 @@ public sealed partial class AaiStaticeScenario
         }
     }
 
-    private static void PunishAnUnbrokenChain(TetherEnded ended)
+    private static void PunishAnUnbrokenChain(SimTether chain)
     {
-        if (ended.Tether.TetherId != TetherId.Chains || ended.Reason != TetherEndReason.Expired) return;
-        foreach (var holder in new[] { ended.Tether.A, ended.Tether.B })
-            holder?.DieOfStatus(StatusId.BurningChains, "Burning Chains have to be broken; the two start together and run apart to opposite walls");
+        SimCharacter?[] holders = [chain.A, chain.B];
+        chain.Despawn();
+        foreach (var holder in holders)
+            holder?.DieOfStatus(StatusId.BurningChains, "Burning Chains have to be broken before the fireworks go off; the two start together and run apart to opposite walls");
     }
 }

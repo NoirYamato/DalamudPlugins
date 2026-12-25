@@ -60,13 +60,13 @@ public class AaiStaticePartyFinderHumanTests
     }
 
     [Test]
-    public void AHumanChasedByEitherLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AaiChaser with, [Values] AaiPattern pattern)
+    public void AHumanChasedByEitherLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AaiChaser with, [Values] AaiPattern pattern, [Values] bool isContrary)
     {
         var runs = new TeaP1HumanRuns();
         foreach (var pace in Enum.GetValues<AssHumanPace>())
         foreach (var late in Lates)
-        foreach (var k in Enumerable.Range(0, 2 * HumanSeeds))
-            Add(runs, new AaiStaticeHumanPlay(seat, 0, pace, late, k % 2, 60f * k), 503 * k + (int)seat, AaiStaticePart.FirstPresents, o => (o.Presents, o.Chasers[seat]) = (pattern, with));
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new AaiStaticeHumanPlay(seat, 0, pace, late, k % 2, 60f * k, isContrary), 503 * k + (int)seat, AaiStaticePart.FirstPresents, o => (o.Presents, o.Chasers[seat]) = (pattern, with));
         runs.AssertNoneLostBut();
     }
 
@@ -84,13 +84,13 @@ public class AaiStaticePartyFinderHumanTests
     }
 
     [Test]
-    public void AHumanAtTheLastPresentsLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AaiTimer timer, [Values] AaiTrap first)
+    public void AHumanAtTheLastPresentsLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AaiTimer timer, [Values] AaiTrap first, [Values] bool isContrary)
     {
         var runs = new TeaP1HumanRuns();
         foreach (var blank in Enum.GetValues<AaiSlice>())
         foreach (var late in Lates)
-        foreach (var k in Enumerable.Range(0, HumanSeeds))
-            Add(runs, new AaiStaticeHumanPlay(seat, 0, (AssHumanPace)(k / 2 % 2), late, k % 2, 60f * k), 709 * k + (int)seat, AaiStaticePart.LastPresents,
+        foreach (var k in Enumerable.Range(0, (HumanSeeds + 1) / 2))
+            Add(runs, new AaiStaticeHumanPlay(seat, 0, (AssHumanPace)((k + (int)blank) % 2), late, k % 2, 60f * (2 * k + (int)blank), isContrary), 709 * k + 31 * (int)blank + (int)seat, AaiStaticePart.LastPresents,
                 o => (o.LastGunFirst, o.LastGunBlank, o.LastTimers[seat]) = (first, blank, timer));
         runs.AssertNoneLostBut();
     }

@@ -41,7 +41,7 @@ public sealed partial class AaiStaticeScenario : IScenario, IStartsFromAPart
     private static readonly float[] Swings =
     [
         3.8f, 6.8f, 14.85f, 17.9f, 51.4f, 57.4f, 60.5f, 63.5f, 66.5f, 73.6f, 76.7f, 79.7f, 109.2f, 112.2f, 115.2f, 122.3f, 125.3f, 128.4f, 131.4f,
-        175.1f, 178.1f, 213.1f, 216.1f, 219.1f, 225.2f, 231.2f, 234.2f, 237.3f, 240.3f, 243.3f, 246.4f, 254.8f, 257.8f, 320.0f, 328.1f, 336.1f,
+        175.2f, 178.25f, 213.1f, 216.1f, 219.1f, 225.2f, 231.2f, 234.2f, 237.3f, 240.3f, 243.3f, 246.4f, 254.8f, 257.8f, 320.0f, 328.1f, 336.1f,
     ];
 
     private SimWorld world = null!;
@@ -90,27 +90,27 @@ public sealed partial class AaiStaticeScenario : IScenario, IStartsFromAPart
         RingARingOExplosions(state.TurningBombs, bar: 98.03f, burst: 120.24f, turns: [107.17f, 108.27f, 109.39f, 110.45f]);
         DancingExplosives(bar: 103.16f, bullsEyes: 106.72f, land: 124.96f);
         clock.Add(109.1f, Follow);
-        Trapshooting(2, ActionId.FirstTrapshooting, bar: 115.84f, hit: 124.06f);
+        Trapshooting(2, ActionId.SecondTrapshooting, bar: 115.84f, hit: 123.91f);
 
         ToTheMiddle(131.99f);
-        SurpriseBalloon(bar: 133.41f, comes: 137.4f, needles: [148.13f, 149.74f, 151.31f, 152.90f], pops: [148.13f, 152.90f]);
-        BeguilingGlitter(bar: 140.56f, statuses: 145.0f, state.FirstMarches.Select(march => (march.Key, march.Value, SetsOff: 160.98f)).ToList());
-        TriggerHappy(state.Guns[1], numbers: 147.60f, bar: 147.69f);
-        Trapshooting(3, ActionId.SecondTrapshooting, bar: 155.83f, hit: 163.91f);
-        Bar(167.01f, AaiStaticeActions.AeroIV);
+        SurpriseBalloon(bar: 133.54f, comes: 137.5f, needles: [148.18f, 149.75f, 151.35f, 152.96f], pops: [148.18f, 152.96f]);
+        BeguilingGlitter(bar: 140.68f, statuses: 145.12f, state.FirstMarches.Select(march => (march.Key, march.Value, SetsOff: 161.14f)).ToList());
+        TriggerHappy(state.Guns[1], numbers: 147.74f, bar: 147.83f);
+        Trapshooting(3, ActionId.SecondTrapshooting, bar: 156.00f, hit: 164.09f);
+        Bar(167.18f, AaiStaticeActions.AeroIV);
 
-        clock.Add(179.13f, () => statice?.SetTargetable(false));
-        ToTheMiddle(179.22f);
-        RingARingOExplosions(state.PresentsBombs, bar: 180.65f, burst: 202.32f);
-        PresentBox(bar: 185.78f, tethers: 190.37f, rings: 192.99f, setOff: 194.5f, chasers: true);
-        Fireworks(bar: 190.90f, chainMarks: 194.45f, pairMark: 195.45f, chains: 198.45f, pair: 203.56f, spreads: 203.58f, state.FirstChained, state.FirstPairOn);
-        clock.Add(205.97f, () => statice?.SetTargetable(true));
-        ShockingAbandon(207.20f);
+        clock.Add(179.28f, () => statice?.SetTargetable(false));
+        ToTheMiddle(179.36f);
+        RingARingOExplosions(state.PresentsBombs, bar: 180.79f, burst: 202.48f);
+        PresentBox(bar: 185.93f, tethers: 190.53f, rings: 193.16f, setOff: 194.65f, chasers: true);
+        Fireworks(bar: 191.07f, chainMarks: 194.63f, pairMark: 195.62f, chains: 198.60f, goOff: 203.73f, state.FirstChained, state.FirstPairOn);
+        clock.Add(206.14f, () => statice?.SetTargetable(true));
+        ShockingAbandon(207.26f);
         clock.Add(213.0f, Follow);
 
         PinwheelingDartboard(bar: 219.44f, bullsEyes: 223.01f, armsMark: 224.85f, arms: 224.97f,
             [234.07f, 235.18f, 236.29f, 237.36f, 238.47f, 239.57f, 240.64f, 241.75f, 242.85f, 243.92f, 245.03f], land: 241.30f);
-        Fireworks(bar: 228.13f, chainMarks: 231.60f, pairMark: 232.65f, chains: 235.68f, pair: 240.80f, spreads: 240.80f, state.LastChained, state.LastPairOn);
+        Fireworks(bar: 228.13f, chainMarks: 231.60f, pairMark: 232.65f, chains: 235.68f, goOff: 240.80f, state.LastChained, state.LastPairOn);
         Bar(248.31f, AaiStaticeActions.AeroIV);
 
         ToTheMiddle(260.5f);
@@ -320,6 +320,4 @@ public sealed partial class AaiStaticeScenario : IScenario, IStartsFromAPart
     }
 
     public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);
-
-    public void OnTetherEnded(TetherEnded ended) => PunishAnUnbrokenChain(ended);
 }
