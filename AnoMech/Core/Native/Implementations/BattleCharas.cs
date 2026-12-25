@@ -33,8 +33,8 @@ internal sealed unsafe class BattleCharas : IBattleCharas
 
     public IBattleCharaProxy LocalPlayer => BattleCharaProxy.LocalPlayer;
 
-    // Only per-instance fields are patched into the built packet: slot, position/rotation, the
-    // English name, and a dangling owner reference.
+    // Only per-instance fields are patched into the built packet: slot, position/rotation and the
+    // English name.
     public IBattleCharaProxy? SpawnBattleNpcFromPacket(EnemySpawnConfig config, Placement placement, out uint entityId)
     {
         entityId = 0;
@@ -51,8 +51,6 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         packet.Common.SpawnIndex = (byte)idx;
         packet.Common.Position = placement.Position;
         packet.Common.Rotation = MathUtil.QuantizeRotation(MathUtil.NormalizeRotation(placement.Rotation));
-        // The capture's owner reference names an actor that doesn't exist here.
-        if (packet.Common.ObjectType is >= 0x40000000 and < 0xE0000000) packet.Common.ObjectType = 0xE0000000;
 
         var displayName = BNpcName(config.NameId) ?? $"BNpc {config.BNpcBaseId:X}";
         var nameBytes = System.Text.Encoding.UTF8.GetBytes(displayName);
@@ -61,7 +59,7 @@ internal sealed unsafe class BattleCharas : IBattleCharas
 
         DiagnosticLog.Info($"[BattleCharas.SpawnBattleNpcFromPacket] BNpcBase {packet.Common.BaseId} NameId {packet.Common.NameId} ModelChara {packet.Common.ModelChara} "
             + $"DisplayFlags=0x{packet.Common.DisplayFlags:X} Kind={packet.Common.ObjectKind}/{packet.Common.SubKind} Mode={packet.Common.CharacterMode} "
-            + $"Level={packet.Common.Level} EventId=0x{packet.Common.EventId:X} LayoutId=0x{packet.Common.LayoutId:X} -> index {idx}, entity 0x{id:X}, "
+            + $"Level={packet.Common.Level} EventId=0x{packet.Common.EventId:X} LayoutId=0x{packet.Common.LayoutId:X} PartOf=0x{config.PartOf:X}/{config.PartSlot} -> index {idx}, entity 0x{id:X}, "
             + $"pos {placement.Position}, rot {placement.Rotation:F3}.");
         try
         {
@@ -127,7 +125,17 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         common.AnimationState = config.AnimationState;
         if (config.Appearance is { } appearance) WriteAppearance(&packet.Common, appearance);
         if (config.Statuses is { } statuses) WriteStatuses(&packet.Common, statuses);
+        if (config.PartOf != 0) WritePart(&packet, config.PartOf, config.PartSlot);
         return packet;
+    }
+
+    // For this SubKind the client takes ObjectType as the boss's entity id and the byte after Common as the part's slot;
+    // OwnerId plays no role.
+    internal static void WritePart(SpawnNpcPacket* packet, uint boss, byte slot)
+    {
+        packet->Common.SubKind = (byte)BattleNpcSubKind.BNpcPart;
+        packet->Common.ObjectType = boss;
+        *((byte*)&packet->Common + sizeof(CommonSpawnData)) = slot;
     }
 
     private const int SpawnStatusSlots = 30;

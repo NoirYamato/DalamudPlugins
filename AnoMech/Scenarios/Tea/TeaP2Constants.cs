@@ -134,9 +134,8 @@ public static class TeaP2Constants
         public const uint DurationMs = 4000;
     }
 
-    // What shows Cruise Chaser's Plasma Shield raised in front of him: his own model lights it, from these two states of
-    // his, while the shield's actor, which has no model, stands on the floor below. UNVERIFIED: which of the two lights
-    // it.
+    // What draws Cruise Chaser's Plasma Shield in front of him: his own model lights it, from these two states of his; the
+    // shield's actor, which has no model, is only its target. UNVERIFIED: which of the two lights it.
     public static class P2ModelState
     {
         public const byte Standing = 0;

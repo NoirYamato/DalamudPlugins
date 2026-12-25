@@ -318,6 +318,10 @@ change:
 - in upstream's `SimEventObject`, `FadeAway`, a fade that also takes the object off (What a hit shows before it lands);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
   once it does (Sent before a spawn lands, below);
+- an enemy spawned as a part of a boss, which the client then places on it (Cruise Chaser's Plasma Shield, TEA P2 below):
+  in upstream's `EnemySpawnConfig`, `PartOf` and `PartSlot`, which `BattleCharas.WritePart` puts in the spawn packet and
+  `SpawnNpcPacket` carries to peers; and in upstream's `BattleCharas`, the line that wiped a captured packet's owner gone,
+  since it would wipe the boss's id;
 - `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
   shows of the phases before it;
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
@@ -4333,10 +4337,14 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   - 60.1 (K 136.5) the Super Jump part begins, or in a run pinned to end with the part the timeline ends (`EndsHere`).
 - `TeaP2PlasmaShield`: 3.2 s after Limit Cut goes out the shield (BNpc 11343, named 8658) stands 4.25 y ahead of Cruise
   Chaser's centre along his Limit Cut facing and 0.3 y to its right, turned as he was, targetable, listed and carrying
-  Directional Invincibility (1125). That actor has no model, only its name plate and target ring on the floor, as in the
-  fight: what shows the shield raised in front of him is his own model, lit by model state 4 and animation slot 0 on him
-  (`P2ModelState`, `P2AnimationState.ShieldSlot`; UNVERIFIED which of the two lights it) as it stands and put out as his
-  Invincibility ends, so never raise the actor. No damage is played, so it is judged at 19.66: with three or more living players in
+  Directional Invincibility (1125). It is spawned as a part of Cruise Chaser (`EnemySpawnConfig.PartOf`, his entity id,
+  slot 0), as the fight's is, and the client then places it itself every frame from his BNpcParts row (42, times his
+  scale, 0.85): 4.25 y ahead of him and 0.3 to the side on the floor, turned as he is, its name plate 5.6 y up, its model
+  hung on his and its hitbox 2.55 y. Spawned as an enemy of its own (up to 0.5.3.2) it lay on the floor, name and all,
+  with a 5 y hitbox. So never raise its position: the fight's own is on the floor too, and the client writes over it. His
+  own model shows the raised shield, lit by model state 4 and animation slot 0 on him (`P2ModelState`,
+  `P2AnimationState.ShieldSlot`; UNVERIFIED which of the two lights it) as it stands and put out as his Invincibility
+  ends. No damage is played, so it is judged at 19.66: with three or more living players in
   front of it (within 45 degrees of its facing, seen from its own centre, and half a yalm or more from it: one on its
   centre faces no side of it) it breaks (`Defeat`) and he loses his Invincibility; with fewer it stands, he loses his
   Invincibility and gains Damage Up (290), as the fight leaves him once an unbroken shield's time is up, and Whirlwind
@@ -5305,10 +5313,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   splits through the planner, whether its waits and step-asides read as natural at its 2 y. For the Verdict part:
   Verdict's bar, and the Final Judgment icons (2224, 2225, 2139, 2140) and Penalty III (1035) on the party list
   with no timer; Limit Cut's bar, Invincibility on Cruise Chaser and the Plasma Shield raised in front of him by
-  his own model, over its target ring 4.25 y ahead of him (its name and enemy list entry, with Directional
-  Invincibility), its death and his model's shield going out as it breaks, and Damage Up on
-  him when it stands; Flarethrower's bar, Brute Justice's turn and the cone from his own spot toward the main
-  tank, his stillness after it, Fire Resistance Down II on whom it covers and tornado 2 leaving 1.24 s after it;
+  his own model, its name up on it and its hitbox 2.55 y (its enemy list entry, with Directional Invincibility), its
+  death and his model's shield going out as it breaks, and Damage Up on him when it stands; Flarethrower's bar, Brute
+  Justice's turn and the cone from his own spot toward the main tank, his stillness after it, Fire Resistance Down II on whom it covers and tornado 2 leaving 1.24 s after it;
   tornadoes 2 and 3 tethering and draining a seat too near; Cruise Chaser's walk behind the gaol and how his
   model overlapping it looks; Propeller Wind's bar and its release with nobody hit, and the gaol and tornado 3
   fading about 3 s after it; Gavel's bar and hit, and the clearing (every status gone, in godmode with a colour missing
