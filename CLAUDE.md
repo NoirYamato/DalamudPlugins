@@ -557,12 +557,13 @@ detached worktree.
     The NUnit adapter only logs it when it can't load the test assembly (a dependency missing, say), and every
     shard then exits 0 with a trx of no tests, so a count over all processes isn't enough: the relay's tests alone
     would pass it.
-  - The build is optimized (`-p:Optimize=true`, the user's ask, 2026-12-25), which plays the tests about 2.2 times as
-    fast. It is still a Debug build, so `DEBUG` code is compiled and tested, and what ships is optimized too
-    (`publish.ps1` builds Release). An incremental build doesn't notice `Optimize` change and would leave the old
-    assemblies in place, so it passes `--no-incremental` and builds from scratch each time, about a minute in the
-    cloud. A `NoirMech.dll` of about 8.5 MB is optimized, one of 9 MB isn't. A plain `dotnet test` is still
-    unoptimized: pass `-p:Optimize=true` to a build of a clean checkout for a soak.
+  - The build is optimized (`-p:Optimize=true`, the user's ask, 2026-12-25), which more than halves the run: a full
+    one took 145 minutes on 4 CPUs without it, and takes 35 with it and the lighter test helpers. It is still a Debug
+    build, so `DEBUG` code is compiled and tested, and what ships is optimized too (`publish.ps1` builds Release). An
+    incremental build doesn't notice `Optimize` change and would leave the old assemblies in place, so it passes
+    `--no-incremental` and builds from scratch each time, about a minute in the cloud. A `NoirMech.dll` of about 8.5
+    MB is optimized, one of 9 MB isn't. A plain `dotnet test` is still unoptimized: pass `-p:Optimize=true` to a build
+    of a clean checkout for a soak.
   - Gentle by default: before it starts any process, git included, it drops itself to Idle priority on the
     `-Affinity` CPUs (`0xF0`, 4 of the 16), so the build, every test process and the test hosts those start are
     born there, and `-Shards` defaults to one per CPU in the mask (4); it restores its own priority on its way
@@ -592,25 +593,12 @@ detached worktree.
     suites `DsrP1` to `DsrP7` and `DsrRewind` and `dsr` `Dsr`, and UWU's, UCoB's, FRU's and DMU's `Uwu`, `Ucob`, `Fru`
     and `Dmu`, their sunny days' buckets included (`catalog-top`, `catalog-tea` and `catalog-dsr` carry none).
   - Every bucket's time, and the rest's quick time (its part outside the human suites), is the sum of its tests'
-    durations with every shard busy in the PC's full gate at 3e601160 (0.5.2.17,
-    `TestResults\gate\20261216-014019-full`), so `-Plan`'s seconds are the PC gate's. A test that ran after the other
-    shards had finished ran about 1.5 times as fast there (likely as the mask's 4 CPUs are two cores' hyperthreads, so
-    a shard left alone has a core to itself): those (about 17 minutes of the rest's shard, UCoB's and UWU's tests
-    among them) count at their time in a cloud gate's busy stretch at b86ddacd, times 1.14, the PC's time over the
-    cloud's for the tests both ran busy. To refresh them, add up each bucket's `UnitTestResult` durations over a green
-    full gate's `shard*.trx`, counting a test that ran after the first shard finished as above. Estimates, to refresh
-    from a cloud gate's times scaled as above:
-    - `fru`'s 250 s, from its 187 s in a cloud process of its own, and `dmu`'s and `catalog-dmu`'s, from theirs beside
-      it; the rest's lost upstream's FRU tests' 20 s and the DMU drills' 28 s and gained `ShownEnemiesTests`' 80 s;
-    - DSR's, from a cloud process each at 9816541c, times 0.64: the PC's time over that container's for
-      `tea-p3-human`, `tea-p2-whole-human` and `p4-human`, run between them, whose test files haven't changed since
-      the PC's gate. DSR's cases of the tests above, timed the same way, gave `pause` 12 s and the rest 25, less the
-      about 10 s of upstream's own DSR P3 tests; `peer-parity` and `debug-bot-replay` hold P3's alone, which the PC's
-      gate had.
-  - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 190
-    minutes on the PC with every shard busy, which the buckets deal into its 4 default shards of about 48 minutes
-    each, the PC's CPU load staying under a quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4
-    sunny-day seeds and 1 pause seed (the plan gives 4 shards about 9 minutes each).
+    durations in the cloud gate at 5713aa96, optimized and with every shard busy, so `-Plan`'s seconds are a 4-CPU
+    cloud container's. To refresh them, add up each bucket's `UnitTestResult` durations over a green full gate's
+    `shard*.trx`.
+  - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 2
+    hours, which the buckets deal into 4 shards of about 31 minutes each. `-Preset quick` drops the `*HumanTests`
+    suites and runs 4 sunny-day seeds and 1 pause seed (about 5 minutes a shard).
   - `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its scenarios, `-Phase
     TeaP3` TEA P3's `TeaP3*` classes, Wormhole's and Alexander Prime's, and the catalog-wide cases for Alexander
     Prime, `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander", and `-Phase
