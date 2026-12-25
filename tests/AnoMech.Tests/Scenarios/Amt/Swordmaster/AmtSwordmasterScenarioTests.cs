@@ -401,8 +401,7 @@ public class AmtSwordmasterScenarioTests
 
         Assert.Multiple(() =>
         {
-            // After the bonds he stands wherever the tank ran past him.
-            Assert.That(Vector2.Distance(later!.Him, whole!.Him), Is.LessThan(part == AmtSwordmasterPart.LargeSwords ? 9f : 1.5f), $"him at {later.Him} for {whole.Him}");
+            Assert.That(Vector2.Distance(later!.Him, whole!.Him), Is.LessThan(3f), $"him at {later.Him} for {whole.Him}");
             Assert.That(later.Target, Is.EqualTo(whole.Target));
             foreach (var role in All)
                 Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(1.5f), $"{role} at {later.Party[role]} for {whole.Party[role]}");

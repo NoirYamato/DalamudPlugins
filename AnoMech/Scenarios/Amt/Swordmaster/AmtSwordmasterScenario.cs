@@ -195,10 +195,14 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
         boss?.KeepFacing(null);
     }
 
-    // Turns on the spot, however far off the tank is.
+    // Turns on the spot, however far off the tank is, and at once: a bar that starts with the turn would hold KeepFacing.
     private void TurnToTheTank(float from, float till)
     {
-        if (clock.Plays(till)) clock.Since(from, () => boss?.KeepFacing(Tank));
+        if (clock.Plays(till)) clock.Since(from, () =>
+        {
+            if (Tank is { } tank) boss?.TurnTo(boss.Placement().Face(tank.Position).Rotation);
+            boss?.KeepFacing(Tank);
+        });
         clock.Add(till, () =>
         {
             if (!follows) boss?.KeepFacing(null);

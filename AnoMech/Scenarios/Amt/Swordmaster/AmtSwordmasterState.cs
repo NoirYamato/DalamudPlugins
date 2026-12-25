@@ -119,7 +119,7 @@ public sealed class AmtSwordmasterState
         {
             const float offTheMiddle = 6.4f;
             var safe = PlummetAt.Across().Way();
-            return (Rocks.Contains(safe) ? new Vector2(safe.X, -safe.Y) : safe) * offTheMiddle;
+            return (Rocks.Contains(safe) ? new Vector2(-safe.Y, safe.X) : -safe) * offTheMiddle;
         }
     }
 
