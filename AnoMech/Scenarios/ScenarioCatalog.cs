@@ -6,6 +6,7 @@ using AnoMech.Scenarios.Aai.Statice;
 using AnoMech.Scenarios.Amr.Gorai;
 using AnoMech.Scenarios.Amr.Moko;
 using AnoMech.Scenarios.Amr.Shishio;
+using AnoMech.Scenarios.Amt.Swordmaster;
 using AnoMech.Scenarios.Ass.Gladiator;
 using AnoMech.Scenarios.Ass.Silkie;
 using AnoMech.Scenarios.Ass.ZelessGah;
@@ -151,6 +152,7 @@ public sealed class ScenarioCatalog
         new AaiKetudukeScenario(),
         new AaiLalaScenario(),
         new AaiStaticeScenario(),
+        new AmtSwordmasterScenario(),
         new FinalVerseRoomScenario(),
     ]);
 }

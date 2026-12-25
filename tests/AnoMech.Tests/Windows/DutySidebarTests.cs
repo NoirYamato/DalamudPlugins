@@ -23,6 +23,7 @@ public sealed class DutySidebarTests
             ["Another Sil'dihn Subterrane"] = "ASS",
             ["Another Mount Rokkon"] = "AMR",
             ["Another Aloalo Island"] = "AAI",
+            ["Another Merchant's Tale"] = "AMT",
             ["The Final Verse (Quantum)"] = "TFV",
         }));
 

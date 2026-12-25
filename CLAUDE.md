@@ -241,7 +241,8 @@ change:
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
   Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`, and Another Aloalo Island's Ketuduke, Lala and Statice (below), in `Scenarios/Aai/`;
+  (below), in `Scenarios/Amr/`, Another Aloalo Island's Ketuduke, Lala and Statice (below), in `Scenarios/Aai/`, and Another
+  Merchant's Tale's Lone Swordmaster (below), in `Scenarios/Amt/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -549,14 +550,15 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr` and `catalog-aai`. `catalog-other` is for a
-    family without one, the empty room now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr`, `catalog-aai` and `catalog-amt`. `catalog-other`
+    is for a family without one, the empty room now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
     each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's and AAI's go the same way.
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's, AAI's and AMT's go the
+    same way.
     The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
@@ -1006,7 +1008,7 @@ says what it puts in place.
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
   Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
-  Gorai and Moko, and AAI's Ketuduke, Lala and Statice.
+  Gorai and Moko, AAI's Ketuduke, Lala and Statice, and AMT's Lone Swordmaster.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1278,11 +1280,13 @@ helper pool and an arena belong to one room.
   as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends only the
   bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off, for safe
   spots that follow from where things stand), `WalkPlan.cs` beside it (a way past areas that go off one after another, AMR
-  Shishio), `Core/Game/ForcedMarch.cs` (a march the fight makes a player walk; TEA P4's too, and with `atItsPace` a human's
-  client gets nowhere sooner than a bot, AAI Lala), `Floor.ToTheWall` (how far a rectangle's wall is),
-  `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too),
-  `EnemyActionEffects.PushAlong` (a push the way the action runs, the same for everyone: a wind) and `SimOnlyStatus.Held` (a
-  player or an enemy held where it stands beside a status whose sheet row the sim reads no hold from).
+  Shishio), `WayRound.cs` there (the shortest way round the corners of a floor and what lies on it, AMT Lone Swordmaster),
+  `Core/Map/JoinedRectanglesArena.cs` (a floor of joined rectangles), `Core/Game/ForcedMarch.cs` (a march the fight makes a
+  player walk; TEA P4's too, and with `atItsPace` a human's client gets nowhere sooner than a bot, AAI Lala),
+  `Floor.ToTheWall` (how far a rectangle's wall is), `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target,
+  DSR's Holy Shield Bash too), `EnemyActionEffects.PushAlong` (a push the way the action runs, the same for everyone: a wind)
+  and `SimOnlyStatus.Held` (a player or an enemy held where it stands beside a status whose sheet row the sim reads no hold
+  from).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
   shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
@@ -1727,6 +1731,53 @@ arm each player goes to at the last dartboard. Party-only, no solo or multiplaye
   their links and which three burn, how they turn, the dartboard's colours, the homing pattern and the darts, the balloons and the
   needles, the presents, who chases whom, the staffs, the chains, the ball of fire's arrow and the arms, the marches and the
   statuses' icons.
+
+## AMT Lone Swordmaster
+`Scenarios/Amt/Swordmaster/`, "Lone Swordmaster", in `AmtZone.SwordmastersRoom` (territory 1317, 40 by 40; UNVERIFIED until
+seen in game): the whole fight from the pull to the last Malefic Quartering before the enrage in six parts
+(`AmtSwordmasterParts`, Start from), on the fight's clock from the pull. Its ids and timings, the medians of 43 public
+pulls. One strat, EU/NA `Party finder` (`AmtSwordmasterPartyFinderAi`, https://pastebin.com/DpQmtAJC, a file for the floor,
+the Quarterings and the player beside the bots). Party-only, no solo or multiplayer; the enrage isn't played.
+- A Malefic side is a compass side, whichever way its player faces (`AmtSides`, statuses 4773 to 4787, one for each set of
+  sides). A hit comes from the side it travels from, not from where its caster stands (`AmtSwordmasterActions.ComesFrom`), and
+  one from a shut side kills whoever is under no invulnerability. An open side takes it for nothing.
+- Near and Far from Heaven, three times: a jump on the Prey, one sword for it alone or two for two of them, then a circle and
+  a ring on the first and the second mark. A hit leaves its player vulnerable, and nobody lives through a second one.
+- Unyielding Will (`AmtBentLine`) runs along a row or a column to the joint beside its player and from there at the player, so
+  the last leg comes from another side than the first. Within 2 y of the lane there is no last leg (UNVERIFIED).
+- Quartering 1 leaves each player one side, two players to each of two. Whoever has a line is tethered from its open side too,
+  and hands the tether to the other with that side. Quartering 2 leaves two across from each other, 3 two next to each other,
+  all four different, of which a tether then shuts one, and 4 leaves one, all four different. The last shuts all.
+- The lava leaves the middle and a cubby at each wall from 120.9 to 225.2 (`AmtFloors.InTheLava`) and kills at once. It is an
+  event object's beat (`Beat.LavaRises`, `Beat.LavaSinks`). At Quartering 2 a line and a small sword run down each cubby, and
+  each player needs one of its own; one whose line comes from one of its open sides has one cubby alone.
+- Four waves of small swords cross the middle in Quartering 3, two over every spot, and only one over a cubby, where the last
+  is taken with the one side left. Four of large ones cross it in Quartering 4, two over every spot, one of which a rock has
+  to stop (`IsInARocksShadow`, 1.8 y to each side of its middle, all the way behind it). An arm of the last stars over a rock
+  breaks it.
+- His cones, Echoes, wounds and rocks leave a Damage Down for 30 s when lived through once, which fails the run, and kill at
+  the second in the same moment, but not a tank, as at ASS's bosses (`Scenarios/Mistakes.cs`).
+- He stands 1.1 s after the pull before he runs, glides to the middle before each set of cones and onto whom he jumps at, and
+  turns to the tank as the next bar starts, but holds his facing through it.
+- The bots look where a player goes: the whole layout of Near and Far turns round with it, and it can take any tile at Silent
+  Eight, either wall and either cubby at Quartering 2 and either corner with its bond. They walk the lava, the heat and the
+  rocks by `WayRound` and past the Plummets by `WalkPlan`, planned anew as more rocks show.
+- Two walks leave next to no time to spare: back from Silent Eight's tiles, about 0.3 s on foot, and from between a star's
+  arms right across to the last Waiting Wounds. The human suite goes by the beat at both.
+- UNVERIFIED besides what the code marks: where the smaller Plummets fall (no log shows it; they lie as the notes have them,
+  in one of two ways), how long the two rocks stand, that Fangs go at anyone, what the edge shows, and that he says nothing
+  (no line is known).
+- Tests: `AmtSwordmasterScenarioTests` (every cast, hit, status, marker and tether at its time, his moves and facings, each
+  later start against the whole fight, who each attack hits and spares, one mistake at a time, a player in God mode),
+  `AmtSwordmasterStateTests`, `AmtSwordmasterPartyFinderAiTests` (where the strat puts each at every puzzle, and what the bots
+  do beside a player who takes the other place), `JoinedRectanglesArenaTests`, `WayRoundTests` and the human suite
+  `AmtSwordmasterPartyFinderHumanTests` on `AmtSwordmasterHuman` (every seat, walking or sprinting, up to half a second late,
+  on its spots or a yalm off where there is room, either way round; every mark, side, line, cubby, corner and bond). It works
+  out what is clear with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `amt-swordmaster-human`, `amt` and
+  `catalog-amt`.
+- In-game checks owed: the room and its music, the lava and its edges, the swords, the joints and their lines, the statuses'
+  icons and the signs a hit shows, the tethers and their sides, his glides, the heat, the rocks and their fires, and the
+  bonds.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run
