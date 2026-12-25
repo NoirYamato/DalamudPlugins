@@ -241,8 +241,9 @@ change:
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
   Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`, Another Aloalo Island's Ketuduke, Lala and Statice (below), in `Scenarios/Aai/`, and Another
-  Merchant's Tale's Darya, Lone Swordmaster and Pari (below), in `Scenarios/Amt/`;
+  (below), in `Scenarios/Amr/`, Another Aloalo Island's Ketuduke, Lala and Statice (below), in `Scenarios/Aai/`, Another
+  Merchant's Tale's Darya, Lone Swordmaster and Pari (below), in `Scenarios/Amt/`, and The Final Verse at forty offerings
+  (below), in `Scenarios/Tfv/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -550,15 +551,15 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr`, `catalog-aai` and `catalog-amt`. `catalog-other`
-    is for a family without one, the empty room now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr`, `catalog-aai`, `catalog-amt` and
+    `catalog-tfv`. `catalog-other` is for a family without one, none now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
     each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's, AAI's and AMT's go the
-    same way.
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's, AAI's, AMT's
+    and TFV's go the same way.
     The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
@@ -1008,7 +1009,7 @@ says what it puts in place.
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
   Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
-  Gorai and Moko, AAI's Ketuduke, Lala and Statice, and AMT's Darya, Lone Swordmaster and Pari.
+  Gorai and Moko, AAI's Ketuduke, Lala and Statice, AMT's Darya, Lone Swordmaster and Pari, and TFV Quantum 40.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1288,10 +1289,8 @@ helper pool and an arena belong to one room.
   and `SimOnlyStatus.Held` (a player or an enemy held where it stands beside a status whose sheet row the sim reads no hold
   from).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
-- `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
-  shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
 - `BossRoomTests`, `BossRoomMoveTests`, `PartySeatsTests`, `RoleListTests`, `SeatDealTests`, `AiLooksTests`,
-  `ClearFloorTests` and `EmptyRoomScenarioTests`; the fakes load any zone
+  and `ClearFloorTests`; the fakes load any zone
   at once, so nothing headless shows that the client opens one.
 - Both kinds of duty open and load their room round the player (seen in game, 2026-12-24). In-game checks owed: Leave and a start
   after it, the floor's height for casts, markers, bots and event objects, the arena's look, the party list with four, and the menu.
@@ -1617,7 +1616,8 @@ the snakes alone. Party-only, no solo or multiplayer; the enrage isn't played.
   half a second late. `HumanSeeds` (6) asks for more. Gate buckets `aai-ketuduke-human`, `aai` and `catalog-aai`.
 - In-game checks owed: the room and its music, that a bound or bubbled player really can't move and can again after, the winds'
   signs, the crystals and the orbs landing, riding and bursting, the blowers and their bubbles, the rows, the snakes and which are
-  in bubbles, the free bubble's ride, the towers' looks, his tides, and the statuses' icons.
+  in bubbles, the free bubble's ride, the towers' looks, his tides, that Angry Seas' omen covers the whole room from north to
+  south, and the statuses' icons.
 
 ## AAI Lala
 `Scenarios/Aai/Lala/`, "Lala", in `AaiZone.LalasRoom` (territory 1180, floor height -300, 40 by 40 in 25 tiles; seen to open in
@@ -1929,6 +1929,73 @@ the ends of the chains), each with a waymark preset of its own. Party-only, no s
   long a flight takes, the rugs between the walls, the baubles' lights and their crosses, the stains and the pillars, the
   letters and the chains, the clones coming and leaving, the towers, and the statuses' icons.
 
+## TFV Quantum 40
+`Scenarios/Tfv/`, "Eminent Grief" in `TfvZone.Instance` (territory 1311, 40 by 30): The Final Verse at forty offerings, one
+fight against two bosses at once, from the pull to the last Unholy Darkness (543 s) in seven parts (`TfvParts`, Start from), on
+the fight's clock from the pull. Ids and timings are the medians of fourteen public clears, the swings one clear's own chain.
+One strat, EU/NA `Party finder` (`TfvPartyFinderAi`, https://pastebin.com/FH64TYyW, a file each for the opener, the gaol, Sin
+Bearer with the chains after it, the Flameborn and the end). Party-only, no solo or multiplayer; the enrage isn't played.
+- Each piece is a class of its own on `TfvFight`, which holds the run's clock, both bosses and what the pieces read of each
+  other (`TfvBlaze`, `TfvBounds`, `TfvRings`, `TfvTowers`, `TfvCombos`, `TfvChains`, `TfvSpinelash`, `TfvShackles`, `TfvGaol`,
+  `TfvLashings`, `TfvEruptions`, `TfvCrime`, `TfvDrain`, `TfvFlames`); `TfvScenario.Run` is the fight's timeline.
+- Vengeance (`TfvVengeance`, `TfvPuddle`): a pool's colour is given or renewed as it is stepped into, for 60 s, and never by
+  standing there. Light hurts Grief alone and Dark the Eater alone: a press of the player's at the wrong one is said in chat and
+  fails nothing. Letting it run out fails the run and takes the player's hands off it for 5 s.
+- Simplified on purpose, damage first: both bosses' health is a show (`TfvHealth`) and the 15% rule isn't played, a font falls
+  to whoever has it in reach (`TfvGaol.FoughtBy`), the minions only show, for 16.8 s, and die by themselves, swings do nothing,
+  and nobody is healed or dies of damage: a hit that a party would live through hurt is a Damage Down or nothing, as the clears
+  have it. Two Flameborn bursting within 5 s, a chain held for 3.6 s, an empty Lashings tower and a tank alone in Spinelash
+  without an invulnerability are the mistakes that kill. Spinelash asks for two in its line, whoever stands outside pays
+  nothing, and what sharing it by fewer than four costs isn't played.
+- The bosses' slides for Spinelash and their way home are half-second pushes one after another, which keep them facing south.
+- The human presses, the fight listens (`TfvPresses`): a hit on a Flameborn makes it theirs, a heal or an ability under the
+  Shackles goes off as it would land (0.7 s and 0.6 s after the press), once in 2.1 s, an Esuna takes Doom off. A human healer
+  that doesn't press it is cleansed for, unless its job can't. Only heals that give health back at once and by the healer's own
+  hand count: no regens, shields, pets or ground heals, which never set the Shackles off in the clears. The bots' own Shackles
+  go off for show, whenever nobody else is in reach.
+- Forty offerings are statuses of eight stacks, four on Grief, two on the Eater and one on each font
+  (`TfvFight.GriefsOfferings`, `EatersOfferings`); another plugin reads the fight's strength from them, so they are there before
+  he can be targeted. It looks for the Eater only until then too, so Grief waits for the Eater to land.
+- The walls, windows and towers are map effects (`TfvConstants.MapEffect`), the crystals and the gaol event objects. The walls are
+  the sim's own too: nobody comes nearer than 2.5 y to the middle of one, which shuts the ring but for a gap that hasn't got its
+  wall yet, from 5 y to 8.5 y out.
+- A start from Second towers falls between a Blaze's crystals and its blasts. Which way a crystal's row runs is told by the cast
+  before it alone, so Grief performs both casts again, unseen, each ahead of its own six crystals (`TfvBlaze.TakeUp`). Without
+  it a follower has rows with no direction, and works on them without end.
+- The towers come 14.2 s before they go off, which is what another plugin counts on; the clears show them there from 12.1 s before
+  at the latest.
+- Bots walk by `TfvWalker`: beats and errands on the fight's clock, round every pool of the colour they mustn't take, round the
+  Flameborn's rings and round the walls of Bounds of Sin. `TfvFlameLeads` works out where an owner has to stand for its Flameborn to walk past every pool but
+  one, and the strat's Flameborn plans (`TfvFlamePlan`: one merge by default, two, or three into one) name who hits which, where
+  they meet and where they burst; whoever's would burst too soon after the last takes the long way.
+- The bots look at the human all along: the tower, the chain spot and its layout (either set, mirrored or not, the rest dealt so
+  that both chains still break), the exit of Bounds of Sin, the window, the side of the gaol, the eruptions' corner, the ring to
+  touch, Sin Bearer's place, and the Flameborn it took or left.
+- The bots' own ways, where the deck leaves them open: rings in two pairs each time, the third combo left toward the towers when
+  the middle is unsafe, sprints out of Bounds of Sin and to the third chains, and a window that is still whole for every
+  Spinelash. A Flameborn that comes late is burst in the order that ends soonest (`InTheOrderTheyBurst`), and whoever it leaves
+  too far from its side of the third combo takes the nearer side, and light from the pool by it.
+- The tail's caster stands turned itself; every other line's turn is in the cast, as the clears show them.
+- An icicle of Bounds of Sin faces the way its wall's arrow will, which tells the roll early, and every blast of Scourging Blaze
+  after the crystals' own faces the way its row runs. The walls go as the end goes off. A Flameborn grows by its model's scale and
+  not by its form alone, and an icon over both players tells that two rings of different colours met.
+- UNVERIFIED besides what the code marks: what the Eater and Grief say (no line is known), whether the client holds a player under
+  this fight's Bind by itself, the towers' leaving, what a Flameborn does in a pool of dark, and the room's weather and music.
+- Tests: `TfvScenarioTests` (every bar, hit, status, marker and tether at its time, each later start against the whole fight),
+  its `.Shown` (what a hit shows before it lands) and `.Mistakes` (each attack from just inside and just outside, one mistake at
+  a time), `TfvStateTests`, `TfvPartyFinderAiTests` (the bots beside a human that does something else) and the human suite
+  `TfvPartyFinderHumanTests` on `TfvHuman` (every seat, walking or sprinting, up to half a second late, on its spots or a yalm
+  off, on the plan's spots or on the others that are as common). It reads the fight with geometry of its own, and a tank or melee
+  whose Flameborn was taken hits the one that is left. `HumanSeeds` (4) asks for more. Gate buckets `tfv-human`, `tfv` and
+  `catalog-tfv`.
+- Known and left: at the second Bounds of Sin's chains, beside a human who is half a second late, a yalm off and on another
+  seat's spot of the other set, a bot's cross can still catch it, once in the 640 runs that part was played with (20 seeds).
+  What the fight casts from two hidden helpers of base 18540 (both Drain Aether hits, the swings that show) comes from plain ones.
+- In-game checks owed: the offerings and what another plugin makes of them, that the Blade's omens run from the north wall to the
+  south one, the walls, their arrows and whether they stop one, the windows, the towers, the crystals, the Bind, the bosses'
+  slides, the line stack's sign, the icon as rings meet, the swords and tails that tell each roll, the gaol (event object
+  0x1EBEC0) and the fonts, the Flameborn's sizes, rings and tethers, and the room's look and music.
+
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run
 that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases before would have left (the user's ask,
@@ -1968,20 +2035,30 @@ agree with where we hit (every fight checked on 2026-12-24).
 - A swipe or a cut that lands to a side of the caster's facing carries that turn in its cast (`CastSpec.Rotation`: Moko's cuts,
   Gladiator's halves, DMU P2's wings). `AreaSpec.Rotation` turns the area alone, for the few whose cast keeps the facing
   (FRU Twin Stillness' rear half, the line a dash leaves behind it).
-- A line through its caster is cast from there with `AreaSpec.StartsBehind`, not from its far end.
+- A line through its caster is cast from there with `AreaSpec.StartsBehind`, not from its far end. A rectangle with a bar and
+  the plain omen (`general02f`) is cast from its back edge instead, since the client draws that omen forward from the cast's
+  place (TFV's Blade of First Light, AAI Lala's mines). The logs mislead here, as they have the helper in the middle of what it
+  hits. AAI's Angry Seas is cast from its back edge too, for whoever reads its line forward from there; its omen is another
+  (`daiichiram_tossin01p`), and how the client draws that isn't known (in-game check owed: whether it covers the whole room). AMR's Rokujo Revel stays in the middle, and so does AAI's Saturate, cast from its crystal: where the
+  real one is placed isn't known (in-game check owed: whether its omen covers the whole line).
+- A cast's turn can tell what comes later, on a circle too, whose hit it doesn't change (TFV's icicles and blasts), so it is worth
+  reading out of the logs, once per kind of cast.
 - An event object that has gone off goes with `SimEventObject.FadeAway`: `FadeOut` alone leaves it standing unseen, and the next
   set is read with it. A `SimEnemy` leaves by itself. One the fight takes off with a beat of its own (`PlayBeat`: AMT Darya's
   deadly tiles, rings and bubbles) gets that beat first, since it is by the beat that others know it is gone. What burns
   on the floor (heat, a pillar, the fire under a rock) goes with `SimEventObject.BurnOut` instead, by its state.
 - What goes off one after another is spawned in that order. Two that spawn on one frame reach the client in either.
-- The sign over a boss for a line at one player names that player (`AttachLockonVfx(lockon, at)`: AMT Lone Swordmaster's Fangs).
-  Without it the line runs from the boss to himself.
+- The sign over a boss for a line at one player names that player (`AttachLockonVfx(lockon, at)`: AMT Lone Swordmaster's Fangs,
+  TFV's Spinelash). Without it the line runs from the boss to himself.
 - An icon over an actor that isn't a head marker is a VFX on that actor (`SimCharacter.ShowVfx`), not one placed on the ground
   where it stands, which nobody can tell whose it is.
 - A boss that leaves and comes back within its fight stays one actor, untargetable and out of sight (AMT Pari's Doubling): a
   fight is over for whoever follows it once its boss is gone.
 - What can be hit in the fight is targetable, its rocks too (AMT Lone Swordmaster), and a prop that lights up plays its timeline
   as well as its status.
+- Who follows the fight hears nothing sent before it has begun, which is as its first boss can be targeted and is in combat. So the
+  map effects a later start finds there wait for that (`TfvFight.OnceTakenUp`), and of two bosses the one it begins with is
+  targetable last, once the client has the other (`Warps.OnceThere`).
 - `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
 
 ## Sent before a spawn lands

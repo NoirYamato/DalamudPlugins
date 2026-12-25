@@ -20,7 +20,6 @@ using AnoMech.Scenarios.Dsr.P4Eyes;
 using AnoMech.Scenarios.Dsr.P5KingThordan;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
-using AnoMech.Scenarios.EmptyRoom;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Oracle;
@@ -29,6 +28,7 @@ using AnoMech.Scenarios.Fru.P5Pandora;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
+using AnoMech.Scenarios.Tfv;
 using AnoMech.Scenarios.Top.P1Omega;
 using AnoMech.Scenarios.Top.P2OmegaMF;
 using AnoMech.Scenarios.Top.P3OmegaReconfigured;
@@ -157,6 +157,6 @@ public sealed class ScenarioCatalog
         new AmtDaryaScenario(),
         new AmtSwordmasterScenario(),
         new AmtPariScenario(),
-        new FinalVerseRoomScenario(),
+        new TfvScenario(),
     ]);
 }

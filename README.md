@@ -94,7 +94,8 @@ All using default NA pf strats unless noted otherwise:
     - Darya the Sea-maid _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), from the pull to the last Piercing Plunge, on the fight's timings, starting at any of its seven parts (no health or enrage)
     - Lone Swordmaster _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), from the pull to the last Malefic Quartering, on the fight's timings, starting at any of its six parts (no health or enrage)
     - Pari of Plenty _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), Braindead or with corner puddles, from the pull to the last Spurning Flames, on the fight's timings, starting at any of its seven parts (no health or enrage)
-- Quantum, for a party of four: being built. For now an empty boss room to look round in, The Final Verse's
+- The Final Verse (Quantum) at forty offerings, for a party of four
+    - Eminent Grief and the Devoured Eater _EU/NA_ [Party finder](https://pastebin.com/FH64TYyW), the whole fight from the pull to the last Unholy Darkness, the Flameborn with one merge, two or three into one, starting at any of its seven parts (no health or enrage)
 
 ## Details
 
