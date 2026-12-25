@@ -2038,6 +2038,10 @@ agree with where we hit (every fight checked on 2026-12-24).
   fight is over for whoever follows it once its boss is gone.
 - What can be hit in the fight is targetable, its rocks too (AMT Lone Swordmaster), and a prop that lights up plays its timeline
   as well as its status.
+- An action whose animation runs from its caster to its target (TOP P4's stack marker, 22393) shows nothing from
+  `SpawnVisibility.InvisibleHelper`, which the client never draws: no ring on the target either. Its caster is a helper spawned
+  `Visible` with `ModelCharaId: EnemySpawnConfig.UnseenBody`. The fight's own caster is the plain helper; why it shows there
+  and not from ours is unknown. A hit that hangs on its caster's spot alone shows from an invisible helper.
 - `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
 
 ## Sent before a spawn lands
@@ -2316,13 +2320,16 @@ and Wave Repeater ids); unmeasured values and rules are marked UNVERIFIED there 
   Repeater's cast), beams at 35.32 and 45.56s, line stacks at 40.21 and 50.46s, the second Wave Repeater's rings at
   52.15, 54.2 and 56.25s. The repeats cast from the aim, but their orange lines only flash, 4.4-4.8s into the cast
   (`P4Duration.RepeatOmenDelay`, UNVERIFIED; past 4.55s a pause would hide them).
-- The stack marker is the animation of an instant action (22393) on its target. It goes out with the fight's own animation
-  lock, 8.1s, which lasts to the line stack; with 0.6s nobody saw it. UNVERIFIED in game; if it still doesn't show, draw it
-  with `SimCharacter.ShowVfx`.
+- The stack marker is the animation of an instant action (22393) on its target: a ring there and a beam to it from the body
+  of whoever casts it. Seen in game: from an invisible helper, which has no body, none of it shows, and from Omega it does,
+  whatever the lock. So two helpers of their own cast it, drawn with nothing to see (`EnemySpawnConfig.UnseenBody`), at the
+  centre. UNVERIFIED in game with that body. The beams, repeats, line stacks and rings hang on their caster's spot alone and
+  do show from invisible helpers.
 - The melee limit break 3: the gauge is full as he shuts down, and one has to land on him from his return (10.1s) until
   the Blue Screen's bar ends (57.1 to 65.1s), or the Blue Screen wipes the party at 66.2s (UNVERIFIED, since no clear shows
   him left with health). The first melee's bot presses it at 10.5s, or the second's by the settings; a human on it
-  presses their own, with a reason if they don't. A seat on a job with no melee limit break has the run press it.
+  presses their own, with a reason if they don't. A seat on a job with no melee limit break has the run press it, as does
+  a human's with "Resolve your own actions" off.
   `TopP6LimitBreaks` holds the gauge, which fills again over 409s from his return, and hears the presses.
 - Every mistake kills on the spot with a reason: two beams or a repeat line, both line stacks, a line stack with
   fewer than 4 unless only tanks are in it (UNVERIFIED), a ring band, or the arena edge. A player dead since the

@@ -117,7 +117,31 @@ public class TopP4BlueScreenRebootTests
         Assert.That(timeline!.Rows.Where(r => r["kind"] == "bgm"), Is.Empty);
     }
 
-    // The marker's own animation lasts as long as it marks: cut short, nothing of it is seen.
+    // The marker's beam runs from its caster's body to the target, so nothing of it shows from a caster that has none.
+    [Test]
+    public void EachStackMarkerComesFromABodyTheClientDraws()
+    {
+        SimTimeline? timeline = null;
+        var casters = new Dictionary<string, SimEnemy>();
+        var run = Whole(p =>
+        {
+            timeline ??= p.Fake.Timeline;
+            foreach (var enemy in p.World.Children.OfType<SimEnemy>()) casters[enemy.EntityId.ToString("X8")] = enemy;
+        });
+        Assert.That(run.Passed, run.ToString);
+        var configs = timeline!.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{P4ActionId.StackMarker}")
+            .Select(r => casters[r["actor"]].SpawnConfig).ToList();
+        Assert.That(configs, Has.Count.EqualTo(6));
+        Assert.Multiple(() =>
+        {
+            Assert.That(configs.Select(c => c.Visibility), Has.All.EqualTo(SpawnVisibility.Visible));
+            Assert.That(configs.Select(c => c.ModelCharaId), Has.All.EqualTo(EnemySpawnConfig.UnseenBody));
+            Assert.That(configs.Select(c => c.BNpcBaseId), Has.All.EqualTo(OmegaHelper));
+            Assert.That(configs.Select(c => c.Targetable), Has.All.False);
+            Assert.That(configs.Select(c => c.EnemyList), Has.All.EqualTo(EnemyListMode.Never));
+        });
+    }
+
     [Test]
     public void EachStackMarkerPlaysUntilItsLineStack()
     {
@@ -205,6 +229,25 @@ public class TopP4BlueScreenRebootTests
             if (p.Crossed(at)) TopP6HumanLimitBreak.Press(p.World, 0f, LimitBreak3(MeleeDpsA), () => Omega(p));
         }, o => o.PlayerPressesItsOwnLimitBreaks = true, MeleeDpsA);
         Assert.That(run.Passed, run.ToString);
+    }
+
+    // Only "Resolve your own actions" plays a player's limit break in the sim, so with it off the run presses for them.
+    [TestCase(false, 1)]
+    [TestCase(true, 0)]
+    public void APlayerWhoseActionsAreNotResolvedHasItPressedForThem(bool resolvesItsOwnActions, int pressedForThem)
+    {
+        int? pressed = null;
+        ScenarioRun.Execute(typeof(TopP4BlueScreenScenario), 0, 1, new ScenarioRunOptions
+        {
+            PlayerRole = MeleeDpsA,
+            UserActionsEnabled = resolvesItsOwnActions,
+            Takeovers = [new Takeover(10f, null)],
+            Probe = p =>
+            {
+                if (p.Crossed(16f)) pressed = ((TopP4BlueScreenScenario)p.Game.ActiveScenario!).LimitBreaks!.Presses.Count;
+            },
+        });
+        Assert.That(pressed, Is.EqualTo(pressedForThem));
     }
 
     // The bots hit him from where they will take their rows, and are on them before the lines aim.

@@ -67,8 +67,7 @@ public static class TopP4Constants
         // UNVERIFIED: the repeats' orange lines only flash, until the client takes them down at 4.8 s. A pause holds
         // a shown omen at 4.55 s at the latest, so a reveal past that would vanish while paused.
         public const float RepeatOmenDelay = 4.4f;
-        // The fight's own, which lasts to the line stack. UNVERIFIED: that a shorter one is what kept the marker from
-        // being seen, its animation cut off with the lock.
+        // The fight's own, which lasts to the line stack.
         public const float StackMarkerLock = 8.1f;
         public const float OmegasLock = 5.1f;
     }

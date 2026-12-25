@@ -76,7 +76,11 @@ public class TopP4BlueScreenLpduHumanTests
         var run = ScenarioRun.Execute(typeof(TopP4BlueScreenScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             PlayerRole = seat,
-            Overrides = o => Pin((TopP4BlueScreenStateOverrides)o, sets),
+            Overrides = o =>
+            {
+                Pin((TopP4BlueScreenStateOverrides)o, sets);
+                ((TopP4BlueScreenStateOverrides)o).PlayerPressesItsOwnLimitBreaks = true;
+            },
             Takeovers = [new Takeover(0f, null)],
             Probe = p =>
             {

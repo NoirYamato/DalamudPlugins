@@ -83,9 +83,11 @@ public class TopP4BlueScreenLpduAi : IScenarioAi<TopP4BlueScreenState>
         if (state.LimitBreaks is not { } limitBreaks || world.Party.Get(seat) is not { } member || !member.IsAlive()) return;
         var job = JobOf(member, seat);
         var fits = PressesAMeleeLimitBreak3(job);
-        if (fits && member is SimPlayer && (state.PlayerPressesItsOwnLimitBreaks || !world.Party.IsBotDriven(member))) return;
+        if (fits && member is SimPlayer && (state.PlayerPressesItsOwnLimitBreaks || APlayersOwnPressIsHeard(member))) return;
         limitBreaks.Press(seat, fits ? job : BotJob(seat), state.Omega, LimitBreakGivesUpAt);
     }
+
+    private bool APlayersOwnPressIsHeard(SimCharacter member) => Natives.UserActions.Enabled && !world.Party.IsBotDriven(member);
 
     private static uint JobOf(SimCharacter member, PartyRole seat) => member switch
     {
