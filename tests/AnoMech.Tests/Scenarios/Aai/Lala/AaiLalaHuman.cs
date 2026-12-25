@@ -235,18 +235,19 @@ internal sealed class AaiLalaHuman
     private Vector2 InTile(Tile tile, Vector2 off) =>
         Clockwise(new Vector2(tile.Column, tile.Row) * 8f + Vector2.Clamp(Aside(off), new(-3.5f), new(3.5f)), state.Plot.Quarters);
 
-    // Between its own circle and its partner's, off the tiles that are lit.
+    // Between its own circle and its partner's, off the tiles that are lit: as near its strat's spot as there is room to stand, and on
+    // that spot where there is none that a player would find.
     private Vector2 ClearOfTheCircles(Vector2 at)
     {
         if (circles is not { } dropped) return at;
+        const float RoomToStand = 0.7f;
         var row = NextRow * 8f;
         var between = Clockwise(new(4f, row - SpreadsToward * 2.5f), state.Plot.Quarters);
-        var clear = new List<(Vector2 Spot, float Room)>();
-        for (var x = -4f; x <= 12f; x += 0.5f)
-            for (var z = row - 3.5f; z <= row + 3.5f; z += 0.5f)
-                if (Clockwise(new(x, z), state.Plot.Quarters) is var spot) clear.Add((spot, dropped.Min(one => Vector2.Distance(one, spot)) - 8f));
-        var enough = MathF.Min(0.7f, clear.Max(place => place.Room) - 0.05f);
-        return clear.Where(place => place.Room >= enough).MinBy(place => Vector2.Distance(place.Spot, between)).Spot;
+        var clear = new List<Vector2>();
+        for (var x = -4f; x <= 12f; x += 0.25f)
+            for (var z = row - 3.5f; z <= row + 3.5f; z += 0.25f)
+                if (Clockwise(new(x, z), state.Plot.Quarters) is var spot && dropped.Min(one => Vector2.Distance(one, spot)) >= 8f + RoomToStand) clear.Add(spot);
+        return clear.Count == 0 ? between : clear.MinBy(spot => Vector2.Distance(spot, between));
     }
 
     // ---- walking
