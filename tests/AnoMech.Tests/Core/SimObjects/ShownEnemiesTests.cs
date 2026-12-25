@@ -9,7 +9,8 @@ namespace AnoMech.Tests;
 
 // The client has an actor only some frames after its spawn packet and drops what is sent to it before. Every enemy of
 // every fight on the menu still shows the target the sim has it on, and whether it can be targeted, whenever either was
-// given: played from the pull with each strat, and from each later start.
+// given. A human or a demihuman also spawns with the gear and body it is built from. Played from the pull with each
+// strat, and from each later start.
 public class ShownEnemiesTests
 {
     private const string SetTarget = "0x32";
@@ -93,11 +94,23 @@ public class ShownEnemiesTests
 
     private static bool ShownTargetable(SimEnemy enemy) => (enemy.Proxy!.TargetableStatus & 0x01) != 0;
 
+    private const byte Human = 1;
+    private const byte Demihuman = 2;
+
+    // The client builds these two from the gear and body in their spawn, and from nothing else.
+    private static bool IsUndressed(SimEnemy enemy)
+    {
+        if (enemy.Proxy is not { Appearance: null }) return false;
+        var model = enemy.SpawnConfig.ModelCharaId != 0 ? enemy.SpawnConfig.ModelCharaId : Natives.Data.BNpcBase(enemy.BNpcBaseId)?.ModelChara ?? 0;
+        return Natives.Data.ModelChara(model)?.Type is Human or Demihuman;
+    }
+
     private static List<string> NeverShown(Type scenarioType, int strat, ScenarioRunOptions options)
     {
         var shown = new Dictionary<string, string>();
         var off = new Dictionary<(SimEnemy Enemy, string What), int>();
         var never = new List<string>();
+        var undressed = new HashSet<SimEnemy>();
         var read = 0;
         var run = ScenarioRun.Execute(scenarioType, strat, 1, options with
         {
@@ -114,6 +127,7 @@ public class ShownEnemiesTests
                 foreach (var enemy in p.World.Children.OfType<SimEnemy>())
                 {
                     if (enemy.PacketSpawnPending || !enemy.IsActive) continue;
+                    if (IsUndressed(enemy) && undressed.Add(enemy)) never.Add(string.Create(CultureInfo.InvariantCulture, $"{enemy.DisplayName} at {p.Time:F2}: neither gear nor body"));
                     Hold(enemy, "targetable", enemy.Targetable.ToString(), ShownTargetable(enemy).ToString());
                     if (enemy.Target is SimNpc { PacketSpawnPending: true }) continue;
                     Hold(enemy, "on", enemy.Target is { IsActive: true } target ? target.EntityId.ToString("X8") : "",

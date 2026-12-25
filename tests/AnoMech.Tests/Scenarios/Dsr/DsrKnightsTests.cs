@@ -8,6 +8,9 @@ namespace AnoMech.Tests;
 
 public sealed class DsrKnightsTests
 {
+    [SetUp]
+    public void InstallGame() => FakeGame.Install();
+
     [Test]
     public void TheSheetArmsAndDressesEveryKnight()
     {

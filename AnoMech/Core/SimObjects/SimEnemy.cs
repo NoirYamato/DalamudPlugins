@@ -194,6 +194,9 @@ public sealed class SimEnemy : SimNpc
     // Null when the handler refused the packet.
     private static SimEnemy? SpawnFromPacket(EnemySpawnConfig config, SimWorld world)
     {
+        // The client dresses an actor from its spawn packet alone, which retail fills from the row's own gear and body.
+        // Without them a human has no animations and a demihuman isn't drawn.
+        if (config is { Appearance: null, ModelCharaId: 0 }) config = config with { Appearance = Natives.Data.BNpcBase(config.BNpcBaseId)?.Looks };
         if (Natives.BattleCharas.SpawnBattleNpcFromPacket(config, world.Coordinates.ToGlobal(config.Placement), out var entityId) is not { } chara)
             return null;
         var displayName = Natives.Data.BNpcName(config.NameId) ?? $"BNpc {config.BNpcBaseId:X}";

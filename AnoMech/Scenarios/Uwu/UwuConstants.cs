@@ -62,7 +62,6 @@ public class UwuConstants
         public const uint Helper = 9020;
         public const uint Aetheroplasm = 8735;
         public const uint Ultimaplasm = 8736;
-        // UNVERIFIED: Lahabrea's row, the one P4 row with his NpcEquip; no log line read yet names it.
         public const uint Lahabrea = 8732;
         public const uint MagitekBit = 8733;
     }
