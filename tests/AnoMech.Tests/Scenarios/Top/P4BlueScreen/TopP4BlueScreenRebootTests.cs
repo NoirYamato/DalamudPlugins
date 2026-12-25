@@ -104,6 +104,19 @@ public class TopP4BlueScreenRebootTests
         Assert.That(Time(music[^1]), Is.EqualTo(BlueScreenGoesOff).Within(0.05f));
     }
 
+    [Test]
+    public void SuppressedMusicStaysOutOfItToTheEnd()
+    {
+        SimTimeline? timeline = null;
+        var run = ScenarioRun.Execute(typeof(TopP4BlueScreenScenario), 0, 1, new ScenarioRunOptions
+        {
+            Configure = config => config.SuppressBgm = true,
+            Probe = p => timeline ??= p.Fake.Timeline,
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(timeline!.Rows.Where(r => r["kind"] == "bgm"), Is.Empty);
+    }
+
     // The marker's own animation lasts as long as it marks: cut short, nothing of it is seen.
     [Test]
     public void EachStackMarkerPlaysUntilItsLineStack()

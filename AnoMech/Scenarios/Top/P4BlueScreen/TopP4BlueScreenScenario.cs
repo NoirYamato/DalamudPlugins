@@ -162,7 +162,7 @@ public sealed class TopP4BlueScreenScenario : IScenario
     private void OmegaIsSpent()
     {
         omega?.SetTargetable(false);
-        world.PlayBgm(NoBgm);
+        world.SwitchBgm(NoBgm);
     }
 
     // UNVERIFIED: that the Blue Screen kills everyone while he still has health; no clear shows it.
