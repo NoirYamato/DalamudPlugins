@@ -111,6 +111,8 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
     private IScenarioAi<UmadP3ExdeathChaosState>? strat;
     private SimEnemy? kefka;
     private FightSoFar? soFar;
+    // Due while he still waits for the stand-ins to land.
+    private uint? unsaid;
     private UmadBoss exdeath = null!;
     private UmadBoss chaos = null!;
     private SimEventObject? fireCrystal;
@@ -134,7 +136,7 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
         state = new UmadP3ExdeathChaosState(world, settingsWindow.Overrides);
         clock = new PhaseClock(world.Events, state.StartsAt);
         limitCutPlays = blackHolePlays = false;
-        (kefka, soFar) = (null, null);
+        (kefka, soFar, unsaid) = (null, null, null);
         knockedDownAt.Clear();
         Array.Clear(ranOut);
         fireCrystal = waterCrystal = windCrystal = null;
@@ -207,7 +209,11 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
         var statuses = new List<SpawnStatus>();
         if (tranced is { } trance) statuses.Add(trance);
         if (part == UmadP3ExdeathChaosPart.StompAMole) statuses.Add(new SpawnStatus(StatusId.Max, 506));
-        if (part == UmadP3ExdeathChaosPart.Pull) ShowTheFightSoFar(SpawnKefka);
+        if (part == UmadP3ExdeathChaosPart.Pull) ShowTheFightSoFar(() =>
+        {
+            SpawnKefka();
+            if (unsaid is { } line) Warps.OnceThere(world, kefka, () => Say(line));
+        });
         else SpawnKefka();
         void SpawnKefka() => state.Kefka = kefka = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.KefkaP3, NameId: BNpcNameId.Kefka, Level: 100, Targetable: false,
@@ -272,6 +278,7 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
     private void Say(uint line)
     {
         if (kefka is { } it) world.Map.DirectorUpdate(0x80000027U, line, 0x2U, BNpcNameId.Kefka, it.EntityId);
+        else unsaid = line;
     }
 
     // The four closest to Chaos can fight only him until it ends, and the others only Exdeath.

@@ -56,6 +56,25 @@ public class UmadP3ExdeathChaosScenarioTests
 
     private static UmadP3ExdeathChaosState State(ScenarioProbe p) => ((UmadP3ExdeathChaosScenario)p.Game.ActiveScenario!).State!;
 
+    // Kefka is spawned once the phase before's stand-ins have landed, after his first line is due.
+    [Test]
+    public void HisFirstLineIsSaidHoweverLateTheSpawnsLand([Values(0, 2, 6, 15)] int spawnFrames)
+    {
+        SimTimeline? timeline = null;
+        var run = ScenarioRun.Execute(typeof(Fight), Lpdu, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            StopAt = 5f,
+            SpawnFrames = (spawnFrames, spawnFrames),
+            Probe = p => timeline ??= p.Fake.Timeline,
+        });
+        Assert.That(run.Passed, run.ToString);
+
+        var said = timeline!.Rows.Where(row => row["kind"] == "director" && row["id"] == "0x80000027").ToList();
+        Assert.That(said.Select(row => row["detail"].Split(['=', ','])[1]),
+            Is.EqualTo(new[] { P3Line.NothingICantDo, P3Line.OtherToys }.Select(line => SimTimeline.Params(line))));
+    }
+
     // ---- Decisive Battle
 
     [Test]
