@@ -1575,7 +1575,8 @@ the Quarterings and the player beside the bots). Party-only, no solo or multipla
 - The bots look where a player goes: the whole layout of Near and Far turns round with it, and it can take any tile at Silent
   Eight, either wall and either cubby at Quartering 2 and either corner with its bond. They walk the lava, the heat and the
   rocks by `WayRound` and past the Plummets by `WalkPlan`, planned anew as more rocks show.
-- The walk back from Silent Eight's tiles leaves next to no time to spare, about 0.3 s on foot.
+- Two walks leave next to no time to spare: back from Silent Eight's tiles, about 0.3 s on foot, and from between a star's
+  arms right across to the last Waiting Wounds. The human suite goes by the beat at both.
 - UNVERIFIED besides what the code marks: where the smaller Plummets fall (no log shows it; they lie as the notes have them,
   in one of two ways), how long the two rocks stand, that Fangs go at anyone, what the edge shows, and that he says nothing
   (no line is known).

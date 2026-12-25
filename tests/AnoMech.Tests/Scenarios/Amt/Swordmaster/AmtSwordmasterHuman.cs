@@ -82,13 +82,14 @@ internal sealed class AmtSwordmasterHuman
             < 54.2f => WithTheFirstLines(),
             < 63.3f => Aside(Vector2.Zero, atMost: 0.5f),
             < 67.3f => Dodge(at, at, reach: 16f, spot => state.FirstEcho == AmtEcho.Eight ? MathF.Min(FromTheHush(spot), FromTheStars(spot)) : FromTheHush(spot)),
-            < 70.4f => state.FirstEcho == AmtEcho.Eight ? at : Aside(state.Echoes.Aggregate((one, other) => one + other) / state.Echoes.Count),
-            < 70.8f => Vector2.Zero,
+            _ when state.FirstEcho == AmtEcho.Eight && clock.Now < 70.4f + BeatsLate => at,
+            < 70.4f when state.FirstEcho == AmtEcho.Orbit => Aside(state.Echoes.Aggregate((one, other) => one + other) / state.Echoes.Count),
+            < 70.8f when state.FirstEcho == AmtEcho.Orbit => Vector2.Zero,
             < 74.8f => BesideTheLastWounds(at, 8.7f),
             < 77.2f => BesideTheLastWounds(at, 3.6f),
             < 84.2f => AtHeaven(state.Heavens[1]),
             < 85.6f => at,
-            _ when clock.Now - MathF.Min(play.Late, MostLateForTheStars) < 94.25f => Aside(MyTile, atMost: 0.3f),
+            _ when clock.Now - BeatsLate < 94.25f => Aside(MyTile, atMost: 0.3f),
             < 97.4f => Vector2.Zero,
             < 100.5f => Aside(Him - HisFacing * 4f),
             < 111f => WithThePartyForTheFangs(play.IsContrary ? new Vector2(1f, 0f) : new Vector2(0f, 1f)),
@@ -177,8 +178,9 @@ internal sealed class AmtSwordmasterHuman
 
     // ---- Silent Eight and his jaws
 
-    // The way back to the middle is as long as the stars leave time for, so it goes by the beat.
-    private float MostLateForTheStars => play.Pace == AssHumanPace.Sprinting ? 0.25f : 0.1f;
+    // From between the arms of a star across to the last wounds, and from its tile back to the middle, is as far as it can walk in the
+    // time there is, so it goes by the beat.
+    private float BeatsLate => MathF.Min(play.Late, play.Pace == AssHumanPace.Sprinting ? 0.25f : 0.1f);
 
     private Vector2 MyTile => Quadrant(play.Seat) * new Vector2(7f, 15f) * (play.IsContrary ? -1f : 1f);
 
