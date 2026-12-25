@@ -195,6 +195,27 @@ public class TfvStateTests
         }.Concat(Enumerable.Repeat((BNpcBaseId.ArcaneFont, (ushort)586, (ushort)8), 5))));
     }
 
+    // The client gives a part its place, its raised name and its ring from its boss's row; an enemy of its own has neither.
+    [Test]
+    public void TheEaterIsSpawnedAsAPartOfGrief()
+    {
+        List<Dictionary<string, string>> spawns = [];
+        var run = ScenarioRun.Execute(typeof(TfvScenario), 0, 1, new ScenarioRunOptions
+        {
+            StopAt = 2f,
+            Probe = p => spawns = [.. p.Fake.Timeline.Rows.Where(row => row["kind"] == "spawn")],
+        });
+        Assert.That(run.Passed, run.ToString);
+        var grief = spawns.Single(row => row["id"] == $"{BNpcBaseId.EminentGrief}");
+        var eater = spawns.Single(row => row["id"] == $"{BNpcBaseId.DevouredEater}");
+        Assert.Multiple(() =>
+        {
+            Assert.That(eater["target"], Is.EqualTo(grief["actor"]));
+            Assert.That(eater["detail"].Split(' '), Does.Contain("part_slot=0"));
+            Assert.That(spawns.IndexOf(grief), Is.LessThan(spawns.IndexOf(eater)));
+        });
+    }
+
     [Test]
     public void NoTwoPicksContradictEachOther() => Assert.That(Picked.Validate().Problems, Is.Empty);
 

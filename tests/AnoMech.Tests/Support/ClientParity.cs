@@ -127,7 +127,9 @@ internal static partial class ClientParity
                 return $"impact {actor} {Value("id")} target={Name("target")}";
             case "status_gain" or "status_lose":
                 return $"{kind} {actor} {Value("id")} source={Name("target")} {Value("detail")}";
-            case "spawn" or "eobj_spawn" or "set_pos" or "move" or "npc_knockback":
+            case "spawn":
+                return $"spawn {actor} {Value("id")} part_of={Name("target")} {Position()} rot={Value("rot")} {Value("detail")}";
+            case "eobj_spawn" or "set_pos" or "move" or "npc_knockback":
                 return $"{kind} {actor} {Value("id")} {Position()} rot={Value("rot")} {Value("detail")}";
             case "enemy_list" or "despawn":
                 return $"{kind} {actor} {Value("id")} {Value("detail")}";
