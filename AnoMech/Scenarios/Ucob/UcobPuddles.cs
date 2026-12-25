@@ -8,17 +8,20 @@ using static AnoMech.Scenarios.Ucob.UcobConstants;
 
 namespace AnoMech.Scenarios.Ucob;
 
-// Lingering puddles that burn whoever stands in one: the status lands as a player walks in, and kills if the player is
-// still in a puddle `KillsAfter` later. Bots keep clear of each as an obstacle.
+// Lingering puddles that burn whoever stands in one, from `BurnsAfter` after a puddle shows: the status lands as a player
+// walks in, and kills `KillsAfter` later, anywhere if `NoWayOut`, else if the player is still in a puddle. Bots keep
+// clear of each as an obstacle.
 public sealed class UcobPuddles(UcobPuddles.Kind kind)
 {
-    public sealed record Kind(uint EObjId, float Radius, float Lasts, ushort StatusId, float StatusFor, float KillsAfter, uint Arg2Base, string Death);
+    public sealed record Kind(uint EObjId, float Radius, float Lasts, ushort StatusId, float StatusFor, float KillsAfter, uint Arg2Base, string Death,
+        float BurnsAfter = 0f, bool NoWayOut = false);
 
     private const float BotsKeepClear = 0.6f;
 
-    private sealed class Puddle(Vector3 at, float goneAt, SimEventObject? visual, IObstacle obstacle)
+    private sealed class Puddle(Vector3 at, float burnsFrom, float goneAt, SimEventObject? visual, IObstacle obstacle)
     {
         public Vector3 At { get; } = at;
+        public float BurnsFrom { get; } = burnsFrom;
         public float GoneAt { get; } = goneAt;
         public SimEventObject? Visual { get; } = visual;
         public IObstacle Obstacle { get; } = obstacle;
@@ -42,11 +45,16 @@ public sealed class UcobPuddles(UcobPuddles.Kind kind)
             Arg2 = (kind.Arg2Base + shown++ % 0x30) << 16 | 3,
         });
         var obstacle = world.Obstacles.Add(new CircleObstacle(new Vector2(spot.X, spot.Z), kind.Radius + BotsKeepClear));
-        puddles.Add(new Puddle(spot, world.Events.Elapsed + kind.Lasts, visual, obstacle));
+        var now = world.Events.Elapsed;
+        puddles.Add(new Puddle(spot, now + kind.BurnsAfter, now + kind.Lasts, visual, obstacle));
     }
 
-    public bool InAPuddle(Vector3 position)
-        => puddles.Any(puddle => Vector2.Distance(new Vector2(puddle.At.X, puddle.At.Z), new Vector2(position.X, position.Z)) <= kind.Radius);
+    public bool InAPuddle(Vector3 position) => puddles.Any(puddle => Covers(puddle, position));
+
+    private bool Burning(Vector3 position, float now) => puddles.Any(puddle => now >= puddle.BurnsFrom && Covers(puddle, position));
+
+    private bool Covers(Puddle puddle, Vector3 position)
+        => Vector2.Distance(new Vector2(puddle.At.X, puddle.At.Z), new Vector2(position.X, position.Z)) <= kind.Radius;
 
     public void Tick(SimWorld world)
     {
@@ -60,15 +68,16 @@ public sealed class UcobPuddles(UcobPuddles.Kind kind)
         }
         foreach (var member in world.Party.ActiveMembers().Where(member => member.IsAlive()).ToList())
         {
-            if (!InAPuddle(member.Position))
-            {
-                burningSince.Remove(member);
-                continue;
-            }
+            var burning = Burning(member.Position, now);
             if (!burningSince.TryGetValue(member, out var since))
             {
+                if (!burning) continue;
                 burningSince[member] = now;
                 member.AddStatus(kind.StatusId, kind.StatusFor);
+            }
+            else if (!burning && !kind.NoWayOut)
+            {
+                burningSince.Remove(member);
             }
             else if (now - since >= kind.KillsAfter)
             {

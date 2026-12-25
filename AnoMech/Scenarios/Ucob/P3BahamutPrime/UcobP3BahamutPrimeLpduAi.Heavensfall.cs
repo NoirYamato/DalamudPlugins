@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Ucob.UcobConstants;
@@ -46,6 +47,8 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private const float ComesInTo = 6f;
     private const float FireballCatchesFrom = 2.5f;
     private const float ConesSqueezePastPuddles = 0.4f;
+    private const float ShutsAGapWithin = 0.75f;
+    private const float SteersPastBy = 0.3f;
     private const float ComesInAfterTheLastNova = 0.05f;
     private const float StepsInAfterTheHit = 0.1f;
     private const int RightLane = 4;
@@ -64,6 +67,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private Dictionary<PartyRole, Vector2>? diveSpread;
     private UcobP3PuddleMap? coneMap;
     private IReadOnlyList<(Vector2 At, float Keep)>? coneMapPuddles;
+    private List<(Vector2 A, Vector2 B)> coneMapGaps = [];
     private int coneMapLanes;
     private UcobP3PuddleMap? grazedMap;
     private IReadOnlyList<(Vector2 At, float Keep)>? grazedMapPuddles;
@@ -175,7 +179,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         var toward = TryClear(want, now, Fits);
         var goal = ConeFree(from, now, now + LeavesAConeWithin) ? toward ?? from
             : toward is { } ahead && map.InSight(from, ahead) ? ahead : TryClear(from, now, Fits) ?? want;
-        return map.NextStep(from, goal);
+        return StepUnderWay(seat, map, goal, from) ?? TakeStep(seat, map, goal, map.NextStep(from, goal));
     }
 
     private Vector2 ConeLane(PartyRole seat, float now)
@@ -246,13 +250,23 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
             if (struck >= now && struck <= now + LeavesAConeWithin) lanes |= 1 << lane;
         }
         var puddles = Map(now).Hazards;
-        if (coneMap is null || coneMapLanes != lanes || !ReferenceEquals(coneMapPuddles, puddles))
+        var gaps = GapsTooNarrow();
+        if (coneMap is null || coneMapLanes != lanes || !ReferenceEquals(coneMapPuddles, puddles) || !coneMapGaps.SequenceEqual(gaps))
         {
             coneMapLanes = lanes;
             coneMapPuddles = puddles;
-            coneMap = new UcobP3PuddleMap(Grazed(puddles), WallKeepsOff, lanes == 0 ? null : spot => InTheLanes(spot, lanes));
+            coneMapGaps = gaps;
+            coneMap = new UcobP3PuddleMap(Grazed(puddles), WallKeepsOff, lanes == 0 && gaps.Count == 0 ? null
+                : spot => (lanes != 0 && InTheLanes(spot, lanes)) || gaps.Any(gap => UcobP3PuddleMap.DistanceToSegment(spot, gap.A, gap.B) < ShutsAGapWithin));
         }
         return coneMap;
+    }
+
+    private List<(Vector2 A, Vector2 B)> GapsTooNarrow()
+    {
+        var standing = world.Obstacles.All.OfType<CircleObstacle>().ToList();
+        return standing.SelectMany((a, i) => standing.Skip(i + 1)
+            .Where(b => Vector2.Distance(a.Center, b.Center) < a.Radius + b.Radius + 2f * SteersPastBy).Select(b => (a.Center, b.Center))).ToList();
     }
 
     private bool InTheLanes(Vector2 spot, int lanes)
@@ -271,7 +285,9 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         var middle = TryClear(Middle, now) ?? Middle;
         var goal = seat != state.HeavensfallFireball && Member(state.HeavensfallFireball) is { } marked && marked.IsAlive()
             && Vector2.Distance(Flat(marked.Position), middle) > FireballCatchesFrom ? Flat(marked.Position) : middle;
-        return Map(now).NextStep(Flat(me.Position), goal + StackedAround * Dir(index * 45f));
+        var from = Flat(me.Position);
+        var stands = goal + StackedAround * Dir(index * 45f);
+        return UcobP3PuddleMap.Reaches(ConeMap(now).From(from), stands) ? Map(now).NextStep(from, stands) : from;
     }
 
     private static float AngleOff(float a, float b)

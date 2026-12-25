@@ -20,10 +20,10 @@ public class UcobConstants
         public static readonly Vector3 TwintaniaBeforeThePull = new(0f, 0f, -15f);
 
         // A neurolink reaches about 3 y from its centre; an oviform hatches on a player about 2.7 y from it.
-        // UNVERIFIED: a twister's touch and a Liquid Hell puddle's reach.
+        // UNVERIFIED: a twister's touch.
         public const float NeurolinkRadius = 3f;
         public const float TwisterTouch = 1.5f;
-        public const float LiquidHellPuddleRadius = 2.5f;
+        public const float LiquidHellPuddleRadius = 6f;
         public const float OviformSetOffWithin = 2.7f;
 
         // Nael's phase: whoever is knocked or walks past this dies at the wall (Damage Down, then death).

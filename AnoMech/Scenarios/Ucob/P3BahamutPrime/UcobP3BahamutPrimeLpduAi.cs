@@ -46,6 +46,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
         goals.Clear();
         settledGoals.Clear();
         waysOut.Clear();
+        waysOn.Clear();
         steps.Clear();
         heldFrom = null;
         stretch = null;
@@ -71,7 +72,9 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
         {
             if (world.Party.Get(seat) is not { } member || !member.IsAlive()) continue;
             if (Want(seat, now) is not { } spot) continue;
-            Go(member, spot, Vector2.Distance(Flat(member.Position), spot) > (HurriesBackFromTheBait(seat, now) ? HurriesFrom : SprintsFrom) ? AiManager.SprintSpeed : AiManager.RunSpeed);
+            var sprints = waysOn.ContainsKey(seat)
+                || Vector2.Distance(Flat(member.Position), spot) > (HurriesBackFromTheBait(seat, now) ? HurriesFrom : SprintsFrom);
+            Go(member, spot, sprints ? AiManager.SprintSpeed : AiManager.RunSpeed);
         }
     }
 

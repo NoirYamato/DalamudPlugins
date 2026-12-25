@@ -30,6 +30,7 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
     private const float RingOut = 9.0f;
     private const float Rim = 19f;
     private const float WalkSpeed = 4.5f;
+    private const float FirstWalkFrom = 0f, SecondWalkFrom = 87f, ThirdWalkFrom = 125f, ThirdWalkTo = 186f;
     private const float HatchStepIn = 2.2f;
 
     private static readonly IReadOnlyDictionary<UcobSpot, float> RingAtA = new Dictionary<UcobSpot, float>
@@ -50,10 +51,12 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
     private const float HolderAtB = -90f, OffAtB = -155f;
     private const float HolderAtC = 0f, OffAtC = -90f, OffAtCWest = 90f;
 
-    private static readonly Vector2 Middle = new(0f, -0.5f);
+    private static readonly Vector2 BeforeTheHatch = new(-7.5f, 7.0f);
+    private static readonly Vector2 BeforeTheChase = new(-8.5f, 10.0f);
+    private static readonly Vector2 OffTankBeforeTheChase = new(8.0f, 6.0f);
     private static readonly Vector2 Stack = new(0.6f, 3.0f);
-    private static readonly Vector2[] WestRun = [new(-3.2f, 3.6f), new(-6.8f, 7.3f), new(-6.0f, 12.4f), new(-3.0f, 8.5f)];
-    private static readonly Vector2[] EastRun = [new(6.5f, 13.9f), new(9.9f, 10.0f), new(9.4f, 4.9f), new(5.8f, 1.3f)];
+    private static readonly Vector2[] WestRun = [new(-12.9f, 11.0f), new(-16.2f, 7.2f), new(-13.6f, 3.1f), new(-8.5f, 3.1f)];
+    private static readonly Vector2[] EastRun = [new(12.9f, 7.8f), new(15.0f, 11.6f), new(12.7f, 15.9f), new(8.4f, 18.4f)];
 
     private const float LiquidHellApart = 1.16f;
     private const float TwisterStepAfter = 0.05f;
@@ -134,7 +137,7 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
             PartyRole.PhysRangedDps => null,
             _ => At(B, Ring, RingAtB[UcobSeats.SpotOf(seat)]),
         }));
-        moves.Move(n1 + 3.0f, () => Only(PartyRole.PhysRangedDps, RimAt(20f)), jitter: 0f, arrivalTime: n1 + 8.4f);
+        moves.Move(n1 + 3.0f, () => Only(PartyRole.PhysRangedDps, RimAt(FirstWalkFrom)), jitter: 0f, arrivalTime: n1 + 8.4f);
         OnceSheSettles(n1 + 5.5f, () => ai.Move(0f, () => Spots(seat => seat switch
         {
             PartyRole.OffTank => At(Her, TankFromHer, HolderAtB),
@@ -142,11 +145,11 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
             _ => null,
         }), jitter: 0f));
 
-        WalkTheRim(PartyRole.PhysRangedDps, n1 + 8.57f, 20f, 83f, then: 95f);
+        WalkTheRim(PartyRole.PhysRangedDps, n1 + 8.57f, FirstWalkFrom, FirstWalkFrom + 63f, then: SecondWalkFrom);
         Hatch(0, n1 + 14.14f, after: seat => At(B, Ring, RingAtB[UcobSeats.SpotOf(seat)]));
         if (baiter2 == PartyRole.CasterDps)
-            moves.Move(n1 + 14.5f, () => Only(PartyRole.CasterDps, RimAt(95f)), jitter: 0f, arrivalTime: n1 + 20.6f);
-        WalkTheRim(baiter2, n1 + 20.79f, 95f, 158f, then: null);
+            moves.Move(n1 + 14.5f, () => Only(PartyRole.CasterDps, RimAt(SecondWalkFrom)), jitter: 0f, arrivalTime: n1 + 20.6f);
+        WalkTheRim(baiter2, n1 + 20.79f, SecondWalkFrom, SecondWalkFrom + 63f, then: null);
         moves.Move(n1 + 25.6f, () => Only(baiter2, At(B, Ring, RingAtB[UcobSeats.SpotOf(baiter2)])), jitter: 0.3f);
 
         moves.Provoke(n1 + 33.1f, PartyRole.MainTank, () => state.Twintania);
@@ -175,9 +178,9 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
 
         moves.Move(n2 + 0.3f, () => Only(PartyRole.MainTank, C + Vector2.Normalize(C - B) * DragPast), jitter: 0f);
         moves.Move(n2 + 0.5f, () => Only(PartyRole.PhysRangedDps, At(B, RingOut, 50f)), jitter: 0f);
-        moves.Move(n2 + 2.5f, () => Only(PartyRole.PhysRangedDps, RimAt(150f)), jitter: 0f, arrivalTime: n2 + 8.4f);
+        moves.Move(n2 + 2.5f, () => Only(PartyRole.PhysRangedDps, RimAt(ThirdWalkFrom)), jitter: 0f, arrivalTime: n2 + 8.4f);
         moves.Move(n2 + 3.0f, () => Only(PartyRole.OffTank, At(C, TankFromHer, OffAtC)), jitter: 0f);
-        moves.Move(n2 + 5.0f, () => Spots(seat => seat.IsTank() || seat == PartyRole.PhysRangedDps ? null : Middle));
+        moves.Move(n2 + 5.0f, () => Spots(seat => seat.IsTank() || seat == PartyRole.PhysRangedDps ? null : BeforeTheHatch));
         OnceSheSettles(n2 + 5.5f, () => ai.Move(0f, () => Spots(seat => seat switch
         {
             PartyRole.MainTank => At(Her, TankFromHer, HolderAtC),
@@ -185,12 +188,14 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
             _ => null,
         }), jitter: 0f));
 
-        WalkTheRim(PartyRole.PhysRangedDps, n2 + 8.58f, 150f, 213f, then: null);
-        moves.Move(n2 + 13.3f, () => Only(PartyRole.PhysRangedDps, Middle));
+        WalkTheRim(PartyRole.PhysRangedDps, n2 + 8.58f, ThirdWalkFrom, ThirdWalkTo, then: null);
+        moves.Move(n2 + 13.3f, () => Only(PartyRole.PhysRangedDps, BeforeTheHatch));
 
         Hatch(2, n2 + 14.13f, after: _ => Stack);
 
+        moves.Move(n2 + 18.0f, () => Spots(seat => seat.IsTank() || state.Hatches[2].Contains(seat) ? null : BeforeTheChase));
         var firstDrop = n2 + 20.75f;
+        moves.Move(firstDrop - 3f, () => Only(PartyRole.OffTank, OffTankBeforeTheChase), jitter: 0f);
         moves.Move(firstDrop + 0.05f, () => Spots(seat =>
             seat.IsTank() || seat == targeted || state.Hatches[2].Contains(seat) ? null : Stack));
         var run = targeted == PartyRole.OffTank ? EastRun : WestRun;
@@ -199,8 +204,12 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
             var to = run[leg];
             Walk(targeted, firstDrop + leg * LiquidHellApart + 0.05f, () => to, WalkSpeed);
         }
-        moves.Move(firstDrop + 4 * LiquidHellApart + 0.05f,
-            () => Only(targeted, targeted == PartyRole.OffTank ? At(Her, TankFromHer, OffAtCNow) : Stack), jitter: 0f);
+        moves.Move(firstDrop + 4 * LiquidHellApart + 0.05f, () => Spots(seat => seat switch
+        {
+            PartyRole.OffTank => At(Her, TankFromHer, OffAtCNow),
+            _ when seat == targeted => Stack,
+            _ => null,
+        }), jitter: 0f);
 
         moves.Provoke(n2 + 37.3f, PartyRole.OffTank, () => state.Twintania);
         moves.Move(n2 + 37.8f, () => Spots(seat => seat switch
