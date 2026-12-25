@@ -443,10 +443,13 @@ internal sealed class TfvHuman
 
     private static readonly Vector2 NorthWest = new(-17f, -12f), NorthEast = new(17f, -12f), SouthWest = new(-17f, 12f), SouthEast = new(17f, 12f);
 
+    // Past the northern pool of light, which would burst it.
+    private static readonly Vector2[] FromTheNorthEast = [new(6.5f, -10.9f), new(0f, -7.6f)];
+
     private IReadOnlyList<Lead> MyLeads => Seat switch
     {
-        T => [new(DoesAsOthers ? NorthEast : NorthWest, 366.4f, new(DoesAsOthers ? -4f : 4f, -8f), [new(0f, -7.6f)], DoesAsOthers ? TfvPuddle.LightWest : TfvPuddle.LightMiddle)],
-        M => [new(DoesAsOthers ? NorthWest : NorthEast, 366.4f, new(DoesAsOthers ? 4f : -4f, -8f), [new(0f, -7.6f)], DoesAsOthers ? TfvPuddle.LightMiddle : TfvPuddle.LightWest)],
+        T => [new(DoesAsOthers ? NorthEast : NorthWest, 366.4f, new(DoesAsOthers ? -4f : 4f, -8f), DoesAsOthers ? FromTheNorthEast : [new(0f, -7.6f)], DoesAsOthers ? TfvPuddle.LightWest : TfvPuddle.LightMiddle)],
+        M => [new(DoesAsOthers ? NorthWest : NorthEast, 366.4f, new(DoesAsOthers ? 4f : -4f, -8f), DoesAsOthers ? [new(0f, -7.6f)] : FromTheNorthEast, DoesAsOthers ? TfvPuddle.LightMiddle : TfvPuddle.LightWest)],
         H => [new(SouthWest, 367.3f, new(0f, 13f), [], TfvPuddle.LightSouth)],
         _ => [new(SouthEast, 365.1f, new(19f, 0f), [], TfvPuddle.LightEast), new(Vector2.Zero, 368.3f, new(18.6f, 0f), [new(13f, 0.2f), new(14.4f, 7.6f), new(10f, 11.6f)], TfvPuddle.LightSouth)],
     };
@@ -488,7 +491,14 @@ internal sealed class TfvHuman
         var far = by < lead.By.Length ? MathF.Max(Vector2.Distance(next, flame.At) + 1f, flame.RingToCome + 3f) : MathF.Max(Vector2.Distance(next, flame.At) + 2f, flame.RingToCome + 3f);
         var stand = flame.At + way * far;
         for (; far > flame.RingToCome + 1.3f && OnTheFloor(stand) != stand; far -= 0.25f) stand = flame.At + way * far;
-        return RoundARing(flame, stand);
+        return RoundARing(flame, OffTheOthers(flame, stand));
+    }
+
+    // Its partner's comes to the same spot, so it steps out from between the two.
+    private Vector2 OffTheOthers(TfvFlame own, Vector2 stand)
+    {
+        bool IsFine(Vector2 at) => fight.Flames.Up.All(flame => Vector2.Distance(at, flame.At) > flame.RingToCome + (flame == own ? 1.3f : 2.2f));
+        return IsFine(stand) && IsFine(Me) ? stand : TheRoom.Where(IsFine).DefaultIfEmpty(stand).MinBy(at => Vector2.Distance(at, stand) + 0.5f * Vector2.Distance(at, Me));
     }
 
     private Vector2 RoundARing(TfvFlame flame, Vector2 to)

@@ -16,7 +16,8 @@ public static class TfvActions
     public const float DamageDownLasts = 30f;
     public const float BoundByTheBounds = 3f;
     public const float CondemnedFor = 2f;
-    public const float FireResistanceDownByACross = 1.96f, FireResistanceDownByAFlame = 5f;
+    // The fight reads a flame's five seconds as the next one goes off, a hit here as its bar ends, 0.3 s before.
+    public const float FireResistanceDownByACross = 1.96f, FireResistanceDownByAFlame = 4.7f;
     public const float VulnerableAfterAFlame = 60f;
 
     private const float AfterTheBar = CastSpec.ActionEffectOffset;
