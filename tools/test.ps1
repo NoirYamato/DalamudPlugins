@@ -127,6 +127,7 @@ $Buckets = @(
     @{ Name = 'amr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amr&FullyQualifiedName!~HumanTests'); Seconds = 40; Phase = 'Amr' }
     @{ Name = 'aai-ketuduke-human'; Terms = @('FullyQualifiedName~AaiKetudukePartyFinderHumanTests'); Seconds = 600; Human = $true; Phase = 'Aai' }
     @{ Name = 'aai-lala-human'; Terms = @('FullyQualifiedName~AaiLalaPartyFinderHumanTests'); Seconds = 800; Human = $true; Phase = 'Aai' }
+    @{ Name = 'aai-statice-human'; Terms = @('FullyQualifiedName~AaiStaticePartyFinderHumanTests'); Seconds = 740; Human = $true; Phase = 'Aai' }
     @{ Name = 'aai'; Terms = @('FullyQualifiedName~AnoMech.Tests.Aai&FullyQualifiedName!~HumanTests'); Seconds = 40; Phase = 'Aai' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }

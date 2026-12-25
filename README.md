@@ -89,6 +89,7 @@ All using default NA pf strats unless noted otherwise:
 - Another Aloalo Island (Criterion), for a party of four
     - Ketuduke _EU_ [Party finder](https://materiaraiding.com/dungeon/aai), _NA_ [Party finder](https://pastebin.com/RRSG6YAK), from the pull to his last Tidal Roar before the enrage, on Savage's timings, starting at any of its eight parts (no health or enrage)
     - Lala _EU_ Party finder ("Lumpen Cheat Sheet"), _NA_ [Party finder](https://pastebin.com/RRSG6YAK), from the pull to her last Inferno Theorem, on Savage's timings, starting at any of its six parts (no health or enrage)
+    - Statice _EU_ Party finder and _NA_ [Party finder](https://pastebin.com/RRSG6YAK), from the pull to her last swing before her enrage, on Savage's timings, starting at any of her six parts (no health or enrage)
 - Quantum, for a party of four: being built. For now an empty boss room to look round in, The Final Verse's
 
 ## Details
