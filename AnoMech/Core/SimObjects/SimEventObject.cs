@@ -87,6 +87,15 @@ public class SimEventObject : ISimObject, IPositioned
         leavesIn = FadeLasts;
     }
 
+    // What burns on the floor goes by its state: that alone tells whoever reads the client's objects that it no longer hurts.
+    public void BurnOut()
+    {
+        DirectorEObjMod(BurntOut);
+        leavesIn = FadeLasts;
+    }
+
+    private const uint BurntOut = 7;
+
     public void EObjSetState(ushort state, uint unk) => obj?.ActorControl(409, state, unk);
 
     public void DirectorEObjMod(uint state) => obj?.ActorControl(106, state);

@@ -89,8 +89,7 @@ public static class AmtSwordmasterConstants
 
     public static class StatusId
     {
-        // The fight's own row (2518) holds nobody in the sim; this one shows the same.
-        public const ushort Bind = 564;
+        public const ushort Bind = 2518;
         public const ushort DamageDown = 2911;
         public const ushort PhysicalVulnerabilityUp = 2940;
         public const ushort BleedsInTheHeat = 3077;

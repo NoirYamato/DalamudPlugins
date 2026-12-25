@@ -108,14 +108,15 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
         NoSwings(321.0f, float.PositiveInfinity);
         WarpAway(321.90f, Vector2.Zero);
         Raidwide(323.61f, AmtPariActions.LastSpurningFlames);
+        clock.Add(331.34f, () => Pari?.AddStatus(StatusId.Fury, statusParam: StatusParam.Fury));
     }
 
     private SimCharacter? Tank => world.Party.FirstLiving(TheTankFirst);
 
     private IEnumerable<SimCharacter> Living => world.Party.ActiveMembers().Where(member => member.IsAlive());
 
-    private SimEnemy? SpawnHer(Placement stands, SpawnVisibility visibility = SpawnVisibility.Visible) => world.SpawnEnemy(new EnemySpawnConfig(
-        BNpcBaseId: BNpcBaseId.Pari, NameId: BNpcNameId.Pari, Level: Level, Targetable: true, Placement: stands, Visibility: visibility));
+    private SimEnemy? SpawnHer(Placement stands) => world.SpawnEnemy(new EnemySpawnConfig(
+        BNpcBaseId: BNpcBaseId.Pari, NameId: BNpcNameId.Pari, Level: Level, Targetable: true, Placement: stands));
 
     // -- How she moves --
 
@@ -238,7 +239,7 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
             {
                 foreach (var at in spots) up[at] = SpawnProp(BNpcBaseId.FieryBauble, BNpcNameId.FieryBauble, new Placement(at.OnTheFloor(), 0f));
             });
-            clock.Add(lit, () => Each(spots, one => one.AddStatus(StatusId.Shows, statusParam: StatusParam.Lit)));
+            LightsUp(lit, () => spots.Select(at => up.GetValueOrDefault(at)));
             clock.Add(bar, () => Each(spots, one => one.Cast(AmtPariActions.BurningGleam)));
             clock.Add(bar + AmtPariActions.BurningGleam.ReleasesAfter() + ABaubleGoesOutAfter, () => Each(spots, one =>
             {
@@ -254,15 +255,35 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
         }
     }
 
-    // How long a stretch of rug lies where a ride will go (UNVERIFIED).
-    private const float RugLiesFor = 3f;
+    // The status that keeps it lit comes a moment after it lights up.
+    private const float ItsStatusComesAfter = 0.4f;
 
-    private void Rug(float at, Vector2 from, Vector2 to) => clock.Add(at, () =>
+    private void LightsUp(float statusAt, Func<IEnumerable<SimEnemy?>> who)
     {
-        var ends = new[] { from, to }.Select(end => SpawnProp(BNpcBaseId.RugsEnd, 0, new Placement(end.OnTheFloor(), 0f), SpawnVisibility.InvisibleHelper)).ToList();
-        world.Tether(ends[0], ends[1], TetherId.Rug, RugLiesFor);
-        world.Events.Add(RugLiesFor, () => ends.ForEach(end => end?.Despawn()));
-    });
+        clock.Add(statusAt - ItsStatusComesAfter, () =>
+        {
+            foreach (var bauble in who()) bauble?.PlayActionTimeline(TimelineId.BaubleLightsUp);
+        });
+        clock.Add(statusAt, () =>
+        {
+            foreach (var bauble in who()) bauble?.AddStatus(StatusId.Shows, statusParam: StatusParam.Lit);
+        });
+    }
+
+    // How long a stretch of rug lies where a ride will go (UNVERIFIED). Its ends are there well before the rug itself.
+    private const float RugLiesFor = 3f, ItsEndsComeBefore = 1f;
+
+    private void Rug(float at, Vector2 from, Vector2 to)
+    {
+        List<SimEnemy?> ends = [];
+        clock.Add(at - ItsEndsComeBefore, () => ends.AddRange(new[] { from, to }
+            .Select(end => SpawnProp(BNpcBaseId.RugsEnd, 0, new Placement(end.OnTheFloor(), 0f), SpawnVisibility.InvisibleHelper))));
+        clock.Add(at, () =>
+        {
+            if (ends is [{ } one, { } other]) world.Tether(one, other, TetherId.Rug, RugLiesFor);
+        });
+        clock.Add(at + RugLiesFor, () => ends.ForEach(end => end?.Despawn()));
+    }
 
     private void GoOffOn(EnemyAction action, IEnumerable<PartyRole> roles)
     {

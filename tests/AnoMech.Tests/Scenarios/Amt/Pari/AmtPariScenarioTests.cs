@@ -198,6 +198,48 @@ public class AmtPariScenarioTests
         => run.Rows.Where(r => r["kind"] is "ac" or "ac_self" && r["id"] == control)
             .Select(r => (Time(r), Convert.ToUInt32(r["p"].Split(',')[control == HeadMarker ? 0 : 1], 16))).ToList();
 
+    // A client drops what is sent to an actor that has not landed yet.
+    [Test]
+    public void ARugsEndsLieThereBeforeItsLineShows()
+    {
+        var run = Play(null, Random.Shared.Next());
+        var lines = run.Rows.Where(r => r["kind"] == "ac" && r["id"] == TetherLine && Convert.ToUInt32(r["p"].Split(',')[1], 16) == TetherId.Rug).ToList();
+
+        Assert.That(lines, Has.Count.EqualTo(4));
+        Assert.That(lines.Select(line => Time(line) - Time(run.Rows.Last(r => r["kind"] == "spawn" && r["actor"] == line["actor"] && Time(r) <= Time(line)))), Is.All.EqualTo(1f).Within(0.07f));
+    }
+
+    // She is gone from sight, and stays who she was.
+    [Test]
+    public void SheIsOneThroughDoubling()
+    {
+        HashSet<SimEnemy> her = [];
+        var turns = new List<float>();
+        var could = false;
+        Play(null, Random.Shared.Next(), Rolled, probe: p =>
+        {
+            if (State(p).Pari is not { } pari) return;
+            her.Add(pari);
+            if (pari.Targetable != could) turns.Add(p.Time);
+            could = pari.Targetable;
+        });
+
+        Assert.That(her, Has.Count.EqualTo(1));
+        Assert.That(turns.Where(at => at is > 1f and < 320f), Is.EqualTo(new[] { 237.26f, 255.43f }).Within(0.07f));
+    }
+
+    [Test]
+    public void ABaubleLightsUpBeforeItsStatus()
+    {
+        var run = Play(null, Random.Shared.Next());
+        var lights = run.Rows.Where(r => r["kind"] == "ac" && r["id"] == "0x197" && Convert.ToUInt32(r["p"].Split(',')[0], 16) == TimelineId.BaubleLightsUp).ToList();
+        var statuses = run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.Shows}" && r["detail"].Contains($"{StatusParam.Lit}")).ToList();
+
+        Assert.That(statuses, Is.Not.Empty);
+        Assert.That(lights.Select(r => (r["actor"], Time(r))).Order(), Is.EqualTo(statuses.Select(r => (r["actor"], Time(r) - 0.4f)).Order())
+            .Using<(string Actor, float At)>((one, other) => one.Actor == other.Actor && MathF.Abs(one.At - other.At) < 0.07f));
+    }
+
     private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
     [
         (StatusId.FireResistanceDown, 45.63f, 1.96f, 4),
@@ -714,6 +756,17 @@ public class AmtPariScenarioTests
     [Test]
     public void AClonesHalfBurnsOnPastItsTarget()
         => InsideThePart(RegenHealer, AmtPariPart.Doubling, 247.3f, new(-15.5f, -16f)).ShouldKill(AmtPariActions.DoublingsHalf[AmtArm.Right].ActionId, RegenHealer);
+
+    // What is sent of a ride ends where it burns no further.
+    [Test]
+    public void AClonesRideGoesRightAcrossTheFloor()
+    {
+        Dictionary<AmtDouble, Vector2>? ends = null;
+        Play(null, Random.Shared.Next(), Rolled, probe: p => ends = State(p).CloneGoesTo);
+
+        Assert.That(ends!.Select(one => Vector2.Distance(one.Key.Wall.Stands(), one.Value)), Is.EqualTo(Times(4, 40f)).Within(0.01f));
+        Assert.That(ends!.Select(one => one.Key.Wall.LeavesTheFloor(one.Value)).Select(at => MathF.Max(MathF.Abs(at.X), MathF.Abs(at.Y))), Is.EqualTo(Times(4, 19.9f)).Within(0.01f));
+    }
 
     [Test]
     public void PastItsTargetOnItsOtherSideNothingBurns()
