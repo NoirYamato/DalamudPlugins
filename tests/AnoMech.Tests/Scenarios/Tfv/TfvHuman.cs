@@ -116,21 +116,21 @@ internal sealed class TfvHuman
         < 179.7f => Seat == T ? new(0f, -3f) : OutOfTheEruptions(172.6f, InTheHalves),
         < 190.6f => new(0.3f, -0.6f),
         < 202.6f => ThroughTheBounds(1, 190.65f, inPairs: false),
-        < 214.7f => Seen > 212f && DoesAsOthers && Seat is T or M ? new(-3.9f, -1.2f) : BesideTheWall(1),
+        < 214.7f => ItsPairsHalf(BesideTheWall(1)),
         < 239f => Aside(Spot(new(0f, -3f), new(0.8f, 1.9f), new(-0.5f, -1.4f), new(-0.6f, 2.4f)), atMost: 0.4f),
         < 248f => UnderTheBlade(1, 237.53f, new(DoesAsOthers ? -8f : 8f, 1.6f)),
         < 255.2f => WithTheSin(MyPair),
         < 270.3f => WithTheSin(InTheLash(1, 259.41f)),
         < 283.1f => WithTheSin(MyPair),
         < 293.9f => ThroughTheBounds(2, 282.87f, inPairs: true),
-        < 297.5f => MyChainSpot,
+        < 297.5f => AtASprint(MyChainSpot),
         < 311f => WithTheSin(MyPair),
         < 326.6f => new(state.GriefDrainsFirst[0] ? 4.6f : 3f, state.GriefDrainsFirst[0] ? -9.4f : -6f),
         < 341f => BesideTheWall(2),
         < 355f => Aside(new(0.4f, -1.2f), atMost: 0.5f),
         < 396.3f => AmongTheFlameborn,
         < 398.4f => new(0.3f, 0.2f),
-        < 407.4f => UnderTheBlade(2, 397f, new(DoesAsOthers ? -8f : 8f, 0f)),
+        < 407.4f => UnderTheBlade(2, 397f, new(DoesAsOthers == (state.Combos[2].HitsTheMiddle && Seat is T or R) ? 8f : -8f, 0f)),
         < 412.2f => Aside(MyTower, atMost: 0.8f),
         < 421.9f => ThroughTheBounds(3, 410.07f, inPairs: false),
         < 433.15f => InTheLash(2, 421.83f),
@@ -201,7 +201,7 @@ internal sealed class TfvHuman
     // It counts the icicles, so it is no later than a quarter second, and sprints out when it would be.
     private Vector2 ThroughTheBounds(int time, float bar, bool inPairs)
     {
-        hurries = play.Late > OnTheBeat;
+        hurries = play.Late > OnTheBeat || time == 2;
         var roll = state.Bounds[time];
         var gap = roll.LastGaps[0];
         var after = fight.Now - MathF.Min(play.Late, OnTheBeat) - bar;
@@ -226,6 +226,12 @@ internal sealed class TfvHuman
         return out_;
     }
 
+    private Vector2 AtASprint(Vector2 to)
+    {
+        hurries = true;
+        return to;
+    }
+
     // Outside the ring the walls stand on, one quarter at a time.
     private Vector2 RoundTheRing(Vector2 to)
     {
@@ -247,6 +253,14 @@ internal sealed class TfvHuman
         var roll = state.Blazes[time];
         var spot = new Vector2(roll.FirstRunsAlongTheRoom == roll.Mirrored ? 6f : -6f, roll.FirstRunsAlongTheRoom ? -13f : 13f);
         return spot + new Vector2(0f, MathF.Cos(play.AsideBearing * MathF.PI / 180f) * MathF.Min(play.Aside, 0.9f));
+    }
+
+    // Melee in front and ranged behind for the second Blaze's rings; the others all stay where they are.
+    private Vector2 ItsPairsHalf(Vector2 safe)
+    {
+        if (DoesAsOthers || Seen < 211.4f) return safe;
+        if (safe.Y > 0f) return Seat is T or M ? new(MathF.CopySign(3.8f, safe.X), -1.3f) : safe;
+        return Seat is T or M ? safe : safe with { Y = -9.8f };
     }
 
     // West or east of the middle Blade or in between the two others, and out of the fire once it is down.
@@ -310,7 +324,7 @@ internal sealed class TfvHuman
         var x = (lash.Window - 1) * 13.6f;
         if (Seen > mark + 5.5f && state.SpinelashOn[time] != Seat) x = fight.Grief!.Position.X;
         return time == 2
-            ? new(x, Spot(new(0f, -5.4f), new(0f, 1.6f), new(0f, -3.4f), new(0f, 1.1f)).Y)
+            ? new(x, Spot(new(0f, DoesAsOthers ? -5.4f : -3.3f), new(0f, 1.2f), new(0f, DoesAsOthers ? -1f : -2f), new(0f, 1.6f)).Y)
             : new Vector2(x, Spot(new(0f, -4f), new(0f, 1.8f), new(0f, 0.3f), new(0f, 3f)).Y) + new Vector2(MathF.Sin(play.AsideBearing * MathF.PI / 180f) * play.Aside, 0f);
     }
 

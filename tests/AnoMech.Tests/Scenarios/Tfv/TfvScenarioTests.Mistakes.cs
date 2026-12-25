@@ -244,7 +244,7 @@ public partial class TfvScenarioTests
         Assert.That(HitBy(run, ActionId.SpinelashHit).Contains(MeleeDpsA), Is.EqualTo(inside), string.Join(" ", run.Rows.Where(r => r["id"] == $"{ActionId.SpinelashHit}").Select(r => string.Join(",", r.Values))));
     }
 
-    // The tank walks off with the line to itself, the ranged being held where it was marked.
+    // The others are held outside it, the bots' own place being in it.
     [TestCase(true)]
     [TestCase(false)]
     public void ATankAloneInSpinelashLivesOnlyThroughAnInvulnerability(bool invulnerable)
@@ -256,7 +256,7 @@ public partial class TfvScenarioTests
             .. Enumerable.Range(0, 7).Select(i => new Step(92.3f + i * 0.1f, p =>
             {
                 var line = State(p).Fight.Grief!.Position.X;
-                foreach (var role in All.Skip(1)) Stand(p, role, new(line - MathF.CopySign(6f, line), At(p, role).Y));
+                foreach (var role in All.Skip(1)) Stand(p, role, BoundAt(p, role, new(line - MathF.CopySign(6f, line), At(p, role).Y)));
             })),
         ]);
         Assert.That(HitBy(run, ActionId.SpinelashHit), Is.EqualTo(new[] { MainTank }));
