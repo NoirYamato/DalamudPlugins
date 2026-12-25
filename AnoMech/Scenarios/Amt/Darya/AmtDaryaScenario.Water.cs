@@ -84,7 +84,7 @@ public sealed partial class AmtDaryaScenario
         {
             foreach (var puddle in state.Puddles) FromHelper(AmtDaryaActions.Hydrofall, FlatOn(puddle));
         });
-        clock.Add(hydrofall + 1f, () => up.ForEach(puddle => puddle?.FadeOut()));
+        clock.Add(hydrofall + 1f, () => up.ForEach(puddle => puddle?.FadeAway()));
     }
 
     private static Placement FlatOn(Vector2 spot) => new(spot.OnTheFloor(), Geometry.South);
@@ -154,7 +154,7 @@ public sealed partial class AmtDaryaScenario
         clock.Add(at, () =>
         {
             foreach (var spot in spots) FromHelper(action, FlatOn(spot));
-            up.ForEach(one => one?.FadeOut());
+            up.ForEach(one => one?.FadeAway());
         });
     }
 
@@ -191,7 +191,7 @@ public sealed partial class AmtDaryaScenario
         clock.Add(TheTilesGoAt, () =>
         {
             state.DeadlyTiles.Clear();
-            shown.ForEach(tile => tile?.FadeOut());
+            shown.ForEach(tile => tile?.FadeAway());
         });
     }
 
