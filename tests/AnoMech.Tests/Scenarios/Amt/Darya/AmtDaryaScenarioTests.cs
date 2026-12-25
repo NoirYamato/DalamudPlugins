@@ -745,6 +745,7 @@ public class AmtDaryaScenarioTests
 
     // ---- Sea Shackles
 
+    // Put there as it looks: Far Shore's other one would be with the player a moment later.
     [TestCase(RegenHealer, 9.5f, true)]
     [TestCase(RegenHealer, 10.5f, false)]
     [TestCase(PhysRangedDps, 4.6f, false)]
@@ -752,7 +753,7 @@ public class AmtDaryaScenarioTests
     public void AShackleHurtsBothWhoStandWrong(PartyRole player, float apart, bool hurts)
     {
         var partner = player == RegenHealer ? MainTank : MeleeDpsA;
-        var run = Standing(player, AmtDaryaPart.SeaShackles, 287.1f, (p, _) => At(p, partner) + apart * Vector2.Normalize(-At(p, partner)), 288.4f);
+        var run = Standing(player, AmtDaryaPart.SeaShackles, 287.45f, (p, _) => At(p, partner) + apart * Vector2.Normalize(-At(p, partner)), 288.4f);
 
         foreach (var role in new[] { player, partner })
             Assert.That(HitsOn(run, role, ActionId.Explosion, 287.51f), Is.EqualTo(hurts ? 1 : 0), $"{role}");
