@@ -37,7 +37,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     private readonly DsrP6NidhoggHraesvelgrSettingsWindow settingsWindow = new();
 
     // The dragons' track starts as they show.
-    private static readonly DsrMusic Music = new(BgmId.RevengeTwofold, -0.16f);
+    private static readonly PhaseMusic Music = new(BgmId.RevengeTwofold, -0.16f);
     private float StartsAt => DsrP6NidhoggHraesvelgrParts.FightClock(settingsWindow.Overrides.StartsWith);
     public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
 

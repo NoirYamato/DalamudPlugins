@@ -43,4 +43,31 @@ public class ArenaBoundaryTests
         }, new TimelineRunOptions { GodMode = true, EachFrame = game => game.GodMode = game.World.Events.Elapsed < 3f });
         Assert.That(run.Deaths.Select(d => d.Time), Is.EqualTo(new[] { 3f }).Within(TimelineRun.FrameLate));
     }
+
+    // Whoever stands out there as the run ends is still past the next run's edge.
+    [Test]
+    public void ALiftedEdgeKillsNobodyAndTheNextRunStartsEveryoneInside()
+    {
+        using var run = new PracticeRun(world =>
+        {
+            world.Events.Add(1f, () =>
+            {
+                world.LiftArenaBoundary();
+                foreach (var member in world.Party.ActiveMembers()) member.TeleportTo(new Placement(new Vector3(22f, 0f, 0f), 0f));
+            });
+            world.Events.Add(3f, () => { });
+        });
+        run.StartInZone(run.Params());
+        run.Until(() => run.Game.Status == SessionStatus.Succeeded);
+        Assert.That(run.Game.World.Party.ActiveMembers().Select(m => m.Position.X), Is.All.EqualTo(22f).Within(0.1f));
+
+        run.Game.StartScenario(run.Params());
+        run.For(0.5f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Started, Has.Count.EqualTo(2));
+            Assert.That(run.Game.World.Party.ActiveMembers().Count(m => m.IsAlive()), Is.EqualTo(8));
+            Assert.That(run.Game.World.Party.ActiveMembers().Select(m => m.Position.X), Is.All.LessThan(20f));
+        });
+    }
 }

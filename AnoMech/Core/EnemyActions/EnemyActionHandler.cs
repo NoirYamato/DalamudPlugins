@@ -51,6 +51,8 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         if (location is null) target ??= caster;
         DiagnosticLog.Info(
             $"[EnemyAction] Cast: {Natives.Data.ActionName(id)} ({id}) by {CasterName} from ({caster.Position.X:F1},{caster.Position.Z:F1}) castSeconds={castTime:F2}.");
+        if (caster.EntityId == 0)
+            DiagnosticLog.Warn($"[EnemyAction] {id} by {CasterName}: the client has no such actor, so none of it shows.");
 
         if (castTime > 0f)
         {
@@ -229,13 +231,20 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             var who = outcome.Target;
             if (outcome.Push is { } push)
             {
-                // A player's client slides itself by the row; an NPC goes as far as the server lets it.
+                // A player's client slides itself by the row, up to the map's wall; an NPC goes as far as the server lets
+                // it, and a bot to the wall the scenario names.
                 Schedule(push.Delay ?? action.Timing.ImpactDelay, () =>
                 {
-                    if (push.KnockbackRow is { } row && who is ISimPartyMember) who.Knockback(push.From, row);
+                    var stopsAtAWall = who is SimPartyNpc && world.BotKnockbackStopRadius is not null;
+                    if (push.KnockbackRow is { } row && who is ISimPartyMember && !stopsAtAWall) who.Knockback(push.From, row);
                     else if (push.Speed > 0f)
                     {
-                        var distance = who is ISimPartyMember ? push.Distance : world.NpcPushDistance(who.Position, push.From, push.Distance);
+                        var distance = who switch
+                        {
+                            SimPartyNpc => world.BotPushDistance(who.Position, push.From, push.Distance),
+                            ISimPartyMember => push.Distance,
+                            _ => world.NpcPushDistance(who.Position, push.From, push.Distance),
+                        };
                         who.Push(push.From, distance, distance / push.Speed);
                     }
                 });

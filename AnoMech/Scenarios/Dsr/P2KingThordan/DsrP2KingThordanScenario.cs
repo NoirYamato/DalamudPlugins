@@ -19,7 +19,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
 {
     public string Name => "King Thordan";
     public IPhase Phase => DsrZone.P2;
-    private static readonly DsrMusic Music = new(BgmId.KnightsOfTheRound, 1.12f);
+    private static readonly PhaseMusic Music = new(BgmId.KnightsOfTheRound, 1.12f);
     public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
     private float StartsAt => DsrP2KingThordanParts.FightClock(settingsWindow.Overrides.Part);
 

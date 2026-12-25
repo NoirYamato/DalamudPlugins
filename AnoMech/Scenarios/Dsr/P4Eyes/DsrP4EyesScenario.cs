@@ -34,7 +34,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     // The track comes in 3.65 s into a whole run, after a silence.
-    private static readonly DsrMusic Music = new(BgmId.TheEyes, -8.35f);
+    private static readonly PhaseMusic Music = new(BgmId.TheEyes, -8.35f);
     public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
     private float StartsAt => DsrP4EyesParts.FightClock(settingsWindow.Overrides.Parts ?? StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP4EyesParts.All));
 

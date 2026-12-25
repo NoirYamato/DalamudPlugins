@@ -19,12 +19,13 @@ public class SimNpc : SimCharacter
     // somebody else's actor.
     protected void DetachSlot() => proxy = null;
 
-    // The engine creates a packet-spawned actor a few frames after the spawn packet, so the
-    // wrapper polls its reserved slot each tick. Failed = nothing arrived within
-    // PacketSpawnTimeoutFrames, or the slot holds somebody else's actor.
+    // The engine creates a packet-spawned actor a few frames after the spawn packet, three a frame however
+    // many were sent at once, so the wrapper polls its reserved slot each tick. Failed = nothing arrived within
+    // PacketSpawnTimeoutFrames, far past what every slot in the table at once takes, or the slot holds somebody
+    // else's actor. A wrapper given up on sends nothing from then on, whatever the engine still makes in its slot.
     public bool PacketSpawnPending { get; private set; }
     public bool PacketSpawnFailed { get; private set; }
-    private const int PacketSpawnTimeoutFrames = 20;
+    private const int PacketSpawnTimeoutFrames = 90;
     protected int PacketSpawnFrames { get; private set; }
     private uint packetEntityId;
     private Placement packetSpawnPlacement;
@@ -54,7 +55,7 @@ public class SimNpc : SimCharacter
             PacketSpawnPending = false;
             PacketSpawnFailed = true;
             Natives.BattleCharas.ReleaseSlot(chara.Slot);
-            DiagnosticLog.Warn($"[SimNpc.PacketSpawn] 0x{packetEntityId:X}: nothing arrived at slot {chara.Slot} within {PacketSpawnFrames} frames -- the engine dropped the spawn.");
+            DiagnosticLog.Warn($"[SimNpc.PacketSpawn] 0x{packetEntityId:X}: nothing arrived at slot {chara.Slot} within {PacketSpawnFrames} frames -- nothing it casts will show.");
             return;
         }
         PacketSpawnPending = false;

@@ -17,8 +17,8 @@ public static class TopP2Actions
     private static readonly VulnSpec SolarRayVulnerability = TankPresses.InvulnerabilityStatuses.Aggregate(
         VulnSpec.None.VulnerableTo(StatusId.MagicVulnerabilityUp), (spec, statusId) => spec.ProtectedBy(statusId));
 
-    // The two rays go off together, so the vulnerability is put on as each hits, where the other one still finds it.
-    // UNVERIFIED: that a tank in both rays dies (no log shows one there), and both rays' damage delay.
+    // The two rays go off together, so the vulnerability is put on as each hits, where the other one still finds it: a tank
+    // in both dies.
     private static EnemyAction SolarRay(uint actionId) => new(actionId)
     {
         Effects =
@@ -26,7 +26,7 @@ public static class TopP2Actions
             Damage(SolarRayVulnerability, TankBuster),
             ApplyStatus(StatusId.MagicVulnerabilityUp, P2Duration.SolarRayVulnerability),
         ],
-        Timing = new() { ImpactDelay = 0.6f },
+        Timing = new() { ImpactDelay = 1.1f },
         DeathExplanation = "Solar Ray is a tank buster round each Omega's target: only a tank may stand in one, and only in one",
     };
 

@@ -48,8 +48,8 @@ change:
   strat under LPDU's name and group, listed first in `AiStrats`; upstream's strat is index 1 and gains
   `Group => "NA"`, which its Tuufless strat, a subclass at index 2, inherits;
 - TOP P5 Run: Dynamis (below): upstream's Delta, Sigma and Omega played as one, "Run: Dynamis"
-  (`Scenarios/Top/P5RunDynamis/`), with Omega's Solar Rays and swings between them (`TopP5Actions.cs`, kept out of
-  upstream's `TopActions.cs`); in upstream's three scenarios a `Play` that takes up the Omega the part before left and
+  (`Scenarios/Top/P5RunDynamis/`), with Omega's Solar Rays and swings between them and Blind Faith after them (`TopP5Actions.cs` and
+  `TopP5Constants.cs`, kept out of upstream's `TopActions.cs` and `TopConstants.cs`); in upstream's three scenarios a `Play` that takes up the Omega the part before left and
   rolls from a fork of the run's stream, in Omega's the second Hello World's order dealt as the first goes off, a hook in
   Sigma's strat for its signs (`PlaceSigns`), and in Sigma's and Omega's overrides and States a pin of the seats the part
   before left Quickening Dynamis on (`TopDynamis.cs`); upstream's three entries off the menu, their files and tests
@@ -316,6 +316,9 @@ change:
 - upstream's `ScenarioSettingsSync` leaves out only the rows it can't read, not the whole scenario's settings (Setup
   memory and Rotate);
 - in upstream's `SimEventObject`, `FadeAway`, a fade that also takes the object off (What a hit shows before it lands);
+- in upstream's `SimNpc`, a spawn is waited for 90 frames rather than 20 (Sent before a spawn lands, below); in its
+  `SimWorld`, `LiftArenaBoundary` and `StopBotKnockbacksAt`, and a start offset on its change of track (TOP P5 Run: Dynamis
+  and P3, below);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
   once it does (Sent before a spawn lands, below);
 - `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
@@ -987,7 +990,7 @@ Every phase speaks the lines its fight does, by the right speaker, for as long a
 - `SpokenLinesTests` holds every phase's lines in order with their speaker, length and time; `FruLinesTests` FRU's. A line that moves
   or is added goes into its table.
 - Not played, since the fight says them outside what the sims play: TEA 24013 to 24015 (between P3 and P4), TOP 35816
-  (after P4), 35820 (after P5), 35821 (5 s before P6 opens), Kefka's 45520 (7 s before
+  (after P4), 35821 (5 s before P6 opens), Kefka's 45520 (7 s before
   DMU P3), 45534 to 45536 (between DMU P4 and P5), 45546 (after the end of our P3), 45545 (after the end of our P5), DSR
   32615 (between P6 and P7) and 32613 (after P7's fall), and what only an enrage or a wipe draws.
 - In-game checks owed: that the boxes, chat lines and barks come once each, the narrator's box, the barks' voices.
@@ -2040,15 +2043,18 @@ agree with where we hit (every fight checked on 2026-12-24).
   fight is over for whoever follows it once its boss is gone.
 - What can be hit in the fight is targetable, its rocks too (AMT Lone Swordmaster), and a prop that lights up plays its timeline
   as well as its status.
-- An action whose animation runs from its caster to its target (TOP P4's stack marker, 22393) shows nothing from
-  `SpawnVisibility.InvisibleHelper`, which the client never draws: no ring on the target either. Its caster is a helper spawned
-  `Visible` with `ModelCharaId: EnemySpawnConfig.UnseenBody`. The fight's own caster is the plain helper; why it shows there
-  and not from ours is unknown. A hit that hangs on its caster's spot alone shows from an invisible helper.
+- When a hit shows nothing in game, first look in dalamud.log for its caster: one the client never got casts into nothing, with
+  a warning (Sent before a spawn lands).
 - `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
 
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to
 it before (`SimNpc.PacketSpawnPending`; `FakeBattleCharas.PacketSpawnFrames` models it, 0 frames unless a test asks).
+- It makes three spawned actors a frame at most, in the order they were asked for, so the last of 62 takes 21 frames.
+  `SimNpc` waits 90 frames before it gives one up; at upstream's 20, a phase that opens on more than 57 lost the last ones, and
+  all they cast, with no sign but a line in the log (TOP P4's stack markers and line stacks). `FakeBattleCharas.SpawnsPerFrame`
+  models it, and `ShownEnemiesTests` plays every strat so and fails on an enemy given up on. A cast from an actor the client
+  doesn't have warns in the log (`EnemyActionHandler`).
 - `SimEnemy` holds back its target and whether it can be targeted until the client has it, so a scenario may give both on
   the spawn's own frame. `ShownEnemiesTests` plays every strat on the menu and every later start with spawns landing
   late, and holds what each enemy shows to what the sim has. The `OnceThere` calls and the looks for a landed boss that
@@ -2147,8 +2153,8 @@ NA strat and tests kept. One strat, EU `[LPDU] Light PF`; party-only, no solo or
   the middle at 1.73, facing south, and turn targetable at 2.80; Firewall's two bars 4.00, their forms 6.59, the Packet
   Filters 7.75 (only shown: F on the four who stood nearer Omega-M at 6.99 and M on the other four); at 9.13 Omega-M
   turns to the main tank and Omega-F to the off tank; the Solar Rays 10.16, each a 5 y tank buster
-  round its Omega's target with Magic Vulnerability Up for 4 s, so a non-tank in one dies, and a tank in both
-  (UNVERIFIED); their swings 19.79, 22.82 and 25.85.
+  round its Omega's target with Magic Vulnerability Up for 4 s, so a non-tank in one dies, and a tank in both;
+  their swings 19.79, 22.82 and 25.85.
 - Party Synergy is upstream's scenario's `Play`, from 26.65 (its own clock's zero; its bosses' casts 1.88 s later) to
   63.15, on the run's two Omegas, with the scenario's first strat (NoirMech's `[LPDU] BPOG/GOPB`) and its settings rows,
   rolled from a fork of its own (`"top-p2-party-synergy"`).
@@ -2294,8 +2300,10 @@ party-only, no solo or multiplayer.
   Monitors begin. A later start spawns its own Omega, as the part's own scenario does.
 - The intermission's arm sets warp out a second after their blows (UNVERIFIED), so they don't stand on into Hello
   World.
-- UNVERIFIED: that the phase's track starts with the intermission (a later start plays it from its part's place on the
-  phase's clock).
+- Music: P2's track (963) plays on, 137.2 s in as the phase starts, until P3's (950) comes in at 12.25, as Omega-M goes. A
+  later start has it as far in as the fight does by then, less the 1.45 s the client takes to bring a track up
+  (`PhaseMusic.ClientsDelay`, from one clear's sound). UNVERIFIED: that the client takes that long over our own change
+  of track too.
 - Each part's bot movement is still held by its own suites (the Intermission's, Hello World's and the Monitors' human
   and margin tests); `TopP3OmegaReconfiguredTests` holds the hand-overs (one Omega casting each part's opening at its
   time, its swings at the main tank across both, a later start's roll and its own Omega, the helpers leaving). The soak
@@ -2312,7 +2320,9 @@ and Wave Repeater ids); unmeasured values and rules are marked UNVERIFIED there 
   31610, model state 0x0B), and takes the middle facing north at 18.3s.
 - The arena opens on P3's floor (79) and turns at 7.5s to the phase's own (89: a pale purple floor lit with circuits,
   static outside), seen in game to match a clear. The shell round the arena (map effect slot 0x14) fades in at 5s and out
-  at 67.1s. BGM 950 carries on from P3 and stops at 65.1s.
+  at 67.1s. BGM 950 carries on from P3 and stops at 65.1s. In the fight it is anywhere from 157.7
+  to 170.1 s in as this phase starts, since P3 ends on Omega's health; the sim starts it at 159.5 s
+  (the user's word, 2026-12-25: normal).
 - The Wave Cannon cast is at 19.5s. Three rounds: each aims a line from the centre at every player; just after, each
   player's beam fires from the centre toward where that player stands then, so it can leave the aimed line; the repeats
   resolve down the aimed lines 5.3s after the aim, then the two line stacks toward their marked players; Wave
@@ -2322,11 +2332,10 @@ and Wave Repeater ids); unmeasured values and rules are marked UNVERIFIED there 
   Repeater's cast), beams at 35.32 and 45.56s, line stacks at 40.21 and 50.46s, the second Wave Repeater's rings at
   52.15, 54.2 and 56.25s. The repeats cast from the aim, but their orange lines only flash, 4.4-4.8s into the cast
   (`P4Duration.RepeatOmenDelay`, UNVERIFIED; past 4.55s a pause would hide them).
-- The stack marker is the animation of an instant action (22393) on its target: a ring there and a beam to it from the body
-  of whoever casts it. Seen in game: from an invisible helper, which has no body, none of it shows, and from Omega it does,
-  whatever the lock. So two helpers of their own cast it, drawn with nothing to see (`EnemySpawnConfig.UnseenBody`), at the
-  centre. UNVERIFIED in game with that body. The beams, repeats, line stacks and rings hang on their caster's spot alone and
-  do show from invisible helpers.
+- The stack marker is the animation of an instant action (22393) on its target: a ring there and a beam to it from its
+  caster, a pooled helper in the middle, as in the fight. The phase opens on 60 actors, more than the client makes in
+  20 frames, so until 2026-12-25 its last helpers were never there and neither the markers nor the line stacks showed
+  (Sent before a spawn lands).
 - The melee limit break 3: the gauge is full as he shuts down, and one has to land on him from his return (10.1s) until
   the Blue Screen's bar ends (57.1 to 65.1s), or the Blue Screen wipes the party at 66.2s (UNVERIFIED, since no clear shows
   him left with health). The first melee's bot presses it at 10.5s, or the second's by the settings; a human on it
@@ -2481,12 +2490,22 @@ or multiplayer.
   (`DoubleDynamisPin`); otherwise, and on a later start, the part rolls its own.
 - Between the parts, what upstream's three leave out: Omega-M shows at 15.38 and turns targetable on the main tank at
   16.46; four Solar Rays (19.59, 101.48, 190.85, 274.07), each a tank buster on Omega's target with Magic Vulnerability
-  Up for 4 s, and its second hit 8.14 s on, with no bar, on whoever Omega targets then, which kills a carrier of the
+  Up for 4 s from its ActionEffect and head marker 343 on that tank as its bar starts, and its second hit 8.14 s on, with no bar, on whoever Omega targets then, which kills a carrier of the
   first's vulnerability short of a tank's invulnerability (`TopP5Actions`; each form has a pair of its own, since on
   Omega-M's body Omega-F's ray plays a warp and not a ray); Omega's warp back to the middle right before each Run:
   ****mi* cast (34.93, 206.27; Sigma's is in its own timeline); and two swings after each pair of rays,
   Omega-M's (7C01) after the first two and Omega-F's (7C02) after the last two, 30.77 and 33.81, 112.66 and 115.70,
   202.02 and 205.06, 285.25 and 288.28.
+- The end, Blind Faith, as every logged pull has it: the arena's deadly edge goes at 289.31 (map effect slot 0), so nobody
+  dies past it from then on (`SimWorld.LiftArenaBoundary`, which still puts the player back inside for the next run); Omega
+  warps to the middle at 289.45, drops its target and takes no Provoke; its line at 290.59; Blind Faith's bar from 290.68, facing south, and at
+  its end (300.64) Omega turns untargetable. A helper's 32626 (bar 300.73) hits everyone at 301.89: a hit nobody dies of,
+  Down for the Count, and Knockback row 79, 50 y the way the caster faces, which knockback immunity doesn't stop. The wall
+  22.48 y out stops the throw: a bot's through `SimWorld.StopBotKnockbacksAt`, the player's own by the map (UNVERIFIED in
+  game). The track stops at 303.41. The fight's check on Omega's health isn't played, nor what a party that fails it
+  gets (no log shows one). The strat gathers everyone in front of Omega from 288.9. The sim lets the party up 6 s after
+  the hit, where the fight holds it down through the cutscene into P6.
+- Music: silence until P5's track (964) comes in at 16.46, as Omega-M turns targetable; a later start as P3's.
 - The tanks: LPDU's TOP mitigation sheet by the two tanks' jobs (the user's source, 2026-12-19;
   `TopP5RunDynamisTankPlan`). Two rays are taken whole, both hits, by one tank under its invulnerability, and the
   other two are swapped, the second hit going to the other tank by its Provoke: with a paladin, the paladin (the off
@@ -2504,15 +2523,16 @@ or multiplayer.
   "Resolve your own actions" off too (`HeardInvulnerabilities`).
 - A later start spawns Omega as the part before leaves it (from Sigma Omega-M targetable on the off tank, from Omega
   Omega-F's form on the main tank) and puts the party where the strat's last move before the start sent it.
-- UNVERIFIED: that the phase's track starts with Omega-M's arrival, the rays' damage delay (0.6 s), and every strat spot
-  and time between the parts.
+- UNVERIFIED: every strat spot and time between the parts.
 - Each part's bot movement is still held by its own suites (Delta's and Omega's LPDU human and margin tests);
   `TopP5RunDynamisTests` holds the run (one Omega through the phase, each ray on the tanks the sheet gives their jobs,
   with the player in either tank seat on each tank job and on a non-tank job, the Dynamis carried on, a later start's
-  roll and tank, each tank's mistake at the rays, and a human tank's own invulnerability taking both hits), and
+  roll and tank, each tank's mistake at the rays, a human tank's own invulnerability taking both hits, each first hit's
+  marker, and Blind Faith's times, its throw and who is down after it), and
   `TopP5RunDynamisTankPlanTests` the sheet's row for every pair of tank jobs. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Run&Name~Dynamis`.
-- In-game checks owed: Omega-M's arrival and Omega-F's form on a later start, the rays' bars and second hits, the
+- In-game checks owed: Blind Faith (the last warp, the player's throw against the wall and lying down, getting up again), the
+  music's start, Omega-M's arrival and Omega-F's form on a later start, the rays' bars, markers and second hits, the
   swings, the Provokes and invulnerabilities, and a start at each part.
 
 ## TOP P6
@@ -2782,7 +2802,7 @@ that is multiplayer. The rest are party-only, no solo.
   moves no other. A mechanic that never picks a tank says so on a tank's seat and drops its pick (`DsrSettings`).
   Picks no deal can give are `SettingsConflicts`. `Parts` on a phase's overrides (internal) pins where a headless run
   starts.
-- `DsrMusic` brings a phase's track in on its clock, a later start as far into it.
+- `PhaseMusic` (`Scenarios/`, TOP's phases too) brings a phase's track in on its clock, a later start as far into it.
 - Tests: for each phase `Dsr<phase>ScenarioTests` (every cast, hit, status, marker and tether at its time, one mistake
   at a time, each later start against the whole run of its seed), some with a `StateTests` for the rolls, and the
   human suite `Dsr<phase>LpduHumanTests`: a human in every seat, up to half a second late, on its spots or a yalm off,

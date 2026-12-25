@@ -34,7 +34,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     // His track starts as he turns targetable. UNVERIFIED: taken from the phase before, whose own does.
-    private static readonly DsrMusic Music = new(BgmId.Dragonsong, -0.47f);
+    private static readonly PhaseMusic Music = new(BgmId.Dragonsong, -0.47f);
     private const float LastTrackStopsAt = -3.51f;
     private float StartsAt => DsrP7DragonKingParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP7DragonKingParts.All));
     public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);

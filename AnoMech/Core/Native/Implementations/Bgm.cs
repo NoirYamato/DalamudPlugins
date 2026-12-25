@@ -49,11 +49,11 @@ internal sealed unsafe class Bgm : IBgm
         Play(current, secondsIn);
     }
 
-    public void Switch(ushort bgmId)
+    public void Switch(ushort bgmId, float secondsIn = 0f)
     {
         if (current == 0 || bgmId == current) return;
         FadeOutPlayer();
-        Play(bgmId);
+        Play(bgmId, secondsIn);
     }
 
     public void Reset()

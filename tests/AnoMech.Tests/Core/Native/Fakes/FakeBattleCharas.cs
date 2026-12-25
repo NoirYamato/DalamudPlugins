@@ -36,6 +36,12 @@ internal sealed class FakeBattleCharas : IBattleCharas
     // by default.
     public (int Min, int Max) PacketSpawnFrames { get; set; }
 
+    // How many actors the engine makes a frame from the spawn packets it holds, in the order they came; no limit by
+    // default. The game's is GameSpawnsPerFrame.
+    public int? SpawnsPerFrame { get; set; }
+
+    internal const int GameSpawnsPerFrame = 3;
+
     // What was sent to a spawn packet's actor before it arrived, which the client drops.
     private readonly List<string> dropped = [];
 
@@ -221,16 +227,18 @@ internal sealed class FakeBattleCharas : IBattleCharas
 
     internal void Tick(float deltaSeconds)
     {
-        for (var i = arriving.Count - 1; i >= 0; i--)
+        var made = 0;
+        for (var i = 0; i < arriving.Count;)
         {
             var (slot, actor, frames) = arriving[i];
-            if (frames > 1)
+            if (frames > 1 || made == SpawnsPerFrame)
             {
-                arriving[i] = (slot, actor, frames - 1);
+                arriving[i++] = (slot, actor, Math.Max(1, frames - 1));
                 continue;
             }
             arriving.RemoveAt(i);
             slots[slot] = actor;
+            made++;
         }
         Player.Tick(deltaSeconds);
         foreach (var actor in slots) actor?.Tick(deltaSeconds);
