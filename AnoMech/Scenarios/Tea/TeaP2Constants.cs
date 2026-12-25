@@ -313,19 +313,21 @@ public static class TeaP2Constants
         public const float FrozenTornadoLeavesAfter = 1f;
         // A tornado the ice did not freeze, or Flarethrower did not burn, floods the arena this long after the wave that
         // raised it, so the second one floods well after the cone missed it. UNVERIFIED for the first, which was never
-        // seen left standing; the third leaves with Gavel's clearing before it would.
+        // seen left standing; the third leaves with the Gelid Gaol before it would.
         public const float TornadoFloodsAfterItsWave = 25.73f;
 
         // Each counted from when the action named goes out: the Final Judgments after Verdict; Cruise Chaser's
         // Invincibility and his Plasma Shield after Limit Cut, and the end of what Limit Cut lit on him after Whirlwind;
-        // Flarethrower's cone after its bar, and a tornado it burnt leaving after the cone; Gavel's clearing. UNVERIFIED: that the clearing takes the statuses with it.
+        // Flarethrower's cone after its bar, and a tornado it burnt leaving after the cone; the Gelid Gaol and the third
+        // tornado starting to fade after Propeller Wind, both gone half a second on; and Gavel's clearing taking the statuses.
         public const float FinalJudgmentAfterVerdict = 0.8f;
         public const float InvincibleAfterLimitCut = 0.62f;
         public const float PlasmaShieldAfterLimitCut = 3.2f;
         public const float LimitCutLookEndsAfterWhirlwind = 0.8f;
         public const float FlarethrowerConeAfterItsBar = 0.36f;
         public const float BurntTornadoLeavesAfter = 1.24f;
-        public const float GavelClearsAfter = 2.2f;
+        public const float GelidGaolFadesAfterTheWind = 3.1f;
+        public const float GavelClearsAfter = 2.05f;
         public const float FinalJudgmentAfterGavelsCast = 4.98f;
         // Limit Cut holds Cruise Chaser on into Whirlwind's bar, as Optical Sight holds him into Photon's. UNVERIFIED: that
         // the hold is the bar's own.

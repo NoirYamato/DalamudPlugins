@@ -736,14 +736,16 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // -- Propeller Wind --
     // Cruise Chaser's bar, cast at nobody from where he stands; he holds still through it and P2Duration.CruiseChaserHolds
     // after it. As it ends, every living player he can see from there dies, short of a tank's invulnerability: only the
-    // Gelid Gaol hides anyone (TeaP2GelidGaol.HiddenFrom). It shows no hit on anyone. UNVERIFIED: that it kills whom he
-    // sees; nobody he could see was ever caught by it.
+    // Gelid Gaol hides anyone (TeaP2GelidGaol.HiddenFrom). It shows no hit on anyone. P2Duration.GelidGaolFadesAfterTheWind
+    // after it goes off the gaol fades, and every tornado still standing with it, whatever Gavel finds. UNVERIFIED: that it
+    // kills whom he sees; nobody he could see was ever caught by it.
     public void PropellerWind(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
             if (CruiseChaser.Enemy is not { } cruiseChaser || !cruiseChaser.IsAlive()) return;
             cruiseChaser.Cast(Actions.PropellerWind);
             world.Events.Add(Actions.PropellerWind.ResolvesAfter(), () => TheWindFindsWhomHeSees(cruiseChaser), file, line);
+            At(castAt + Actions.PropellerWind.ReleasesAfter() + P2Duration.GelidGaolFadesAfterTheWind, TheGaolAndTheTornadoesLeave, file, line);
         }, file, line);
 
     private void TheWindFindsWhomHeSees(SimEnemy cruiseChaser)
@@ -757,18 +759,26 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         verdicts.Deal();
     }
 
+    private void TheGaolAndTheTornadoesLeave()
+    {
+        if (!Played) return;
+        Gaol.Leave();
+        foreach (var tornado in tornadoes.Where(tornado => !tornado.Gone)) tornado.Leave();
+    }
+
     // -- Gavel --
     // Brute Justice's bar, a raidwide that hurts nobody. As it ends, a living player that does not carry the Nisi its
     // Final Judgment names kills everyone, each death dealt as Final Sentence, whatever covers them: so every colour lost
-    // earlier in the fight is paid for here, unless every seat judged that colour has died too. Otherwise, on the run's
+    // earlier in the fight is paid for here, unless every seat judged that colour has died too. Either way, on the run's
     // clock P2Duration.GavelClearsAfter after it goes out, every Nisi, Final Judgment, Penalty III, compressed debuff and
-    // Resistance Down is taken off, and the Gelid Gaol and every tornado still standing leave; until then the Nisi still
-    // pass and clash. UNVERIFIED: that a player without its colour wipes the party, never seen.
+    // Resistance Down is taken off: a run under godmode goes on past the wipe, and carries nothing further. Until then the
+    // Nisi still pass and clash. UNVERIFIED: that a player without its colour wipes the party, never seen.
     public void Gavel(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
             if (BruteJustice.Enemy is not { } bruteJustice || !bruteJustice.IsAlive()) return;
             bruteJustice.Cast(Actions.Gavel);
+            At(castAt + Actions.Gavel.ReleasesAfter() + P2Duration.GavelClearsAfter, TheClearing, file, line);
             world.Events.Add(Actions.Gavel.ResolvesAfter(), () =>
             {
                 if (!Played) return;
@@ -779,7 +789,6 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
                     return;
                 }
                 BruteJusticeSays(castAt + P2Duration.FinalJudgmentAfterGavelsCast, P2BattleTalkId.FinalJudgmentPassed, file, line);
-                At(castAt + Actions.Gavel.ReleasesAfter() + P2Duration.GavelClearsAfter, TheClearing, file, line);
             }, file, line);
         }, file, line);
 
@@ -789,8 +798,6 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         if (!Played) return;
         Nisi.Clear();
         Compressed.Clear();
-        Gaol.Leave();
-        foreach (var tornado in tornadoes.Where(tornado => !tornado.Gone)) tornado.Leave();
     }
 
     // -- The end --

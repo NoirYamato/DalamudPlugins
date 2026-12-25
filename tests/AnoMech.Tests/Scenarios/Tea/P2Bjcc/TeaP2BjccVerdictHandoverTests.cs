@@ -326,8 +326,8 @@ public class TeaP2BjccVerdictHandoverTests
 
     // Under godmode, on the board's roll, the first water's healer is a human from 34.3, after the third stacks, that
     // stays on its spot from them and never joins its carrier: Gavel finds its colour missing and kills everyone, which
-    // godmode only reports, so nothing is cleared and the Nisi stay on. At 57.5 it walks off for its spot for the punch,
-    // round whoever it must not meet. The planner stood down at 57.05 all the same: it moves nobody after that, so no bot
+    // godmode only reports, and its clearing takes every Nisi all the same, so nobody clashes in the Super Jump part. At
+    // 57.5 it walks off for its spot for the punch. The planner stood down at 57.05: it moves nobody after that, so no bot
     // steps aside for the human or walks back to the line-up, and every bot is on its own spot for the punch by the part's
     // 5.0.
     [Test]
@@ -354,7 +354,8 @@ public class TeaP2BjccVerdictHandoverTests
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(chat.Any(line => line.Contains(TeaP2Nisi.NotHeldAsJudged)), Is.True, () => $"Gavel's wipe heard:{Environment.NewLine}{string.Join(Environment.NewLine, chat)}");
-        Assert.That(stillHeld, Is.Positive, "seats still holding a Nisi as the Super Jump part begins");
+        Assert.That(stillHeld, Is.Zero, "seats still holding a Nisi as the Super Jump part begins");
+        Assert.That(chat.Where(line => line.Contains(TeaP2Nisi.TookASecondNisi)), Is.Empty, "nobody clashes");
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems));
     }
 
