@@ -129,9 +129,10 @@ $Buckets = @(
     @{ Name = 'aai-lala-human'; Terms = @('FullyQualifiedName~AaiLalaPartyFinderHumanTests'); Seconds = 800; Human = $true; Phase = 'Aai' }
     @{ Name = 'aai-statice-human'; Terms = @('FullyQualifiedName~AaiStaticePartyFinderHumanTests'); Seconds = 740; Human = $true; Phase = 'Aai' }
     @{ Name = 'aai'; Terms = @('FullyQualifiedName~AnoMech.Tests.Aai&FullyQualifiedName!~HumanTests'); Seconds = 40; Phase = 'Aai' }
+    @{ Name = 'amt-darya-human'; Terms = @('FullyQualifiedName~AmtDaryaPartyFinderHumanTests'); Seconds = 900; Human = $true; Phase = 'Amt' }
     @{ Name = 'amt-swordmaster-human'; Terms = @('FullyQualifiedName~AmtSwordmasterPartyFinderHumanTests'); Seconds = 1100; Human = $true; Phase = 'Amt' }
     @{ Name = 'amt-pari-human'; Terms = @('FullyQualifiedName~AmtPariPartyFinderHumanTests'); Seconds = 700; Human = $true; Phase = 'Amt' }
-    @{ Name = 'amt'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amt&FullyQualifiedName!~HumanTests'); Seconds = 100; Phase = 'Amt' }
+    @{ Name = 'amt'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amt&FullyQualifiedName!~HumanTests'); Seconds = 140; Phase = 'Amt' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }
     @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 125; Seeds = 'SunnySeeds'; Phase = 'Dmu' }

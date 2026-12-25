@@ -242,7 +242,7 @@ change:
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
   Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
   (below), in `Scenarios/Amr/`, Another Aloalo Island's Ketuduke, Lala and Statice (below), in `Scenarios/Aai/`, and Another
-  Merchant's Tale's Lone Swordmaster and Pari (below), in `Scenarios/Amt/`;
+  Merchant's Tale's Darya, Lone Swordmaster and Pari (below), in `Scenarios/Amt/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -1008,7 +1008,7 @@ says what it puts in place.
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
   Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
-  Gorai and Moko, AAI's Ketuduke, Lala and Statice, and AMT's Lone Swordmaster and Pari.
+  Gorai and Moko, AAI's Ketuduke, Lala and Statice, and AMT's Darya, Lone Swordmaster and Pari.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1731,6 +1731,49 @@ arm each player goes to at the last dartboard. Party-only, no solo or multiplaye
   their links and which three burn, how they turn, the dartboard's colours, the homing pattern and the darts, the balloons and the
   needles, the presents, who chases whom, the staffs, the chains, the ball of fire's arrow and the arms, the marches and the
   statuses' icons.
+
+## AMT Darya
+`Scenarios/Amt/Darya/`, "Darya the Sea-maid", in `AmtZone.DaryasRoom` (territory 1317, floor height -29.5, 40 by 40 in 25
+tiles; UNVERIFIED until seen in game): the whole fight from the pull to the last Piercing Plunge before the enrage in seven
+parts (`AmtDaryaParts`, Start from), on the fight's clock from the pull. Its ids and timings, the medians of 44 public
+pulls, ten of them read whole. One strat, EU/NA `Party finder` (`AmtDaryaPartyFinderAi`, https://pastebin.com/DpQmtAJC, a part
+to a file). Party-only, no solo or multiplayer; the enrage isn't played.
+- Familiar Call (`AmtDaryaWave`): two rows and two columns of animals for each lane wave, three bombs or chickens on one axis
+  for each cone wave. Echoed Serenade shows the order by one icon over her each, and Echoed Reprise plays the same animals
+  again with no icon, on other lanes. After Aqua Spear the lanes go round in one cycle, outer, inner, middle, and the fourth
+  wave is the first again; the Reprise never starts where the Serenade did.
+- Alluring Order: a march by each player's own arrow, 18 y in 3 s, and a Tidalspout on two of the four, which kills with one
+  player in it and with three hits two of them. The first ends in the two corners Swimming in the Air left dry, clear of its
+  puddles by under a yalm; the second in the rings of Sunken Treasure, whose cracked bubble goes off with them and the whole
+  one 6.5 s later. She turns to a random wall before the first, from which the strat counts the corners.
+- Ceaseless Current: a row and a column of water from one corner, five times a tile on, with Cross Current on the marked
+  player's row and column and Surging Current's two pairs of quarters between them.
+- Aqua Spear: nine tiles of hers, both diagonals, and one of each player's stay deadly until the last Surging Current. Whoever
+  steps on one dies (UNVERIFIED: from when, and when they go). Eight tiles are left to put the four on, so that each keeps
+  three clear in a corner.
+- Sea Shackles: Near Shore's two have to stand 10 y apart, Far Shore's two within 5 (UNVERIFIED: 3.8 y was in order and nobody
+  was seen farther off). The game's names read the other way round from what they ask. Out of order it hurts both every 1.25 s
+  from 286.47 and leaves Damage Down.
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as
+  at ASS's bosses (`Scenarios/Mistakes.cs`), and so does a hit within the 2 s of vulnerability most hits leave.
+- The marches go at 6 y/s, the pace a forced approach has by itself (`ForcedMarch`), so a human's client gets there as a bot
+  does.
+- The bots look where a player goes: which quarter it takes at the first call, which way its arrow points at both marches,
+  which of the eight tiles it puts its own on (the other three lay theirs out round it), and which side it sets off to with
+  its shackle. From there to the rings and out again, Far Shore's other one keeps by a player.
+- UNVERIFIED besides what the code marks: the icons over her (from the notes alone), that the duty's track starts with the
+  pull, that the edge shows by no map effect, that the layouts and orders seen are all there are, what Piercing Plunge and her
+  swings ask of a tank, and that she says nothing (no line is known).
+- Tests: `AmtDaryaScenarioTests` (every cast, hit, status, marker, tether and move at its time, each later start against the
+  whole fight, every area from just inside and just outside, one mistake at a time, and what a player God mode keeps up is
+  left with), `AmtDaryaStateTests`, `AmtDaryaPartyFinderAiTests` (the bots beside a player who takes another's place) and the
+  human suite `AmtDaryaPartyFinderHumanTests` on `AmtDaryaHuman` (every seat, walking or sprinting, up to half a second late,
+  on its spots or a yalm off where there is room; every quarter, arrow, mark, corner, ring, tile, lane and shackle). It works
+  out what is clear with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `amt-darya-human`, `amt` and
+  `catalog-amt`.
+- In-game checks owed: the room and its music, the icons over her, the animals' looks and their coming and going, the arrows'
+  statuses and whether the march's status makes the client walk by itself, the puddles, rings and bubbles and which one is
+  cracked, the deadly tiles' look, the walls' omens, the tethers and the statuses' icons.
 
 ## AMT Lone Swordmaster
 `Scenarios/Amt/Swordmaster/`, "Lone Swordmaster", in `AmtZone.SwordmastersRoom` (territory 1317, 40 by 40; UNVERIFIED until
