@@ -331,10 +331,63 @@ public class FruP2UsurperScenarioTests
             .FreezeAt(225.5f)
             .ShouldKill(P2ActionId.HiemalStorm, MainTank);
 
-    // A later start finds her in her form, which comes in her spawn: the client has her only some frames after it, as
-    // in game, and drops what is sent to her before.
     [Test]
     public void SheIsEncasedUnderTheVeilAndTheVeilTurnsVulnerableWithTheLastCrystal()
+    {
+        var (rows, usurper, veil) = Intermission();
+        var shielded = StatusAt(rows, "status_gain", veil, P2StatusId.Invincibility);
+        var vulnerable = StatusAt(rows, "status_gain", veil, P2StatusId.VulnerabilityDown);
+        Assert.Multiple(() =>
+        {
+            Assert.That(StatusAt(rows, "status_gain", usurper, P2StatusId.Encased), Is.EqualTo(shielded - 9.64f).Within(0.05f));
+            Assert.That(StatusAt(rows, "status_lose", usurper, P2StatusId.Encased), Is.EqualTo(shielded + 39.22f).Within(0.05f));
+            Assert.That(vulnerable, Is.EqualTo(StatusAt(rows, "status_lose", veil, P2StatusId.Invincibility)).Within(0.01f));
+            Assert.That(StatusAt(rows, "status_lose", veil, P2StatusId.VulnerabilityDown), Is.EqualTo(shielded + 39.18f).Within(0.05f));
+        });
+    }
+
+    // The ice that grows and breaks is an animation of hers: whatever else she plays before its end cuts it short.
+    [Test]
+    public void HerIceGrowsAndBreaksOnceAbsoluteZerosBarIsOver()
+    {
+        var (rows, usurper, _) = Intermission();
+        var hers = rows.Where(r => r["actor"] == usurper).ToList();
+        var barEnds = hers.Where(r => r["kind"] == "ability" && r["id"] == $"{P2ActionId.AbsoluteZeroCast}").Select(At).Single();
+        var ice = hers.Where(r => IsTimeline(r) && r["p"].StartsWith($"0x{P2TimelineId.IceGrowsAndBreaks:X}")).Select(At).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(ice, Is.GreaterThan(barEnds).And.LessThan(barEnds + 0.15f));
+            Assert.That(hers.Where(r => r["kind"] is "cast" or "ability" || IsTimeline(r)).Where(r => At(r) > ice && At(r) < ice + 20f), Is.Empty);
+            foreach (var hit in new[] { P2ActionId.AbsoluteZero, P2ActionId.SwellingFrost })
+                Assert.That(rows.Where(r => r["kind"] == "ability" && r["id"] == $"{hit}").Select(r => r["actor"]).ToArray(),
+                    Has.Length.EqualTo(1).And.None.EqualTo(usurper), $"{hit}'s caster");
+        });
+    }
+
+    [Test]
+    public void TheIceLeftInTheMiddleShowsAsHersIsGoneAndHerGlowComesOn()
+    {
+        var (rows, usurper, _) = Intermission();
+        float Ice(uint flags) => rows.Where(r => r["kind"] == "map_effect" && r["id"] == $"{P2MapEffect.IntermissionIce}" && r["detail"].EndsWith($"flags=0x{flags:X}")).Select(At).Single();
+        var hers = rows.Where(r => r["actor"] == usurper && IsTimeline(r)).Select(At).Single();
+        var glow = rows.Single(r => r["kind"] == "status_gain" && r["actor"] == usurper && r["id"] == $"{P2StatusId.Encased}");
+        Assert.Multiple(() =>
+        {
+            Assert.That(Ice(P2MapEffect.IntermissionIceShow), Is.EqualTo(hers + 15.9f).Within(0.05f));
+            Assert.That(At(glow), Is.EqualTo(hers + 15.9f).Within(0.05f));
+            Assert.That(glow["detail"], Does.EndWith("param=171"));
+            Assert.That(Ice(P2MapEffect.IntermissionIceHide), Is.EqualTo(hers + 67.16f).Within(0.05f));
+        });
+    }
+
+    private static float At(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
+
+    private static bool IsTimeline(Dictionary<string, string> row) => row["kind"] == "ac" && row["id"] == "0x197";
+
+    private static float StatusAt(IEnumerable<Dictionary<string, string>> rows, string kind, string actor, ushort status)
+        => rows.Where(r => r["kind"] == kind && r["actor"] == actor && r["id"] == $"{status}").Select(At).Single();
+
+    private static (IReadOnlyList<Dictionary<string, string>> Rows, string Usurper, string Veil) Intermission()
     {
         IReadOnlyList<Dictionary<string, string>>? rows = null;
         string? usurper = null;
@@ -353,20 +406,11 @@ public class FruP2UsurperScenarioTests
             },
         });
         Assert.That(run.Passed, run.ToString);
-        float At(string kind, string? actor, ushort status)
-            => rows!.Where(r => r["kind"] == kind && r["actor"] == actor && r["id"] == $"{status}")
-                    .Select(r => float.Parse(r["t"], CultureInfo.InvariantCulture)).Single();
-        var shielded = At("status_gain", veil, P2StatusId.Invincibility);
-        var vulnerable = At("status_gain", veil, P2StatusId.VulnerabilityDown);
-        Assert.Multiple(() =>
-        {
-            Assert.That(At("status_gain", usurper, P2StatusId.Encased), Is.EqualTo(shielded - 9.64f).Within(0.05f));
-            Assert.That(At("status_lose", usurper, P2StatusId.Encased), Is.EqualTo(shielded + 39.22f).Within(0.05f));
-            Assert.That(vulnerable, Is.EqualTo(At("status_lose", veil, P2StatusId.Invincibility)).Within(0.01f));
-            Assert.That(At("status_lose", veil, P2StatusId.VulnerabilityDown), Is.EqualTo(shielded + 39.18f).Within(0.05f));
-        });
+        return (rows!, usurper!, veil!);
     }
 
+    // A later start finds her in her form, which comes in her spawn: the client has her only some frames after it, as
+    // in game, and drops what is sent to her before.
     [TestCase(FruP2UsurperPart.DiamondDust, false)]
     [TestCase(FruP2UsurperPart.MirrorMirror, true)]
     public void ALaterStartBringsHerFormInHerSpawn(FruP2UsurperPart part, bool light)

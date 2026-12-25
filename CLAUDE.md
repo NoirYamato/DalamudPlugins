@@ -6939,15 +6939,20 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   their four nearest (107.86, 107.94) and from each red at its four nearest (117.84); Banish III 118.38 (123.48), pairs
   on the supports or the DPS, or spreads. Light Rampant 127.85: upstream's chains, hammers (140.71), curses (143.62),
   towers (143.86), Powerful Light (149.86), orbs' Bursts (152.01, 154.97), centre tower (158.66) and second Banish III
-  (161.95); the House of Light at everyone 170.80. The intermission: Absolute Zero 179.27 (190.14), Swelling Frost 192.46
-  throwing everyone 10 y out and freezing them (Deep Freeze 15.76 s); at 211.0 the ice veil over her with four crystals
+  (161.95); the House of Light at everyone 170.80. The intermission: Absolute Zero 179.27; as its bar ends
+  the big ice, an animation of hers that no action plays (3238, `mon_sp038` of her model m0640, 189.34, 20 s long): it
+  bursts out from her, grows two wings and breaks 1.2, 6.0 and 13.9 s in, as in a recorded clear. Whatever else she
+  plays before its end replaces it, so it waits for the bar's own closing animation (some 0.05 s) and a helper, as in every
+  clear, deals the hits meanwhile: Absolute Zero (190.14) and Swelling Frost (192.46)
+  throwing everyone 10 y out and freezing them (Deep Freeze 15.76 s). The smaller mountain left in the middle
+  (slot 24) shows at 205.24, as the last of hers goes, and hides at 256.5; at 211.0 the ice veil over her with four crystals
   of light 15 y out on the cardinals and four of darkness 8 y out on the intercardinals. Each crystal of darkness aims
   Sinbound Blizzard III's 20° fan at its nearest as its bar starts (221.0, then every ~5.4 s) and the fan stays aimed
   there; each crystal of light drops Hiemal Storm where its nearest stands (222.01, 225.32, 228.66, 231.92), then tethers
   its nearest (226.97) and rays it (232.09, 234.26, 236.34). The crystals of light fall one after another (234.1 to
   237.1, in a rolled order), the veil turns vulnerable with the last (its Invincibility gives way to Vulnerability
   Down, off at 254.06) and falls with Gaia's Icecrusher (256.1). She holds the unnamed Encased (2056, no icon) from
-  205.24 to 254.10, sent as the fight sends it.
+  205.24 to 254.10 with the fight's param, 171, which picks the glow it plays on her (`m0640_bousou_lp`).
 - Her lines: "Fools... You would stoke the fires of conflict?" as she turns targetable (4.29), "The Light shall usher in
   peace!" in Diamond Dust (58.87), her own "Reap!" bark (voice line and chat) with her Scythe Kick in Mirror,
   Mirror (101.22). The intermission's, as the clears hear them: hers before Absolute Zero (177.61), then Ryne's and Gaia's
@@ -6991,15 +6996,18 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   (FFLogs keeps the sign but not whom it names, and in 111 pulls everybody alive stands in one line; a public wiki says a
   random player) and whether she faces it through her bar; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
   do on a hit (nobody stands in one); the curse chain's limit (between 23 and 25.7); when the mirrors light up and go,
-  when the crystals show and how the veil is drawn; how often each mirror layout comes up; the centre tower's look as
+  when the crystals show and how the veil is drawn; that the game plays the big ice's animation on her directly, and
+  whether it whitens the floor by itself until slot 24 shows; how often each mirror layout comes up; the centre tower's look as
   players leave it; and every strat spot the raidplans do not draw.
-- Tests: `FruP2UsurperScenarioTests` (each rule; Hallowed Ray her own beam at the one its sign names, for all eight) and
+- Tests: `FruP2UsurperScenarioTests` (each rule; Hallowed Ray her own beam at the one its sign names, for all eight; the big
+  ice after her bar with nothing of hers during it, slot 24 and her glow as it ends) and
   `FruP2UsurperLpduAiTests` (every first icicle and both kicks with either role marked, every reflection eighth with
   both Twin cleaves and the Hallowed Ray stack on the waymark the party ends by, every mirror layout with both Banishes on either
   role, all 28 hammer baiter pairs with either orb order, every weight slot, every crystal fall order). Soaks clear: 500
   seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
 - In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), Hallowed Ray's sign from her to a player
-  and its beam down the stack, the mirrors' and crystals' looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
+  and its beam down the stack, the mirrors' and crystals' looks and the veil, the big ice growing and breaking (and the floor
+  white under it), the mountain after it and her glow, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
 
 ## FRU P3 Oracle
 `Scenarios/Fru/P3Oracle/`, "Oracle of Darkness", in upstream's `FruZone.P3` phase (its weather and BGM), after the

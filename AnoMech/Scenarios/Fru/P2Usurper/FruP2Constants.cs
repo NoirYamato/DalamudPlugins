@@ -49,10 +49,19 @@ public static class FruP2Constants
         public const ushort SlapVulnerability = 4162;
         public const ushort DeepFreeze = 1150;
         public const ushort Invincibility = 775;
-        // Unnamed and without an icon; the Usurper holds it while the ice veil covers her.
+        // Unnamed and without an icon; the Usurper holds it while the ice veil covers her. Its param picks the effect it
+        // plays on her (m0640_bousou_lp).
         public const ushort Encased = 2056;
+        public const ushort EncasedParam = 171;
         // The ice veil's, once its invincibility is gone.
         public const ushort VulnerabilityDown = 2198;
+    }
+
+    public static class P2TimelineId
+    {
+        // mon_sp/m0640/mon_sp038, 20 s long: ice bursts out from her (1.2 s in), grows two wings (6.0) and breaks (13.9),
+        // its last effect gone 16.0 s in. UNVERIFIED: that the game plays it on her directly; no action has it.
+        public const ushort IceGrowsAndBreaks = 3238;
     }
 
     public static class P2TetherId
@@ -76,7 +85,7 @@ public static class FruP2Constants
         public const uint BlueMirror = 0x00020001;
         public const uint RedMirror = 0x02000100;
         public const uint MirrorHide = 0x00080004;
-        // The intermission's ice across the arena.
+        // The mountain of ice left in the middle once hers has broken.
         public const byte IntermissionIce = 24;
         public const uint IntermissionIceShow = 0x00020001;
         public const uint IntermissionIceHide = 0x00080004;
