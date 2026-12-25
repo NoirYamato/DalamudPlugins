@@ -52,6 +52,7 @@ public sealed class TopP5OmegaLpduAi : IScenarioAi<TopP5OmegaState>
     private TopP5OmegaState state = null!;
     private SimWorld world = null!;
     private PartyRole[] firstHelloWorldOrder = [];
+    private PartyRole[]? secondHelloWorldOrder;
     private readonly Dictionary<PartyRole, PartyRole> fetcherOfEachHolder = new();
     private readonly HashSet<PartyRole> fetchers = [];
     private readonly Dictionary<PartyRole, float> sprintingUntil = new();
@@ -68,19 +69,28 @@ public sealed class TopP5OmegaLpduAi : IScenarioAi<TopP5OmegaState>
         fetchers.Clear();
         sprintingUntil.Clear();
         lastSeen.Clear();
+        secondHelloWorldOrder = null;
         var ai = new AiManager(world);
+        var signs = new Automarks(world);
         ai.Move(0f, TanksNorthOfOmegaTheRestSouth);
+        signs.GoUp(9.8f, () => SignsInHelloWorldOrder(firstHelloWorldOrder));
         ai.Move(20f, StackOnTheFirstOmegaPairsSafeSpot, arrivalTime: 24f);
         ai.Move(24f, StackOnTheSecondOmegaPairsSafeSpot, arrivalTime: 28f);
-        ai.Automarker(28f, () => MarkInHelloWorldOrder(firstHelloWorldOrder));
         ai.Move(32f, FirstHelloWorldSpotsOnTheMonitorsSide, jitter: 0.1f, arrivalTime: 41f);
-        ai.Automarker(47f, () => MarkInHelloWorldOrder(state.HelloWorld2));
+        signs.GoUp(42.1f, () => SignsInHelloWorldOrder(secondHelloWorldOrder = state.HelloWorld2));
+        signs.GoUp(47f, SignsAgainIfTheSecondHelloWorldOrderChanged);
         ai.Move(48f, GatherInTheMiddleWithTheTetherTakersTowardTheBeetle, jitter: 0f);
         for (var t = FirstFetch; t <= OnTheSecondSpotsBy; t += FetchEvery)
             world.Events.Add(t, TakersFetchTheTethersNonTakersStillHold);
         ai.Move(53f, EndTheGatherWithSecondHelloWorldSpotsForAllButTheFetchers, arrivalTime: 57f);
+        signs.ComeOff(59.6f);
         ai.Move(62f, TanksNorthOfOmegaTheRestSouth);
     }
+
+    private IReadOnlyList<(PartyRole, Sign)> SignsAgainIfTheSecondHelloWorldOrderChanged()
+        => secondHelloWorldOrder != null && state.HelloWorld2 != null && !secondHelloWorldOrder.SequenceEqual(state.HelloWorld2)
+            ? SignsInHelloWorldOrder(state.HelloWorld2)
+            : [];
 
     private static PartyRole[] FirstHelloWorldOrder(TopP5OmegaState state)
     {
@@ -92,21 +102,14 @@ public sealed class TopP5OmegaLpduAi : IScenarioAi<TopP5OmegaState>
         ];
     }
 
-    private static Dictionary<PartyRole, Sign> MarkInHelloWorldOrder(IReadOnlyList<PartyRole>? order)
-    {
-        if (order == null) return [];
-        return new Dictionary<PartyRole, Sign>
-        {
-            [order[0]] = Sign.Triangle,
-            [order[1]] = Sign.Cross,
-            [order[2]] = Sign.Bind1,
-            [order[3]] = Sign.Bind2,
-            [order[4]] = Sign.Attack1,
-            [order[5]] = Sign.Attack2,
-            [order[6]] = Sign.Attack3,
-            [order[7]] = Sign.Attack4,
-        };
-    }
+    private static IReadOnlyList<(PartyRole, Sign)> SignsInHelloWorldOrder(IReadOnlyList<PartyRole>? order)
+        => order == null
+            ? []
+            :
+            [
+                (order[2], Sign.Bind1), (order[3], Sign.Bind2), (order[1], Sign.Cross), (order[0], Sign.Triangle),
+                (order[4], Sign.Attack1), (order[5], Sign.Attack2), (order[6], Sign.Attack3), (order[7], Sign.Attack4),
+            ];
 
     private static IAiMove TanksNorthOfOmegaTheRestSouth()
         => AiMove.Create(

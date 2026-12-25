@@ -96,7 +96,8 @@ namespace AnoMech.Tests;
 //           Chaser stood on (-16, 0) facing the off tank on (-17.19, -6.91); the water's carrier from 35.3. 36.0 each
 //           partner half a yalm north or south of its carrier; the off tank, or its partner when it carries, at 46.8.
 //     46.69 Propeller Wind: as its bar ends at 52.39 Cruise Chaser stands 2.2 y from the gaol's centre, inside it, and
-//           sees nobody. 49.81 Gavel: its bar ends at 54.51, and at 57.01 every Nisi goes, with the gaol and the tornado.
+//           sees nobody; the gaol and the tornado fade at 55.79. 49.81 Gavel: its bar ends at 54.51, and at 56.86 every
+//           Nisi goes.
 //     60.1  the part's timeline ends, with Super Jump not played; the run reports its result a second later.
 //
 //   Super Jump

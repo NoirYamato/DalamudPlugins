@@ -143,6 +143,17 @@ public partial class TfvScenarioTests
     private static List<Dictionary<string, string>> Shown(Played run, string category, int at, uint id) =>
         [.. run.Rows.Where(r => r["kind"] is "ac" or "ac_self" && r["id"] == category && r["p"].Split(',')[at] == $"0x{id:X}")];
 
+    // The line comes at whom Spinelash marked, not at himself.
+    [Test]
+    public void TheSpinelashSignNamesWhomItGoesAt()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+        var signs = run.Rows.Where(r => r["kind"] is "ac" or "ac_self" or "ac_target" && r["id"] == Marker && r["p"].Split(',')[0] == $"0x{LockonId.LineStack:X}").ToList();
+
+        Assert.That(signs.Select(r => run.Seats.GetValueOrDefault($"{Convert.ToUInt64(r["p"].Split(',')[1], 16):X8}")), Is.EqualTo(new[] { PhysRangedDps, MeleeDpsA, RegenHealer }));
+        Assert.That(signs.Select(r => r["actor"]).Where(run.Seats.ContainsKey), Is.Empty, "over a player");
+    }
+
     [Test]
     public void EveryMarkerShowsAtItsTime()
     {

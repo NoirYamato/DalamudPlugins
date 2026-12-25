@@ -25,7 +25,8 @@ namespace AnoMech.Core.SimObjects;
 // HiddenUntilPopIn — bit 0x20; hidden until ActorControl.PopIn (0x24) ~0.8s
 //                    later (summoned adds, pets). UNVERIFIED on our actors.
 // InvisibleHelper  — the meshless helper that casts a fight's AoEs (ModelChara 480); never
-//                    drawn, and spawned with no MP.
+//                    drawn, and spawned with no MP. An effect that runs from its caster to a target
+//                    doesn't show from one: see EnemySpawnConfig.UnseenBody.
 public enum SpawnVisibility : uint
 {
     Visible = 0x4000B,
@@ -78,7 +79,12 @@ public record struct EnemySpawnConfig(
     // ModelScale row; retail sends 0 for most BNpcs.
     byte ModelScale = 0,
     // What SetAnimationState sets, already in place at spawn: 4 bits per slot.
-    byte AnimationState = 0);
+    byte AnimationState = 0)
+{
+    // ModelChara of the body the game gives its own unseen objects (FRU's hourglasses and mirrors): a skeleton with
+    // nothing on it, so a Visible helper wearing it is drawn and still unseen. UNVERIFIED in game on our helpers.
+    public const uint UnseenBody = 476;
+}
 
 public readonly record struct SpawnStatus(ushort StatusId, ushort StatusParam = 0);
 

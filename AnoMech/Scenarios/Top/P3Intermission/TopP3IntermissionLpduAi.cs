@@ -38,6 +38,9 @@ public class TopP3IntermissionLpduAi : IScenarioAi<TopP3IntermissionState>
     private static readonly Sign[] SignsBySpreadThenStackThenNothing =
         [Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4, Sign.Bind1, Sign.Bind2, Sign.Ignore1, Sign.Ignore2];
 
+    private static readonly Sign[] StackAndNothingPairsThenSpreads =
+        [Sign.Bind1, Sign.Ignore1, Sign.Bind2, Sign.Ignore2, Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4];
+
     private static readonly Dictionary<PartyRole, float> HelloWorldLooseSpreadBearings = new()
     {
         [MainTank] = 0f, [PhysRangedDps] = 45f, [ShieldHealer] = 90f, [MeleeDpsB] = 135f,
@@ -53,7 +56,7 @@ public class TopP3IntermissionLpduAi : IScenarioAi<TopP3IntermissionState>
         ai.Move(0.5f, CongaLine);
         ai.Move(9.4f, SpreadsStepBackStacksStepForward);
         if (state.Automarkers == Automarkers.On)
-            ai.Automarker(9.7f, MarkInCongaLineOrder);
+            SignEveryoneUntilTheCannonsGoOff(world);
         ai.Move(10.9f, () => GroupSpots(WallSpot));
         ai.Move(12.6f, () => GroupSpots(WaitLeaningAwayFromTheFirstArms));
         ai.Move(18.6f, () => GroupSpots(StepInBehindTheThirdRing));
@@ -76,10 +79,18 @@ public class TopP3IntermissionLpduAi : IScenarioAi<TopP3IntermissionState>
                  }).ToArray())
                  .Assignments(WestToEastCongaLine);
 
-    private Dictionary<PartyRole, Sign> MarkInCongaLineOrder()
+    private void SignEveryoneUntilTheCannonsGoOff(SimWorld world)
+    {
+        var signs = new Automarks(world);
+        signs.GoUp(9.65f, SignsInCongaLineOrder);
+        signs.ComeOff(28.35f);
+    }
+
+    private IReadOnlyList<(PartyRole, Sign)> SignsInCongaLineOrder()
         => SpreadsThenStacksThenNothingsInCongaLineOrder()
-           .Select((role, i) => (role, sign: SignsBySpreadThenStackThenNothing[i]))
-           .ToDictionary(t => t.role, t => t.sign);
+           .Zip(SignsBySpreadThenStackThenNothing)
+           .OrderBy(s => Array.IndexOf(StackAndNothingPairsThenSpreads, s.Second))
+           .ToList();
 
     private IAiMove GroupSpots(Func<float, Vector2> spotFromWallBearing)
         => AiMove.Create(WallBearingsBySpreadThenStackThenNothing.Select(b => (Vector2?)spotFromWallBearing(b)).ToArray())

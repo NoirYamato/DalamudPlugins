@@ -94,7 +94,7 @@ public sealed class TopP5DeltaLpduAi : IScenarioAi<TopP5DeltaState>
         var ai = new AiManager(world);
         ai.Move(0.5f, TanksNorthOfOmegaTheRestSouth);
         if (state.Automarkers == Automarkers.On)
-            ai.Automarker(10.5f, MarkTheHelloWorldHolders);
+            SignTheHelloWorldHoldersUntilTheirDebuffsAreGone(world);
         ai.Move(11f, LineUpBlueBesideTheBeetleGreenBesideTheFinal);
         ai.Move(19.5f, FlexThenStretchTheInnerBluesAndStackTheGreens);
         ai.Move(28.3f, PoppedInnerBluesDropOntoTheOuterBlues);
@@ -149,8 +149,12 @@ public sealed class TopP5DeltaLpduAi : IScenarioAi<TopP5DeltaState>
     private static uint FistOf(TopP5DeltaState state, PartyRole role)
         => state.FistColors[Enumerable.Range(0, state.TetherOrder.Count).First(slot => state.TetherOrder[slot] == role)];
 
-    private Dictionary<PartyRole, Sign> MarkTheHelloWorldHolders()
-        => new() { [state.NearWorldRole] = Sign.Triangle, [state.FarWorldRole] = Sign.Cross };
+    private void SignTheHelloWorldHoldersUntilTheirDebuffsAreGone(SimWorld world)
+    {
+        var signs = new Automarks(world);
+        signs.GoUp(10.65f, () => [(state.FarWorldRole, Sign.Cross), (state.NearWorldRole, Sign.Triangle)]);
+        signs.ComeOff(54.5f);
+    }
 
     private static IAiMove TanksNorthOfOmegaTheRestSouth()
         => AiMove.Create(

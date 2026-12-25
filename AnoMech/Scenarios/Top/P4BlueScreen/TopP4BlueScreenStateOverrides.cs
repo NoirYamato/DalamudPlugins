@@ -19,6 +19,12 @@ public sealed class TopP4BlueScreenStateOverrides
     public bool? OneLightPartyInSet2 { get; set; }
     public bool? OneLightPartyInSet3 { get; set; }
 
+    // The melee whose limit break 3 Omega takes as he comes back; null leaves it to M1.
+    public PartyRole? LimitBreakSeat { get; set; }
+
+    // A headless run's player seat presses its own limit break, which a test then scripts.
+    internal bool PlayerPressesItsOwnLimitBreaks { get; set; }
+
     // Headless runs pin every set's two targets, in set order. Internal, so settings sync and the summary skip it.
     internal IReadOnlyList<PartyRole[]>? StackTargets { get; set; }
 

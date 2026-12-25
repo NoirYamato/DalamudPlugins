@@ -43,6 +43,7 @@ public class UwuUtils(SimWorld world)
         target.ActorControl.HeadMarker(lockonId);
     }
 
+    // The stone floor and the gold round it, hidden until a value shows them: 1, then 2 and 4 as the gold grows.
     public void UpdateArena(byte value)
     {
         byte[] unionData = [value];

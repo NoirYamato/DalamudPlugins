@@ -32,7 +32,10 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
         var ai = new AiManager(world);
         ai.Move(0.5f, InitialPositions);
         if (state.Automarkers == Automarkers.On)
+        {
             ai.Automarker(10.5f, MarkTheHelloWorldHolders);
+            ai.Automarker(54.5f, () => []);
+        }
         ai.Move(13f, TetherPrePosition);
         ai.Move(21f, FistResolveSlots);
         ai.Move(28.8f, TetherResolveStep);

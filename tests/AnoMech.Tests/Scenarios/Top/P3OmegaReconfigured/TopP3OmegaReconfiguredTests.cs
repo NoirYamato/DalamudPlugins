@@ -89,6 +89,25 @@ public class TopP3OmegaReconfiguredTests
         });
     }
 
+    // The purple beams stand from just after Hello World hits until just after Critical Error does.
+    [TestCase(null, HelloWorldStarts)]
+    [TestCase(TopP3OmegaReconfiguredPart.HelloWorld, 0f)]
+    public void TheArenaTurnsForHelloWorldAndBackAfterCriticalError(TopP3OmegaReconfiguredPart? part, float helloWorldStarts)
+    {
+        var turns = Weathers(Play(part, Random.Shared.Next()));
+
+        Assert.That(turns.Select(t => t.Id), Is.EqualTo(new[] { $"{Weather}", $"{HelloWorldWeather}", $"{Weather}" }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(turns[1].At - (helloWorldStarts + 5.1f), Is.InRange(3.4f, 4f), "after Hello World hits");
+            Assert.That(turns[2].At - (helloWorldStarts + 113.55f), Is.InRange(1f, 2.5f), "after Critical Error hits");
+        });
+    }
+
+    [Test]
+    public void AStartFromTheMonitorsKeepsTheOpeningsArena()
+        => Assert.That(Weathers(Play(TopP3OmegaReconfiguredPart.Monitors, Random.Shared.Next())).Select(t => t.Id), Is.EqualTo(new[] { $"{Weather}" }));
+
     // The intermission's helpers leave as Hello World begins, so as many helpers stand then as in a run from Hello World.
     [Test]
     public void TheIntermissionsHelpersLeaveAsHelloWorldBegins()
@@ -123,6 +142,9 @@ public class TopP3OmegaReconfiguredTests
 
     private static float[] CastsAt(Played run, uint action)
         => run.Rows.Where(r => r["kind"] == "cast" && r["id"] == $"{action}").Select(Time).ToArray();
+
+    private static List<(string Id, float At)> Weathers(Played run)
+        => run.Rows.Where(r => r["kind"] == "weather").Select(r => (r["id"], Time(r))).ToList();
 
     private static string[] Gained(Played run, float from, float until)
         => run.Rows.Where(r => r["kind"] == "status_gain" && Time(r) >= from && Time(r) < until)
