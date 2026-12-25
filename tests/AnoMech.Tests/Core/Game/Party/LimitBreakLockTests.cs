@@ -197,6 +197,32 @@ public class LimitBreakLockTests
         Assert.That(held[^1], Is.False);
     }
 
+    // The others' clients play on through the freeze, and a limit break heard from one then would root its player for good.
+    [Test]
+    public void ALimitBreakHeardInTheFreezeHoldsNobody()
+    {
+        var held = new List<bool>();
+        TimelineRun.Execute(world =>
+        {
+            world.Events.Add(1.5f, () => world.Party.Get(MeleeDpsA)!.Die(0, "the test's"));
+            world.Events.Add(3f, () => world.Party.HearActing(world.Party.Get(RegenHealer)!, LimitBreak(RegenHealer)));
+            world.Events.Add(3.1f, () => held.Add(world.Party.Get(RegenHealer)!.HeldByLimitBreak));
+            world.Events.Add(20f, () => { });
+        }, new TimelineRunOptions
+        {
+            PlayerRole = OffTank,
+            HumanPlayer = true,
+            EachFrame = game =>
+            {
+                if (!game.Paused || held.Count > 1) return;
+                game.World.Party.HearActing(game.World.Party.Get(MainTank)!, LimitBreak(MainTank));
+                held.Add(game.World.Party.Get(MainTank)!.HeldByLimitBreak);
+            },
+        });
+
+        Assert.That(held, Is.EqualTo(new[] { true, false }));
+    }
+
     // The resolve tells every client the lock, in tenths and one short.
     [TestCase(MainTank, 1, 18u)]
     [TestCase(MainTank, 3, 37u)]

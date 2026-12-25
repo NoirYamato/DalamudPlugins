@@ -24,7 +24,8 @@ internal sealed class TfvFight
     public TfvState State { get; }
     public Mistakes Mistakes { get; }
     public SimEnemy? Grief { get; }
-    public SimEnemy? Eater { get; }
+    // There a few frames after Grief: what plays later has to ask for it then.
+    public SimEnemy? Eater { get; private set; }
 
     public TfvVengeance Vengeance { get; }
     public TfvBinds Binds { get; }
@@ -55,9 +56,13 @@ internal sealed class TfvFight
         State = state;
         Mistakes = new Mistakes(world, StatusId.DamageDown, TfvActions.DamageDownLasts);
         Grief = Spawn(BNpcBaseId.EminentGrief, BNpcNameId.EminentGrief, Geometry.Grief, targetable: false, GriefsOfferings);
-        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, targetable: true, EatersOfferings, partOf: Grief);
-        // The fight begins, for whoever follows it, as Grief can be targeted, and the Eater has to be there by then.
-        Warps.OnceThere(world, Eater, () => Grief?.SetTargetable(true));
+        // A part names its boss by an entity id, which Grief has once the client has made him.
+        Warps.OnceThere(world, Grief, () =>
+        {
+            Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, targetable: true, EatersOfferings, partOf: Grief);
+            // The fight begins, for whoever follows it, as Grief can be targeted, and the Eater has to be there by then.
+            Warps.OnceThere(world, Eater, () => Grief?.SetTargetable(true));
+        });
         Vengeance = new TfvVengeance(world);
         Binds = new TfvBinds(world);
         Blaze = new TfvBlaze(this);
@@ -135,7 +140,7 @@ internal sealed class TfvFight
 
     // `act` in a run's later start, for what the fight so far has left: once it has begun for whoever follows it, who hears
     // nothing that was sent before.
-    public void OnceTakenUp(Action act) => Warps.OnceThere(World, Eater, () => Warps.OnceThere(World, Grief, () => World.Events.Add(TakenUpAfter, act)));
+    public void OnceTakenUp(Action act) => Warps.OnceThere(World, Grief, () => Warps.OnceThere(World, Eater, () => World.Events.Add(TakenUpAfter, act)));
 
     public static Placement FacingSouth(Vector2 at) => new(at.OnTheFloor(), 0f);
 
@@ -154,7 +159,7 @@ internal sealed class TfvFight
     // Unholy Darkness, over the whole room.
     public void Unholy(float bar, uint barId, EnemyAction hits)
     {
-        Bar(bar, Eater, barId);
+        Bar(bar, () => Eater, barId);
         Clock.Add(bar, () => Eater?.CastFromHelper(hits, at: FacingSouth(Vector2.Zero)));
     }
 
@@ -173,7 +178,7 @@ internal sealed class TfvFight
 
     public static bool IsSupport(PartyRole role) => role is PartyRole.MainTank or PartyRole.RegenHealer;
 
-    public void Bar(float at, SimEnemy? boss, uint actionId) => Clock.Add(at, () => boss?.Cast(actionId, animationLock: BarsHoldHim));
+    public void Bar(float at, Func<SimEnemy?> boss, uint actionId) => Clock.Add(at, () => boss()?.Cast(actionId, animationLock: BarsHoldHim));
 
     public void HitEveryone(EnemyAction action, Vector2 from) => Grief?.CastFromHelper(action, at: FacingSouth(from));
 }

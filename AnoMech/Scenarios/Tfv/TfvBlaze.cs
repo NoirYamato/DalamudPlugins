@@ -20,7 +20,7 @@ internal sealed class TfvBlaze(TfvFight fight)
     {
         var roll = fight.State.Blazes[time];
         var (firstCast, secondCastIs) = roll.FirstRunsAlongTheRoom ? (ActionId.BlazeRows, ActionId.BlazeColumnsSecond) : (ActionId.BlazeColumns, ActionId.BlazeRowsSecond);
-        fight.Bar(bar, fight.Grief, firstCast);
+        fight.Bar(bar, () => fight.Grief, firstCast);
         Crystals(roll, first: true, crystals, bars);
         fight.Clock.Add(secondCast, () => fight.Grief?.Cast(secondCastIs));
         Crystals(roll, first: false, secondCrystals, bars);

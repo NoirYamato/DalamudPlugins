@@ -98,7 +98,7 @@ internal sealed class TfvFlames
 
     public void Play(float bar)
     {
-        fight.Bar(bar, fight.Grief, ActionId.FeveredFlame);
+        fight.Bar(bar, () => fight.Grief, ActionId.FeveredFlame);
         fight.Clock.Add(bar + ComeAfter, () =>
         {
             foreach (var home in Homes)

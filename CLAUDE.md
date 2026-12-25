@@ -1112,7 +1112,8 @@ Dark glass, white type, colour only for state (the user's ask, 2026-12-24: "ultr
 keeping in mind simplicity of use"). The windows look the same whatever Dalamud style the player runs.
 - `Look/` is the kit, and the only place that names a colour, a size or a font: `Theme` (colours, sizes in points at 1x,
   `Px` to scale them, the style pushed before `Begin` and inside), `Fonts` (Inter under the SIL Open Font License, cut
-  to Latin, and the icons: one not in `Icon.All` isn't in the font), `Motion` (values that ease, one for each ImGui
+  to Latin, and the icons: one not in `Icon.All` isn't in the font; a text with the game's own names goes through
+  `Fonts.For`, since a Japanese client's are drawn in Dalamud's font), `Motion` (values that ease, one for each ImGui
   id), `Paint` (glass, shadow, rim, banner art, text), `Ui` (the controls), `Rows` (cards of rows), `DutyArt` (the Duty
   Finder's banner of a duty) and `GlassWindow` (a window with no title bar, dragged by any part that isn't a control).
 - `Rows` draws a row as the next one starts, when all it holds is known, so labels and controls line up with no table.
@@ -1972,7 +1973,8 @@ Bearer with the chains after it, the Flameborn and the end). Party-only, no solo
   go off for show, whenever nobody else is in reach.
 - The Devoured Eater is a part of Grief (`EnemySpawnConfig.PartOf`, slot 0, his BNpcParts row 75): the client keeps it 15 y
   ahead of him by itself (6.01 times his scale of 2.5, where the clears have it), its name 5 y up and its ring 15 y, and it has
-  no model of its own. UNVERIFIED in game.
+  no model of its own. The part names him by his entity id, which is 0 until the client has made him, so the Eater is spawned
+  once he is there, and what is planned at the start asks for it when its time comes (`TfvFight.Bar`). UNVERIFIED in game.
 - Forty offerings are statuses of eight stacks, four on Grief, two on the Eater and one on each font
   (`TfvFight.GriefsOfferings`, `EatersOfferings`); another plugin reads the fight's strength from them, so they are there before
   he can be targeted. It looks for the Eater only until then too, so Grief waits for the Eater to land.
@@ -2141,10 +2143,10 @@ after it, in every fight. `LimitBreakLock.Seconds` holds the locks by action; th
   `SimPartyNpc.UseAction` for a tank's from a strat, and `ScenarioSession` for a human's, from the resolve on, since their
   own client plays the bar (the host's from `IUserActions.Acted`, a peer's from `SimParty.ActedElsewhere`).
 - What ends it early: a pause lets the player walk and keeps the rest of the lock for the resume (`SimPlayer.BeginHalt`),
-  the freeze after a death lets every human go for good, and a run's end lets everyone go, which the host tells its peers
-  before the end goes out. A start and the way back to the inn also clear the client's own `ActionManager.AnimationLock`,
-  which a limit break's resolve sets and which would outlast the run (`ResetHandler`, `ZoneControl`'s
-  `RestoreClientCounters`).
+  the freeze after a death lets every human go for good (one heard from a peer in it holds nobody), and a run's end lets
+  everyone go, which the host tells its peers before the end goes out. A start and the way back to the inn also clear the
+  client's own `ActionManager.AnimationLock`, which a limit break's resolve sets and which would outlast the run
+  (`ResetHandler`, `ZoneControl`'s `RestoreClientCounters`).
 - The client is told too: the resolve carries the lock, and 0x48's third parameter is the lock in tenths of a second less
   one (UNVERIFIED for limit breaks 1 and 2 but the tanks'). UNVERIFIED whether the client roots its player through a limit
   break's lock by itself, so the hold sets the conditions `SimPlayer` sets for a lock.

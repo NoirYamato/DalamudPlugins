@@ -21,7 +21,7 @@ internal sealed class TfvLashings(TfvFight fight)
     public void Play(int time, float bar)
     {
         var west = fight.State.Tails[time] == TfvSide.West;
-        fight.Bar(bar, fight.Grief, west ? ActionId.LashingsTailWest : ActionId.LashingsTailEast);
+        fight.Bar(bar, () => fight.Grief, west ? ActionId.LashingsTailWest : ActionId.LashingsTailEast);
         fight.Clock.Add(bar, () => Lash(TfvActions.LashingsFirst));
         fight.Clock.Add(bar + SecondAfter, () => Lash(TfvActions.LashingsRest));
         fight.Clock.Add(bar + ThirdAfter, () => Lash(TfvActions.LashingsRest));

@@ -48,7 +48,7 @@ internal sealed class TfvGaol(TfvFight fight)
 
     public void Play(float bar)
     {
-        fight.Bar(bar, fight.Grief, ActionId.HellishEarth);
+        fight.Bar(bar, () => fight.Grief, ActionId.HellishEarth);
         fight.Clock.Add(bar, () =>
         {
             if (fight.Grief is { } grief) tether = fight.World.TetherFarestPlayer(grief, TetherId.HellishEarth);

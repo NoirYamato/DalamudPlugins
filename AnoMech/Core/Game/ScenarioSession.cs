@@ -314,9 +314,10 @@ public sealed class ScenarioSession
             HoldForALimitBreak(player, action.ActionId);
     }
 
-    private static void HoldForALimitBreak(SimCharacter human, uint actionId)
+    // Not once frozen: another client's player acts on, and nothing would count their lock down.
+    private void HoldForALimitBreak(SimCharacter human, uint actionId)
     {
-        if (human.IsAlive() && LimitBreakLock.Seconds(actionId) is { } seconds) human.HoldForLimitBreak(seconds);
+        if (!Paused && human.IsAlive() && LimitBreakLock.Seconds(actionId) is { } seconds) human.HoldForLimitBreak(seconds);
     }
 
     public void End()

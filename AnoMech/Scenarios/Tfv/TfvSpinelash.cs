@@ -40,7 +40,7 @@ internal sealed class TfvSpinelash(TfvFight fight)
     public void Play(int time, float mark)
     {
         SimCharacter? marked = null;
-        fight.Bar(mark - FirstBarBeforeTheMark, fight.Grief, ActionId.SpinelashMark);
+        fight.Bar(mark - FirstBarBeforeTheMark, () => fight.Grief, ActionId.SpinelashMark);
         fight.Clock.Add(mark, () =>
         {
             marked = fight.OnOrInsteadOf(fight.State.SpinelashOn[time]);

@@ -29,7 +29,7 @@ internal sealed class TfvCombos(TfvFight fight)
     public void Play(int time, float bar)
     {
         var roll = fight.State.Combos[time];
-        fight.Bar(bar, fight.Eater, (roll.BladeFirst, roll.HitsTheMiddle) switch
+        fight.Bar(bar, () => fight.Eater, (roll.BladeFirst, roll.HitsTheMiddle) switch
         {
             (true, true) => ActionId.BladeMiddleShort,
             (true, false) => ActionId.BladeSidesShort,
@@ -45,7 +45,7 @@ internal sealed class TfvCombos(TfvFight fight)
         });
         if (roll.Adds == TfvGriefsPart.Fire)
         {
-            fight.Bar(bar, fight.Grief, roll.BladeFirst ? ActionId.FireLong : ActionId.FireShort);
+            fight.Bar(bar, () => fight.Grief, roll.BladeFirst ? ActionId.FireLong : ActionId.FireShort);
             fight.Clock.Add(bar + PuddlesAfter(roll), () =>
             {
                 foreach (var (_, member) in fight.Living)
@@ -58,7 +58,7 @@ internal sealed class TfvCombos(TfvFight fight)
         }
         else
         {
-            fight.Bar(bar, fight.Grief, roll.BladeFirst ? ActionId.ChainsLong : ActionId.ChainsShort);
+            fight.Bar(bar, () => fight.Grief, roll.BladeFirst ? ActionId.ChainsLong : ActionId.ChainsShort);
             fight.Clock.Add(bar, () => fight.HitEveryone(roll.BladeFirst ? TfvActions.CondemnationLong : TfvActions.CondemnationShort, Vector2.Zero));
         }
     }

@@ -42,7 +42,7 @@ internal sealed class TfvCrime
 
     public void Play(float bar)
     {
-        fight.Bar(bar, fight.Eater, ActionId.CrimeAndPunishment);
+        fight.Bar(bar, () => fight.Eater, ActionId.CrimeAndPunishment);
         SimCharacter? first = null;
         fight.Clock.Add(bar + ReachesTheFirstAfter, () =>
         {

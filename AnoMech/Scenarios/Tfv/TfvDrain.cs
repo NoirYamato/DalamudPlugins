@@ -21,7 +21,7 @@ internal sealed class TfvDrain(TfvFight fight)
         var griefFirst = fight.State.GriefDrainsFirst[time];
         var griefs = griefFirst ? TfvActions.DrainGriefFirst : TfvActions.DrainGriefSecond;
         fight.Clock.Add(bar, () => fight.Grief?.Cast(griefs));
-        fight.Bar(bar, fight.Eater, griefFirst ? ActionId.DrainEaterSecond : ActionId.DrainEaterFirst);
+        fight.Bar(bar, () => fight.Eater, griefFirst ? ActionId.DrainEaterSecond : ActionId.DrainEaterFirst);
         fight.Clock.Add(bar, () => fight.Grief?.CastFromHelper(griefFirst ? TfvActions.DrainEaterSecond : TfvActions.DrainEaterFirst,
             at: TfvFight.FacingSouth(griefFirst ? Second : First)));
         fight.Clock.Add(bar + griefs.ReleasesAfter() + TakesTheSinAfter, fight.Crime.DrainedOff);

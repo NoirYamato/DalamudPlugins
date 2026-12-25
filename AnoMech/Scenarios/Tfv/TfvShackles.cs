@@ -31,7 +31,7 @@ internal sealed class TfvShackles
 
     public void Play(float bar)
     {
-        fight.Bar(bar, fight.Eater, ActionId.ShacklesOfGreaterSanctity);
+        fight.Bar(bar, () => fight.Eater, ActionId.ShacklesOfGreaterSanctity);
         fight.Clock.Add(bar + ShownAfter, () =>
         {
             foreach (var (role, member) in fight.Living)

@@ -195,14 +195,17 @@ public class TfvStateTests
         }.Concat(Enumerable.Repeat((BNpcBaseId.ArcaneFont, (ushort)586, (ushort)8), 5))));
     }
 
-    // The client gives a part its place, its raised name and its ring from its boss's row; an enemy of its own has neither.
+    // The client gives a part its place, its raised name and its ring from its boss's row; an enemy of its own has neither. It
+    // names its boss by the entity id, which Grief has only once the client has made him, some frames after his spawn.
     [Test]
-    public void TheEaterIsSpawnedAsAPartOfGrief()
+    public void TheEaterIsSpawnedAsAPartOfGrief([Values] TfvPart part, [Values(0, 1, 6)] int frames)
     {
         List<Dictionary<string, string>> spawns = [];
         var run = ScenarioRun.Execute(typeof(TfvScenario), 0, 1, new ScenarioRunOptions
         {
             StopAt = 2f,
+            SpawnFrames = (frames, frames),
+            Overrides = overrides => ((TfvStateOverrides)overrides).Parts = part,
             Probe = p => spawns = [.. p.Fake.Timeline.Rows.Where(row => row["kind"] == "spawn")],
         });
         Assert.That(run.Passed, run.ToString);

@@ -34,7 +34,7 @@ internal sealed class TfvBounds(TfvFight fight)
     public void Play(int time, float bar)
     {
         var roll = fight.State.Bounds[time];
-        fight.Bar(bar, fight.Eater, ActionId.BoundsOfSin);
+        fight.Bar(bar, () => fight.Eater, ActionId.BoundsOfSin);
         fight.Clock.Add(bar + DrawnAfter, () => fight.Eater?.CastFromHelper(TfvActions.BoundsPull, at: TfvFight.FacingSouth(Vector2.Zero)));
         fight.Clock.Add(bar + DrawnAfter + TfvActions.BoundsPull.ReleasesAfter(), DrawEveryoneIn);
 

@@ -55,14 +55,15 @@ internal sealed class FailureBanner : GlassWindow, IDisposable
     protected override void DrawContent()
     {
         const string title = "Mechanic failed";
+        var caption = Fonts.For(reason, Fonts.Caption);
         var from = ImGui.GetCursorScreenPos();
-        var text = MathF.Max(Fonts.Strong.Measure(title).X, Fonts.Caption.Measure(reason).X);
+        var text = MathF.Max(Fonts.Strong.Measure(title).X, caption.Measure(reason).X);
         var middle = from.Y + Px(18f);
         Paint.Disc(new Vector2(from.X + Px(18f), middle), Px(17f), Red);
         Paint.Glyph(Icon.Close, new Vector2(from.X + Px(18f), middle), 17f, new Vector4(1f));
         var x = from.X + Px(48f);
         Paint.TextOnLine(Fonts.Strong, x, middle - Px(9f), title, new Vector4(1f));
-        Paint.TextOnLine(Fonts.Caption, x, middle + Px(9f), reason, Text.Alpha(0.8f));
+        Paint.TextOnLine(caption, x, middle + Px(9f), reason, Text.Alpha(0.8f));
         ImGui.Dummy(new Vector2(Px(48f + 8f) + text, Px(36f)));
     }
 }

@@ -315,7 +315,7 @@ internal static class Ui
         using var whole = new StyleScope().Var(ImGuiStyleVar.Alpha, context.DisabledStackSize > 0 ? context.DisabledAlphaBackup : ImGui.GetStyle().Alpha);
         ImGui.BeginTooltip();
         ImGui.PushTextWrapPos(Px(320f));
-        using (Fonts.Caption.Push()) ImGui.TextUnformatted(text);
+        using (Fonts.For(text, Fonts.Caption).Push()) ImGui.TextUnformatted(text);
         ImGui.PopTextWrapPos();
         ImGui.EndTooltip();
     }

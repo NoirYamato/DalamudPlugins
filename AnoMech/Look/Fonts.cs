@@ -45,12 +45,19 @@ internal static class Fonts
             SizePx = size,
             OversampleH = 3,
             PixelSnapH = false,
-            GlyphRanges = [0x20, 0x17F, 0x2010, 0x22FF, 0],
+            GlyphRanges = [' ', LastLatin, FirstSign, LastSign, 0],
         };
         var font = kit.AddFontFromStream(typeof(Fonts).Assembly.GetManifestResourceStream($"{name}.ttf")!, config, leaveOpen: false, name);
         kit.AttachExtraGlyphsForDalamudLanguage(new SafeFontConfig { SizePx = size, MergeFont = font });
         kit.Font = font;
     }));
+
+    private const char LastLatin = '\u017F', FirstSign = '\u2010', LastSign = '\u22FF';
+
+    internal static bool Has(string text) => text.All(c => c is <= LastLatin or >= FirstSign and <= LastSign);
+
+    // `font`, or Dalamud's own where the text holds what Inter lacks: the game's names on a Japanese client.
+    public static IFontHandle For(string text, IFontHandle font) => Has(text) ? font : Plugin.PluginInterface.UiBuilder.DefaultFontHandle;
 
     public static Vector2 Measure(this IFontHandle font, string text)
     {
