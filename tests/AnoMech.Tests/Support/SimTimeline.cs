@@ -27,7 +27,7 @@ internal sealed class SimTimeline
         uint target = 0, string targetName = "", Vector3? position = null, float? rotation = null, string detail = "",
         string p = "", IReadOnlyDictionary<string, string>? extra = null)
     {
-        var row = new Dictionary<string, string>
+        var row = new Dictionary<string, string>(capacity: 17)
         {
             ["t"] = F(Clock(), "F3"),
             ["kind"] = kind,

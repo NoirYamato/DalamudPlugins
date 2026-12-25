@@ -96,9 +96,16 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
             ? new ModelSkeletonRow(skeletonId, row.Float("Radius"))
             : null;
 
+    // Read for every status of everyone on every frame, so each row is built once; only its name can change in a run.
+    private static readonly ConcurrentDictionary<ushort, StatusRow?> StatusRows = new();
+
     public StatusRow? Status(ushort statusId)
+        => StatusRows.GetOrAdd(statusId, BuildStatus) is not { } row ? null
+            : rsv.Resolve(row.Name) is var name && ReferenceEquals(name, row.Name) ? row : row with { Name = name };
+
+    private static StatusRow? BuildStatus(ushort statusId)
         => Statuses.Value.Row(statusId) is { } row
-            ? new StatusRow(statusId, Resolve(row.Text("Name")) ?? "", row.Bool("LockMovement"), row.Bool("LockActions"), row.Bool("LockControl"), row.Byte("MaxStacks"),
+            ? new StatusRow(statusId, row.Text("Name"), row.Bool("LockMovement"), row.Bool("LockActions"), row.Bool("LockControl"), row.Byte("MaxStacks"),
                 row.Byte("ParamEffect"), row.Bool("CanDispel"), row.Byte("ExclusionGroup"), row.Bool("Transfiguration"))
             : null;
 

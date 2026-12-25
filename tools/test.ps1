@@ -55,9 +55,8 @@ $KeepRuns = 10
 # adapter reads ~ as a case-sensitive substring and !~ as exactly its complement, so negating the earlier shards'
 # terms leaves no test out and none twice. Keep [Explicit] tests (the catalog's Replay ones) out of every term: a
 # filter that selects one can run it.
-# Seconds: the sum of the bucket's tests' times on the PC with every shard busy (4 at Idle on 0xF0) at the run settings'
-# seeds, and the rest's QuickSeconds the part of it outside the human suites. A test that ran after the other shards
-# had finished ran about 1.5 times as fast, so it counts at its time in a cloud gate's busy stretch, scaled to the PC.
+# Seconds: the sum of the bucket's tests' times in a cloud gate with every shard busy, at the run settings' seeds, and
+# the rest's QuickSeconds the part of it outside the human suites.
 # SunnySeeds and PauseSeeds buckets scale with those seeds, a Human bucket drops out of quick, and a bucket of one Phase out of another phase's run. When the
 # summary's shard times drift apart, refresh the times from the trx durations or split a bucket; give a new fight's
 # tests buckets of their own, or they pile into the rest's shard. catalog-other is for a family without a bucket: the
@@ -65,93 +64,93 @@ $KeepRuns = 10
 $HelloWorldHumans = 'FullyQualifiedName~TopP3HelloWorldLpduHumanTests'
 $Catalog = 'FullyQualifiedName~ScenarioCatalogTests'
 $Buckets = @(
-    @{ Name = 'hello-sprinting'; Terms = @("$HelloWorldHumans&Name~Sprinting"); Seconds = 367; Human = $true; Phase = 'P3' }
-    @{ Name = 'hello-early'; Terms = @("$HelloWorldHumans&Name~Early"); Seconds = 366; Human = $true; Phase = 'P3' }
-    @{ Name = 'hello-lanes'; Terms = @("$HelloWorldHumans&Name~Lanes"); Seconds = 372; Human = $true; Phase = 'P3' }
-    @{ Name = 'hello-straight'; Terms = @("$HelloWorldHumans&Name~Straight"); Seconds = 364; Human = $true; Phase = 'P3' }
-    @{ Name = 'hello-curving'; Terms = @("$HelloWorldHumans&Name~Curving"); Seconds = 368; Human = $true; Phase = 'P3' }
-    @{ Name = 'hello-stretching'; Terms = @("$HelloWorldHumans&Name~Stretching"); Seconds = 364; Human = $true; Phase = 'P3' }
-    @{ Name = 'p3-intermission-human'; Terms = @('FullyQualifiedName~TopP3IntermissionLpduHumanTests'); Seconds = 140; Human = $true; Phase = 'P3' }
-    @{ Name = 'p1-loop-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~ProgramLoop'); Seconds = 360; Human = $true; Phase = 'P1' }
-    @{ Name = 'p1-pantokrator-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~Pantokrator'); Seconds = 235; Human = $true; Phase = 'P1' }
-    @{ Name = 'p1-whole-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~WholePhase'); Seconds = 110; Human = $true; Phase = 'P1' }
-    @{ Name = 'p1'; Terms = @('FullyQualifiedName~AnoMech.Tests.TopP1&FullyQualifiedName!~HumanTests'); Seconds = 45; Phase = 'P1' }
-    @{ Name = 'p2-human'; Terms = @('FullyQualifiedName~TopP2OmegaMFLpduHumanTests'); Seconds = 95; Human = $true; Phase = 'P2' }
-    @{ Name = 'p4-human'; Terms = @('FullyQualifiedName~TopP4BlueScreenLpduHumanTests'); Seconds = 136; Human = $true; Phase = 'P4' }
-    @{ Name = 'p5-delta-human'; Terms = @('FullyQualifiedName~TopP5DeltaLpduHumanTests'); Seconds = 245; Human = $true; Phase = 'P5' }
-    @{ Name = 'p5-delta-margin'; Terms = @('FullyQualifiedName~TopP5DeltaLpduMarginTests'); Seconds = 239; Phase = 'P5' }
-    @{ Name = 'p5-omega-human'; Terms = @('FullyQualifiedName~TopP5OmegaLpduHumanTests'); Seconds = 179; Human = $true; Phase = 'P5' }
-    @{ Name = 'p5-omega-margin'; Terms = @('FullyQualifiedName~TopP5OmegaLpduMarginTests'); Seconds = 87; Phase = 'P5' }
-    @{ Name = 'p6-human'; Terms = @('FullyQualifiedName~TopP6Gauntlet&FullyQualifiedName~HumanTests'); Seconds = 259; Human = $true; Phase = 'P6' }
-    @{ Name = 'p6-margin'; Terms = @('FullyQualifiedName~TopP6Gauntlet&FullyQualifiedName~MarginTests'); Seconds = 55; Phase = 'P6' }
-    @{ Name = 'tea-p1-human'; Terms = @('FullyQualifiedName~TeaP1LimitCutLpduHumanTests'); Seconds = 683; Human = $true; Phase = 'TeaP1' }
-    @{ Name = 'tea-p1-protean-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidProtean1LpduHumanTests'); Seconds = 129; Human = $true; Phase = 'TeaP1' }
-    @{ Name = 'tea-p1-pull-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidPullLpduHumanTests'); Seconds = 257; Human = $true; Phase = 'TeaP1' }
-    @{ Name = 'tea-p1-cascade-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidCascade2LpduHumanTests'); Seconds = 242; Human = $true; Phase = 'TeaP1' }
-    @{ Name = 'tea-p1-liquid'; Terms = @('FullyQualifiedName~TeaP1LivingLiquid&FullyQualifiedName!~HumanTests'); Seconds = 136; Phase = 'TeaP1' }
-    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 30; Human = $true; Phase = 'TeaP2' }
-    @{ Name = 'tea-p2-chakrams-human'; Terms = @('FullyQualifiedName~TeaP2BjccChakramsLpduHumanTests'); Seconds = 121; Human = $true; Phase = 'TeaP2' }
-    @{ Name = 'tea-p2-missile-human'; Terms = @('FullyQualifiedName~TeaP2BjccMissileCommandLpduHumanTests'); Seconds = 85; Human = $true; Phase = 'TeaP2' }
-    @{ Name = 'tea-p2-verdict-human'; Terms = @('FullyQualifiedName~TeaP2BjccVerdictLpduHumanTests'); Seconds = 195; Human = $true; Phase = 'TeaP2' }
-    @{ Name = 'tea-p2-whole-human'; Terms = @('FullyQualifiedName~TeaP2BjccWholeRunLpduHumanTests'); Seconds = 63; Human = $true; Phase = 'TeaP2' }
-    @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 104; Phase = 'TeaP2' }
-    @{ Name = 'tea-p3-wormhole-human'; Terms = @('FullyQualifiedName~TeaP3WormholeLpduHumanTests'); Seconds = 18; Human = $true; Phase = 'TeaP3' }
-    @{ Name = 'tea-p3-human'; Terms = @('FullyQualifiedName~TeaP3AlexanderPrimeLpduHumanTests'); Seconds = 85; Human = $true; Phase = 'TeaP3' }
-    @{ Name = 'tea-p3'; Terms = @('FullyQualifiedName~TeaP3AlexanderPrime&FullyQualifiedName!~HumanTests'); Seconds = 57; Phase = 'TeaP3' }
-    @{ Name = 'tea-p4-finalword-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderFinalWordLpduHumanTests'); Seconds = 57; Human = $true; Phase = 'TeaP4' }
-    @{ Name = 'tea-p4-alpha-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderAlphaLpduHumanTests'); Seconds = 93; Human = $true; Phase = 'TeaP4' }
-    @{ Name = 'tea-p4-beta-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderBetaLpduHumanTests'); Seconds = 105; Human = $true; Phase = 'TeaP4' }
-    @{ Name = 'tea-p4'; Terms = @('FullyQualifiedName~TeaP4&FullyQualifiedName!~HumanTests'); Seconds = 84; Phase = 'TeaP4' }
-    @{ Name = 'uwu-p4-human'; Terms = @('FullyQualifiedName~UwuP4UltimaLpduHumanTests'); Seconds = 826; Human = $true; Phase = 'Uwu' }
-    @{ Name = 'uwu-human'; Terms = @('FullyQualifiedName~AnoMech.Tests.Uwu&FullyQualifiedName~HumanTests&FullyQualifiedName!~UwuP4UltimaLpduHumanTests'); Seconds = 202; Human = $true; Phase = 'Uwu' }
-    @{ Name = 'uwu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Uwu&FullyQualifiedName!~HumanTests'); Seconds = 9; Phase = 'Uwu' }
-    @{ Name = 'ucob'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ucob'); Seconds = 218; Phase = 'Ucob' }
-    @{ Name = 'fru'; Terms = @('FullyQualifiedName~AnoMech.Tests.Fru'); Seconds = 250; Phase = 'Fru' }
-    @{ Name = 'dmu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Umad'); Seconds = 135; Phase = 'Dmu' }
-    @{ Name = 'dsr-p1-human'; Terms = @('FullyQualifiedName~DsrP1TheVaultLpduHumanTests'); Seconds = 118; Human = $true; Phase = 'DsrP1' }
-    @{ Name = 'dsr-p2-human'; Terms = @('FullyQualifiedName~DsrP2KingThordanLpduHumanTests'); Seconds = 266; Human = $true; Phase = 'DsrP2' }
-    @{ Name = 'dsr-p3-human'; Terms = @('FullyQualifiedName~DsrP3NidhoggLpduHumanTests'); Seconds = 149; Human = $true; Phase = 'DsrP3' }
-    @{ Name = 'dsr-p4-human'; Terms = @('FullyQualifiedName~DsrP4EyesLpduHumanTests'); Seconds = 176; Human = $true; Phase = 'DsrP4' }
-    @{ Name = 'dsr-rewind-human'; Terms = @('FullyQualifiedName~DsrRewindLpduHumanTests'); Seconds = 64; Human = $true; Phase = 'DsrRewind' }
-    @{ Name = 'dsr-p5-human'; Terms = @('FullyQualifiedName~DsrP5KingThordanLpduHumanTests'); Seconds = 313; Human = $true; Phase = 'DsrP5' }
-    @{ Name = 'dsr-p6-human'; Terms = @('FullyQualifiedName~DsrP6NidhoggHraesvelgrLpduHumanTests'); Seconds = 172; Human = $true; Phase = 'DsrP6' }
-    @{ Name = 'dsr-p7-human'; Terms = @('FullyQualifiedName~DsrP7DragonKingLpduHumanTests'); Seconds = 195; Human = $true; Phase = 'DsrP7' }
-    @{ Name = 'dsr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Dsr&FullyQualifiedName!~HumanTests'); Seconds = 129; Phase = 'Dsr' }
-    @{ Name = 'ass-silkie-human'; Terms = @('FullyQualifiedName~AssSilkiePartyFinderHumanTests'); Seconds = 116; Human = $true; Phase = 'Ass' }
-    @{ Name = 'ass-gladiator-human'; Terms = @('FullyQualifiedName~AssGladiatorPartyFinderHumanTests'); Seconds = 61; Human = $true; Phase = 'Ass' }
-    @{ Name = 'ass-zeless-human'; Terms = @('FullyQualifiedName~AssZelessGahPartyFinderHumanTests'); Seconds = 700; Human = $true; Phase = 'Ass' }
-    @{ Name = 'ass'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ass&FullyQualifiedName!~HumanTests'); Seconds = 26; Phase = 'Ass' }
-    @{ Name = 'amr-shishio-human'; Terms = @('FullyQualifiedName~AmrShishioPartyFinderHumanTests'); Seconds = 600; Human = $true; Phase = 'Amr' }
-    @{ Name = 'amr-gorai-human'; Terms = @('FullyQualifiedName~AmrGoraiPartyFinderHumanTests'); Seconds = 830; Human = $true; Phase = 'Amr' }
-    @{ Name = 'amr-moko-human'; Terms = @('FullyQualifiedName~AmrMokoPartyFinderHumanTests'); Seconds = 760; Human = $true; Phase = 'Amr' }
-    @{ Name = 'amr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amr&FullyQualifiedName!~HumanTests'); Seconds = 40; Phase = 'Amr' }
-    @{ Name = 'aai-ketuduke-human'; Terms = @('FullyQualifiedName~AaiKetudukePartyFinderHumanTests'); Seconds = 600; Human = $true; Phase = 'Aai' }
-    @{ Name = 'aai-lala-human'; Terms = @('FullyQualifiedName~AaiLalaPartyFinderHumanTests'); Seconds = 800; Human = $true; Phase = 'Aai' }
-    @{ Name = 'aai-statice-human'; Terms = @('FullyQualifiedName~AaiStaticePartyFinderHumanTests'); Seconds = 740; Human = $true; Phase = 'Aai' }
-    @{ Name = 'aai'; Terms = @('FullyQualifiedName~AnoMech.Tests.Aai&FullyQualifiedName!~HumanTests'); Seconds = 40; Phase = 'Aai' }
-    @{ Name = 'amt-darya-human'; Terms = @('FullyQualifiedName~AmtDaryaPartyFinderHumanTests'); Seconds = 900; Human = $true; Phase = 'Amt' }
-    @{ Name = 'amt-swordmaster-human'; Terms = @('FullyQualifiedName~AmtSwordmasterPartyFinderHumanTests'); Seconds = 1100; Human = $true; Phase = 'Amt' }
-    @{ Name = 'amt-pari-human'; Terms = @('FullyQualifiedName~AmtPariPartyFinderHumanTests'); Seconds = 700; Human = $true; Phase = 'Amt' }
-    @{ Name = 'amt'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amt&FullyQualifiedName!~HumanTests'); Seconds = 140; Phase = 'Amt' }
-    @{ Name = 'tfv-human'; Terms = @('FullyQualifiedName~TfvPartyFinderHumanTests'); Seconds = 900; Human = $true; Phase = 'Tfv' }
-    @{ Name = 'tfv'; Terms = @('FullyQualifiedName~AnoMech.Tests.Tfv&FullyQualifiedName!~HumanTests'); Seconds = 90; Phase = 'Tfv' }
-    @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
-    @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }
-    @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 125; Seeds = 'SunnySeeds'; Phase = 'Dmu' }
-    @{ Name = 'catalog-top'; Terms = @("$Catalog&Name~Protocol"); Seconds = 78; Seeds = 'SunnySeeds' }
-    @{ Name = 'catalog-fru'; Terms = @("$Catalog&Name~Futures&Name!~Replay"); Seconds = 47; Seeds = 'SunnySeeds'; Phase = 'Fru' }
-    @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 52; Seeds = 'SunnySeeds' }
-    @{ Name = 'catalog-uwu'; Terms = @("$Catalog&Name~Refrain&Name!~Replay"); Seconds = 129; Seeds = 'SunnySeeds'; Phase = 'Uwu' }
-    @{ Name = 'catalog-ucob'; Terms = @("$Catalog&Name~Unending&Name!~Replay"); Seconds = 80; Seeds = 'SunnySeeds'; Phase = 'Ucob' }
-    @{ Name = 'catalog-dsr'; Terms = @("$Catalog&Name~Reprise&Name!~Replay"); Seconds = 95; Seeds = 'SunnySeeds' }
-    @{ Name = 'catalog-ass'; Terms = @("$Catalog&Name~Subterrane&Name!~Replay"); Seconds = 33; Seeds = 'SunnySeeds'; Phase = 'Ass' }
-    @{ Name = 'catalog-amr'; Terms = @("$Catalog&Name~Rokkon&Name!~Replay"); Seconds = 25; Seeds = 'SunnySeeds'; Phase = 'Amr' }
-    @{ Name = 'catalog-aai'; Terms = @("$Catalog&Name~Aloalo&Name!~Replay"); Seconds = 25; Seeds = 'SunnySeeds'; Phase = 'Aai' }
-    @{ Name = 'catalog-amt'; Terms = @("$Catalog&Name~Merchant&Name!~Replay"); Seconds = 30; Seeds = 'SunnySeeds'; Phase = 'Amt' }
-    @{ Name = 'catalog-tfv'; Terms = @("$Catalog&Name~Verse&Name!~Replay"); Seconds = 25; Seeds = 'SunnySeeds'; Phase = 'Tfv' }
+    @{ Name = 'hello-sprinting'; Terms = @("$HelloWorldHumans&Name~Sprinting"); Seconds = 149; Human = $true; Phase = 'P3' }
+    @{ Name = 'hello-early'; Terms = @("$HelloWorldHumans&Name~Early"); Seconds = 151; Human = $true; Phase = 'P3' }
+    @{ Name = 'hello-lanes'; Terms = @("$HelloWorldHumans&Name~Lanes"); Seconds = 143; Human = $true; Phase = 'P3' }
+    @{ Name = 'hello-straight'; Terms = @("$HelloWorldHumans&Name~Straight"); Seconds = 134; Human = $true; Phase = 'P3' }
+    @{ Name = 'hello-curving'; Terms = @("$HelloWorldHumans&Name~Curving"); Seconds = 146; Human = $true; Phase = 'P3' }
+    @{ Name = 'hello-stretching'; Terms = @("$HelloWorldHumans&Name~Stretching"); Seconds = 145; Human = $true; Phase = 'P3' }
+    @{ Name = 'p3-intermission-human'; Terms = @('FullyQualifiedName~TopP3IntermissionLpduHumanTests'); Seconds = 55; Human = $true; Phase = 'P3' }
+    @{ Name = 'p1-loop-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~ProgramLoop'); Seconds = 112; Human = $true; Phase = 'P1' }
+    @{ Name = 'p1-pantokrator-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~Pantokrator'); Seconds = 28; Human = $true; Phase = 'P1' }
+    @{ Name = 'p1-whole-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~WholePhase'); Seconds = 31; Human = $true; Phase = 'P1' }
+    @{ Name = 'p1'; Terms = @('FullyQualifiedName~AnoMech.Tests.TopP1&FullyQualifiedName!~HumanTests'); Seconds = 26; Phase = 'P1' }
+    @{ Name = 'p2-human'; Terms = @('FullyQualifiedName~TopP2OmegaMFLpduHumanTests'); Seconds = 39; Human = $true; Phase = 'P2' }
+    @{ Name = 'p4-human'; Terms = @('FullyQualifiedName~TopP4BlueScreenLpduHumanTests'); Seconds = 75; Human = $true; Phase = 'P4' }
+    @{ Name = 'p5-delta-human'; Terms = @('FullyQualifiedName~TopP5DeltaLpduHumanTests'); Seconds = 68; Human = $true; Phase = 'P5' }
+    @{ Name = 'p5-delta-margin'; Terms = @('FullyQualifiedName~TopP5DeltaLpduMarginTests'); Seconds = 65; Phase = 'P5' }
+    @{ Name = 'p5-omega-human'; Terms = @('FullyQualifiedName~TopP5OmegaLpduHumanTests'); Seconds = 49; Human = $true; Phase = 'P5' }
+    @{ Name = 'p5-omega-margin'; Terms = @('FullyQualifiedName~TopP5OmegaLpduMarginTests'); Seconds = 20; Phase = 'P5' }
+    @{ Name = 'p6-human'; Terms = @('FullyQualifiedName~TopP6Gauntlet&FullyQualifiedName~HumanTests'); Seconds = 86; Human = $true; Phase = 'P6' }
+    @{ Name = 'p6-margin'; Terms = @('FullyQualifiedName~TopP6Gauntlet&FullyQualifiedName~MarginTests'); Seconds = 15; Phase = 'P6' }
+    @{ Name = 'tea-p1-human'; Terms = @('FullyQualifiedName~TeaP1LimitCutLpduHumanTests'); Seconds = 233; Human = $true; Phase = 'TeaP1' }
+    @{ Name = 'tea-p1-protean-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidProtean1LpduHumanTests'); Seconds = 40; Human = $true; Phase = 'TeaP1' }
+    @{ Name = 'tea-p1-pull-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidPullLpduHumanTests'); Seconds = 134; Human = $true; Phase = 'TeaP1' }
+    @{ Name = 'tea-p1-cascade-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidCascade2LpduHumanTests'); Seconds = 83; Human = $true; Phase = 'TeaP1' }
+    @{ Name = 'tea-p1-liquid'; Terms = @('FullyQualifiedName~TeaP1LivingLiquid&FullyQualifiedName!~HumanTests'); Seconds = 51; Phase = 'TeaP1' }
+    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 14; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-chakrams-human'; Terms = @('FullyQualifiedName~TeaP2BjccChakramsLpduHumanTests'); Seconds = 52; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-missile-human'; Terms = @('FullyQualifiedName~TeaP2BjccMissileCommandLpduHumanTests'); Seconds = 42; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-verdict-human'; Terms = @('FullyQualifiedName~TeaP2BjccVerdictLpduHumanTests'); Seconds = 87; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-whole-human'; Terms = @('FullyQualifiedName~TeaP2BjccWholeRunLpduHumanTests'); Seconds = 26; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 54; Phase = 'TeaP2' }
+    @{ Name = 'tea-p3-wormhole-human'; Terms = @('FullyQualifiedName~TeaP3WormholeLpduHumanTests'); Seconds = 4; Human = $true; Phase = 'TeaP3' }
+    @{ Name = 'tea-p3-human'; Terms = @('FullyQualifiedName~TeaP3AlexanderPrimeLpduHumanTests'); Seconds = 24; Human = $true; Phase = 'TeaP3' }
+    @{ Name = 'tea-p3'; Terms = @('FullyQualifiedName~TeaP3AlexanderPrime&FullyQualifiedName!~HumanTests'); Seconds = 21; Phase = 'TeaP3' }
+    @{ Name = 'tea-p4-finalword-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderFinalWordLpduHumanTests'); Seconds = 11; Human = $true; Phase = 'TeaP4' }
+    @{ Name = 'tea-p4-alpha-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderAlphaLpduHumanTests'); Seconds = 27; Human = $true; Phase = 'TeaP4' }
+    @{ Name = 'tea-p4-beta-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderBetaLpduHumanTests'); Seconds = 22; Human = $true; Phase = 'TeaP4' }
+    @{ Name = 'tea-p4'; Terms = @('FullyQualifiedName~TeaP4&FullyQualifiedName!~HumanTests'); Seconds = 22; Phase = 'TeaP4' }
+    @{ Name = 'uwu-p4-human'; Terms = @('FullyQualifiedName~UwuP4UltimaLpduHumanTests'); Seconds = 410; Human = $true; Phase = 'Uwu' }
+    @{ Name = 'uwu-human'; Terms = @('FullyQualifiedName~AnoMech.Tests.Uwu&FullyQualifiedName~HumanTests&FullyQualifiedName!~UwuP4UltimaLpduHumanTests'); Seconds = 118; Human = $true; Phase = 'Uwu' }
+    @{ Name = 'uwu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Uwu&FullyQualifiedName!~HumanTests'); Seconds = 8; Phase = 'Uwu' }
+    @{ Name = 'ucob'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ucob'); Seconds = 148; Phase = 'Ucob' }
+    @{ Name = 'fru'; Terms = @('FullyQualifiedName~AnoMech.Tests.Fru'); Seconds = 44; Phase = 'Fru' }
+    @{ Name = 'dmu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Umad'); Seconds = 30; Phase = 'Dmu' }
+    @{ Name = 'dsr-p1-human'; Terms = @('FullyQualifiedName~DsrP1TheVaultLpduHumanTests'); Seconds = 32; Human = $true; Phase = 'DsrP1' }
+    @{ Name = 'dsr-p2-human'; Terms = @('FullyQualifiedName~DsrP2KingThordanLpduHumanTests'); Seconds = 79; Human = $true; Phase = 'DsrP2' }
+    @{ Name = 'dsr-p3-human'; Terms = @('FullyQualifiedName~DsrP3NidhoggLpduHumanTests'); Seconds = 48; Human = $true; Phase = 'DsrP3' }
+    @{ Name = 'dsr-p4-human'; Terms = @('FullyQualifiedName~DsrP4EyesLpduHumanTests'); Seconds = 68; Human = $true; Phase = 'DsrP4' }
+    @{ Name = 'dsr-rewind-human'; Terms = @('FullyQualifiedName~DsrRewindLpduHumanTests'); Seconds = 15; Human = $true; Phase = 'DsrRewind' }
+    @{ Name = 'dsr-p5-human'; Terms = @('FullyQualifiedName~DsrP5KingThordanLpduHumanTests'); Seconds = 92; Human = $true; Phase = 'DsrP5' }
+    @{ Name = 'dsr-p6-human'; Terms = @('FullyQualifiedName~DsrP6NidhoggHraesvelgrLpduHumanTests'); Seconds = 47; Human = $true; Phase = 'DsrP6' }
+    @{ Name = 'dsr-p7-human'; Terms = @('FullyQualifiedName~DsrP7DragonKingLpduHumanTests'); Seconds = 50; Human = $true; Phase = 'DsrP7' }
+    @{ Name = 'dsr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Dsr&FullyQualifiedName!~HumanTests'); Seconds = 47; Phase = 'Dsr' }
+    @{ Name = 'ass-silkie-human'; Terms = @('FullyQualifiedName~AssSilkiePartyFinderHumanTests'); Seconds = 70; Human = $true; Phase = 'Ass' }
+    @{ Name = 'ass-gladiator-human'; Terms = @('FullyQualifiedName~AssGladiatorPartyFinderHumanTests'); Seconds = 19; Human = $true; Phase = 'Ass' }
+    @{ Name = 'ass-zeless-human'; Terms = @('FullyQualifiedName~AssZelessGahPartyFinderHumanTests'); Seconds = 259; Human = $true; Phase = 'Ass' }
+    @{ Name = 'ass'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ass&FullyQualifiedName!~HumanTests'); Seconds = 22; Phase = 'Ass' }
+    @{ Name = 'amr-shishio-human'; Terms = @('FullyQualifiedName~AmrShishioPartyFinderHumanTests'); Seconds = 223; Human = $true; Phase = 'Amr' }
+    @{ Name = 'amr-gorai-human'; Terms = @('FullyQualifiedName~AmrGoraiPartyFinderHumanTests'); Seconds = 234; Human = $true; Phase = 'Amr' }
+    @{ Name = 'amr-moko-human'; Terms = @('FullyQualifiedName~AmrMokoPartyFinderHumanTests'); Seconds = 205; Human = $true; Phase = 'Amr' }
+    @{ Name = 'amr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amr&FullyQualifiedName!~HumanTests'); Seconds = 25; Phase = 'Amr' }
+    @{ Name = 'aai-ketuduke-human'; Terms = @('FullyQualifiedName~AaiKetudukePartyFinderHumanTests'); Seconds = 139; Human = $true; Phase = 'Aai' }
+    @{ Name = 'aai-lala-human'; Terms = @('FullyQualifiedName~AaiLalaPartyFinderHumanTests'); Seconds = 222; Human = $true; Phase = 'Aai' }
+    @{ Name = 'aai-statice-human'; Terms = @('FullyQualifiedName~AaiStaticePartyFinderHumanTests'); Seconds = 324; Human = $true; Phase = 'Aai' }
+    @{ Name = 'aai'; Terms = @('FullyQualifiedName~AnoMech.Tests.Aai&FullyQualifiedName!~HumanTests'); Seconds = 47; Phase = 'Aai' }
+    @{ Name = 'amt-darya-human'; Terms = @('FullyQualifiedName~AmtDaryaPartyFinderHumanTests'); Seconds = 299; Human = $true; Phase = 'Amt' }
+    @{ Name = 'amt-swordmaster-human'; Terms = @('FullyQualifiedName~AmtSwordmasterPartyFinderHumanTests'); Seconds = 391; Human = $true; Phase = 'Amt' }
+    @{ Name = 'amt-pari-human'; Terms = @('FullyQualifiedName~AmtPariPartyFinderHumanTests'); Seconds = 122; Human = $true; Phase = 'Amt' }
+    @{ Name = 'amt'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amt&FullyQualifiedName!~HumanTests'); Seconds = 45; Phase = 'Amt' }
+    @{ Name = 'tfv-human'; Terms = @('FullyQualifiedName~TfvPartyFinderHumanTests'); Seconds = 240; Human = $true; Phase = 'Tfv' }
+    @{ Name = 'tfv'; Terms = @('FullyQualifiedName~AnoMech.Tests.Tfv&FullyQualifiedName!~HumanTests'); Seconds = 37; Phase = 'Tfv' }
+    @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 13 }
+    @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 5 }
+    @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 38; Seeds = 'SunnySeeds'; Phase = 'Dmu' }
+    @{ Name = 'catalog-top'; Terms = @("$Catalog&Name~Protocol"); Seconds = 27; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-fru'; Terms = @("$Catalog&Name~Futures&Name!~Replay"); Seconds = 14; Seeds = 'SunnySeeds'; Phase = 'Fru' }
+    @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 22; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-uwu'; Terms = @("$Catalog&Name~Refrain&Name!~Replay"); Seconds = 59; Seeds = 'SunnySeeds'; Phase = 'Uwu' }
+    @{ Name = 'catalog-ucob'; Terms = @("$Catalog&Name~Unending&Name!~Replay"); Seconds = 44; Seeds = 'SunnySeeds'; Phase = 'Ucob' }
+    @{ Name = 'catalog-dsr'; Terms = @("$Catalog&Name~Reprise&Name!~Replay"); Seconds = 25; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-ass'; Terms = @("$Catalog&Name~Subterrane&Name!~Replay"); Seconds = 10; Seeds = 'SunnySeeds'; Phase = 'Ass' }
+    @{ Name = 'catalog-amr'; Terms = @("$Catalog&Name~Rokkon&Name!~Replay"); Seconds = 62; Seeds = 'SunnySeeds'; Phase = 'Amr' }
+    @{ Name = 'catalog-aai'; Terms = @("$Catalog&Name~Aloalo&Name!~Replay"); Seconds = 22; Seeds = 'SunnySeeds'; Phase = 'Aai' }
+    @{ Name = 'catalog-amt'; Terms = @("$Catalog&Name~Merchant&Name!~Replay"); Seconds = 19; Seeds = 'SunnySeeds'; Phase = 'Amt' }
+    @{ Name = 'catalog-tfv'; Terms = @("$Catalog&Name~Verse&Name!~Replay"); Seconds = 23; Seeds = 'SunnySeeds'; Phase = 'Tfv' }
     @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Reprise&Name!~Subterrane&Name!~Rokkon&Name!~Aloalo&Name!~Merchant&Name!~Verse&Name!~Replay"); Seconds = 0; Seeds = 'SunnySeeds' }
-    @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 91; Seeds = 'PauseSeeds' }
-    @{ Name = 'rest'; Terms = @(); Seconds = 420; QuickSeconds = 396 }
+    @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 71; Seeds = 'PauseSeeds' }
+    @{ Name = 'rest'; Terms = @(); Seconds = 297; QuickSeconds = 288 }
 )
 
 # Heavy human suites: every seat scripted through every roll.
@@ -408,7 +407,9 @@ try {
 
     if (-not $NoBuild) {
         Write-Host "Building $(Split-Path -Leaf $Root) @ $($commit.Substring(0, 7))$(if ($dirty) { ' (uncommitted changes)' }) $where"
-        & $dotnet build (Join-Path $Root 'AnoMech.sln') -nologo -v:minimal "-m:$($cpus.Count)" --disable-build-servers
+        # Optimized, as publish.ps1's Release build is, still in Debug so the DEBUG-only code is tested: the tests run
+        # more than twice as fast. An incremental build wouldn't notice the switch in a tree built without it.
+        & $dotnet build (Join-Path $Root 'AnoMech.sln') -nologo -v:minimal "-m:$($cpus.Count)" --disable-build-servers --no-incremental -p:Optimize=true
         if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     }
 

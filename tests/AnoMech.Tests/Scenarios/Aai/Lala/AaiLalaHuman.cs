@@ -37,6 +37,9 @@ internal sealed class AaiLalaHuman
     private float lastTick;
     private List<Vector2>? circles;
 
+    // The circles stay where they dropped, so the clear spot is looked for again only when the row or the side asked for changes.
+    private ((int, float, int) Asked, Vector2 Spot)? clearSpot;
+
     private AaiLalaHuman(AaiLalaHumanPlay play) => this.play = play;
 
     public static ScenarioRun Play(AaiLalaHumanPlay play, int seed, Action<AaiLalaStateOverrides>? pin = null, float? stopAt = null, Action<ScenarioProbe>? look = null)
@@ -240,6 +243,8 @@ internal sealed class AaiLalaHuman
     private Vector2 ClearOfTheCircles(Vector2 at)
     {
         if (circles is not { } dropped) return at;
+        var asked = (NextRow, SpreadsToward, state.Plot.Quarters);
+        if (clearSpot is { } known && known.Asked == asked) return known.Spot;
         const float RoomToStand = 0.7f;
         var row = NextRow * 8f;
         var between = Clockwise(new(4f, row - SpreadsToward * 2.5f), state.Plot.Quarters);
@@ -247,7 +252,9 @@ internal sealed class AaiLalaHuman
         for (var x = -4f; x <= 12f; x += 0.25f)
             for (var z = row - 3.5f; z <= row + 3.5f; z += 0.25f)
                 if (Clockwise(new(x, z), state.Plot.Quarters) is var spot && dropped.Min(one => Vector2.Distance(one, spot)) >= 8f + RoomToStand) clear.Add(spot);
-        return clear.Count == 0 ? between : clear.MinBy(spot => Vector2.Distance(spot, between));
+        var nearest = clear.Count == 0 ? between : clear.MinBy(spot => Vector2.Distance(spot, between));
+        clearSpot = (asked, nearest);
+        return nearest;
     }
 
     // ---- walking
