@@ -275,6 +275,10 @@ change:
 - the signs of a raid's automarker (`Core/Game/Ai/Automarks.cs`, below), and
   the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
+- the limit breaks' lock (below): `Core/UserActions/LimitBreakLock.cs`, a hold in upstream's `SimCharacter`
+  (`HeldByLimitBreak`, `HoldForLimitBreak`) that `SimPartyNpc`, `SimPlayer`, `ScenarioSession` and multiplayer's
+  `PacketRecorder` and `MultiplayerManager.Acted.cs` read, and the lock in what `LimitBreakHandler` and
+  `ActionEffectHandler` send;
 - the pull-log reports (below): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
   UCoB, that check their values, UNVERIFIED or settled, against the user's ACT logs, and the ACT log parser they read
   them with;
@@ -2064,6 +2068,35 @@ it before (`SimNpc.PacketSpawnPending`; `FakeBattleCharas.PacketSpawnFrames` mod
   fails on anything sent to an actor too early, a cast's bar too. It doesn't see an instant cast, or a tether sent to an actor that
   is there and ends on one that isn't.
 
+## Limit breaks' lock
+Whoever uses a limit break, bot or human, stands still and does nothing else through its cast bar and the animation lock
+after it, in every fight. `LimitBreakLock.Seconds` holds the locks by action; they start as the bar ends:
+
+| Limit break 3 | bar | lock | in all |
+|---|---|---|---|
+| healer | 2.0 s | 8.1 s | 10.1 s |
+| caster | 4.5 s | 8.1 s | 12.6 s |
+| melee, physical ranged | 4.5 s | 3.7 s | 8.2 s |
+| tank | none | 3.86 s | 3.86 s |
+
+- Limit breaks 1 and 2: tank 1.93 and 3.86 s, melee 3.86 and 3.86, caster 3.1 and 5.1, healer 2.1 and 5.13, physical
+  ranged 3.1 and 3.1. The ACT logs, public clears and akhmorning's table agree on every limit break 3; not every 1 and 2
+  was seen, and those stand on the table.
+- `SimCharacter.HoldForLimitBreak` is the hold. A held bot's walk waits and sets off as the hold ends, and a Sprint it was
+  told to press waits with it (`SimPartyNpc`). A forced move still takes it along, and death lets go.
+- Who starts it: `PartyLimitBreakCast` for a press the run makes (the bar and the lock; a cancelled bar lets go),
+  `SimPartyNpc.UseAction` for a tank's from a strat, and `ScenarioSession` for a human's, from the resolve on, since their
+  own client plays the bar (the host's from `IUserActions.Acted`, a peer's from `SimParty.ActedElsewhere`).
+- The client is told too: the resolve carries the lock, and 0x48's third parameter is the lock in tenths of a second less
+  one (UNVERIFIED for limit breaks 1 and 2 but the tanks'). UNVERIFIED whether the client roots its player through a limit
+  break's lock by itself, so the hold sets the conditions `SimPlayer` sets for a lock.
+- A strat must not need a seat elsewhere before its lock is over. A new press is timed by the table, and a test that walks a
+  human or reads a bot's spot asks `HeldByLimitBreak` first.
+- `LimitBreakLockTests`: each lock, the walk and the Sprint that wait, the forced move, death, a cancelled bar and a human's
+  own press.
+- In-game checks owed: a human's own limit break 3 rooting them and greying their actions for as long as in the game, and a
+  bot's animation playing out where it stands.
+
 ## TOP P1
 `Scenarios/Top/P1Omega/`, "Omega", in NoirMech's `TopZone.P1` phase (weather 77 UNVERIFIED, BGM 962), first under TOP:
 from the pull to Omega's leaving for P2, Program Loop, Pantokrator and both Wave Cannon Kyrios. One strat, EU
@@ -2586,12 +2619,13 @@ multiplayer.
     `Natives.UserActions`.
   - Bots press only their own duties, at the plan's times: Cosmo Memory 4.9, the first melee 150.9, the second from
     the middle once the first's has landed (157.6 at the earliest, at the latest as the first's window closes at
-    161.7, then waiting out one still casting), R2 179.0, R1 189.5 after turning south, Magic Number 1's tank 203.6
+    161.7, then waiting out one still casting), R2 176.0, as the comets show, so its lock is over in time for the flares, R1
+    189.5 after turning south, Magic Number 1's tank 203.6
     and healer 210.7, Magic Number 2's 219.7 and 226.8, the enrage holder 234.1. They cast for real through
     `PartyLimitBreakCast`, whatever "Require tank mitigation" says: the tank instant, the healer 2s, the rest 4.5s,
     0x47 as the cast starts and the resolve as it lands, aimed at Alpha Omega when the limit break takes a target. A
     press waits while another limit break casts or the gauge isn't full and gives up once its mechanic has gone off.
-    A bot stands still through its cast; the lock after it isn't played.
+    A bot stands still through its cast and the lock after it (Limit breaks' lock, above).
   - A bot's resolve goes once: with "Resolve your own actions" on, `PartyLimitBreakCast` hands it to upstream's
     `JobActions.ApplyEffects`, which sends the resolve and plays a tank LB3's status; with it off, which every
     headless run the debug driver walks has, it sends the resolve itself and `TopP6LimitBreaks` puts the tank LB3's
@@ -2628,13 +2662,13 @@ multiplayer.
     showed.
   - The enrage: a melee LB3 on Alpha Omega whose own cast bar ends from Run: ****mi*'s cast start until before its
     damage, 233.1 to 263.1 (`TopP6LimitBreakPress.LandsAMeleeLimitBreak3On`, by `LandsAt`, since the human's resolve is
-    heard a frame or two later), defeats Alpha Omega once it resolves (`SimEnemy.Defeat`); otherwise the damage kills
-    everyone at 263.1. The "Carry the Clear" TOP healing plan has top groups killing it from the bar's end (248.8)
+    heard a frame or two later), finishes Alpha Omega (`SimEnemy.Defeat`): it stands on and falls at 260.1, 3 s before the
+    damage (`P6Duration.FallsBeforeRunMiLands`, the user's pick: the phase plays out until just before the enrage), or as
+    a later one resolves; otherwise the damage kills everyone at 263.1. The "Carry the Clear" TOP healing plan has top groups killing it from the bar's end (248.8)
     until just before the damage (5:08 to 5:22 on its P6 timer). One started up to a cast before the cast counts, one
     landing before it is wasted, one landing as the damage does or later is too late, and one the cast's own frame
     settled before Run: ****mi* listens is counted as it starts listening. The damage waits up to 0.25s for the resolve
-    of a human's that landed before it. It is queued only if Alpha Omega still stands as the bar ends, so a run that
-    finishes it in the cast ends without waiting it out. Whether the gauge was short is read as the damage lands, when
+    of a human's that landed before it. Whether the gauge was short is read as the damage lands, when
     the strat's press gives up.
   - Melee (the user's rule, the human only): for each of its duties the human's melee LB3 must start in the window,
     aim at Alpha Omega and land, or the human dies as the window closes, or as the cast is cut off if that is later.
@@ -2644,8 +2678,7 @@ multiplayer.
     before the cast is wasted, so the window kills at 258.6 and the damage then kills the rest at 263.1, inside the 5s
     before a death freezes the run. A window remembers its target's id, since Alpha Omega despawns 9.7s after falling,
     which can be before the enrage's window closes. An open window keeps the run going only until it is filled, looking
-    every second, so a run that fills the enrage's early still ends about 9.7s after Alpha Omega falls, as its other
-    events do. Bots' melee LB3s aren't held to windows.
+    every second, so a cleared run ends about 9.7s after Alpha Omega falls, as its other events do. Bots' melee LB3s aren't held to windows.
   - Death reasons state the fight's rule or the Gauntlet's, never a strat spot.
 - A human tank's own mitigation is checked under each Cosmo Dive buster (39.4, 153.2) and at the front of each Wild
   Charge (84.9, 118.7) as an EnemyAction's `MinMit` checks it: the human's alone (bots and a debug-driven player always
@@ -2683,10 +2716,10 @@ multiplayer.
   - at 119.4, after Wild Charge 2, everyone walks back to the autos' spots: the line leaves a non-tank farthest for
     the 123.6 Flash Gale;
   - after Cosmo Dive 2 the plan's second melee, not a fixed M2, waits in the middle, and presses once the first's has
-    landed, so a human first melee may use its whole window. The OT takes (16, 0) for those autos, 2y past the
-    party's hold (r 14), so a melee still casting on the hold, or standing a little outward of it, is never the
-    farthest; when the hold is within 5.5y of that (the last exaflare east) it takes (-16, 0), so its Flash Gale
-    misses that melee. The first melee leaves the hold as its cast ends (155.4), not at 153.6;
+    landed, so a human first melee may use its whole window. The first melee stays on the hold through those autos, since
+    its lock runs to 159.1. The OT takes (18, 0) for them, 4y past the party's hold (r 14), so a melee held on the hold, or
+    standing a little outward of it, is never the farthest; when the hold is within 5.5y of that (the last exaflare east)
+    it takes (-18, 0), so its Flash Gale misses that melee;
   - at 196.5, after the flares, everyone takes the autos' spots for both Magic Numbers and the enrage.
 - UNVERIFIED in `TopP6Constants`: the arrows' omen delay, the flare's 20y kill radius, the meteor stack's 5, both
   adds' enrages and 31669 from both kinds, the tank LB3's 1.0s, the gauge's rebuild, the human's melee windows and the
@@ -2716,14 +2749,13 @@ multiplayer.
   (`FirstProteanTargetInSecondProteanDies`, `SecondProteanTargetHitByFirstProteanDies`) pass with the edit or without.
 - No source fixes these strat values, so they are UNVERIFIED (the user's picks):
   - autos: MT inside north (0, -5), the party inside south (0, 6), OT outside east (14.5, 0), after Cosmo Dive 2
-    (16, 0) or (-16, 0);
+    (18, 0) or (-18, 0);
   - Cosmo Arrow 1 side-steps south; dive tanks at r 6.5, MT toward 4 and OT toward 1 at Cosmo Dive 1, a Y at the
     party's bearing + 135 (MT) and + 225 (OT) at Cosmo Dive 2;
-  - Unlimited Wave Cannon: the first puddles in the middle, then out half a second after them (1.5 s before the first
-    explosion) to r 8 two points back from the first exaflare, away from the second, where the second puddles drop;
-    0.2 s after them on to r 14 beside the first exaflare, then a compass point per puddle at r 14 (2.3, 4.2 and 6.2 s
-    after the first explosion). With puddles every 2.0 s a walk straight out to r 14 drops the second set where the
-    third waits. Exaflares 1 then waits at r 4 on each waymark's bearing until puddle 6 has gone off and spreads at
+  - Unlimited Wave Cannon: the first puddles in the middle, then straight out 1.0 s before the first explosion to r 15.5
+    beside the first exaflare, away from the second. The second puddles drop on the way there, inside where everyone then
+    waits until they have gone off, and from there it is a compass point per puddle at r 14 (2.8, 4.6 and 6.4 s after the
+    first explosion), as public clears walk it: from the middle to one waymark, then on round. Exaflares 1 then waits at r 4 on each waymark's bearing until puddle 6 has gone off and spreads at
     r 10.5; Exaflares 2's party holds on the fourth exaflare's point, and for the autos its MT steps back to (0, -7);
   - the Wild Charge line in front of C, tanks first: (0, 6.5) and (0, 10.5); Wave Cannon 2's laser spot (3.55, 8.55);
   - Cosmo Meteor: centre at 2.6, the clock at r 13, H2 to the middle after the first 4 + 4 spreads, the flares at
@@ -6028,7 +6060,7 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
   time.
 - The strat: everyone under him in two columns 1.2 y apart, left and right by seat, rows 0.6 y apart by spot number;
   for each Akh Morn its tanks 7 y north, in their columns. The main tank presses its invulnerability at 46.0 and its
-  limit break 3 at 96.5 (with the setting on); the off tank Provokes at 101.0 and presses its invulnerability at 108.5.
+  limit break 3 at 96.9 (with the setting on), under him by then ahead of the others, since it roots it for 3.86 s; the off tank Provokes at 101.0 and presses its invulnerability at 108.5.
   The Exaflare dodge holds 14 y back along the lanes (Wall, the default) or on the middle (Middle, upstream's drill's).
   Every spot and time is an UNVERIFIED pick.
 - Settings: Exaflare dodge (Wall or Middle) and Morn Afah 3's tank limit break 3 (On or Off). Internal pins for tests:
@@ -6273,7 +6305,10 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   middle, then the run round the rim (18 y out, from opposite him, 19.5 degrees a second the dragons' way) with every
   marker, then to the towers by seat pair (L1/R1 the first tower clockwise from north, ... L4/R4 the fourth), 0.8 y apart
   and off his line; the main tank presses limit break 3 at GO + 35.5; Twintania's baiter leaves for a spot 14 to 20 y
-  out whose line misses every tower at GO + 36 and is back at GO + 39.7; when the stack's player or its partner baited
+  out whose line misses every tower at GO + 36 and is back at GO + 39.7. When the main tank is that baiter its lock would
+  root it on the way, so it goes from GO + 31.6, straight out of Bahamut's line first, and presses it standing on the bait
+  (from GO + 35.5, at the latest at 36.5); its partner sets off toward it at GO + 38.7, and the two meet as far back as it
+  gets before the stack (`PressesFromTwintaniasBait`); when the stack's player or its partner baited
   her the pair meets halfway for the stack; 3.5 y out off the twisters at GO + 43.6. Every spot and time is an
   UNVERIFIED pick.
 - Settings: Quickmarch, his spot; Blackfire, Nael's spot (Auto or a compass point); Fellruin, Nael's quote;
