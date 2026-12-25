@@ -18,6 +18,7 @@ public sealed class TopP5RunDynamisLpduAi : IScenarioAi<TopP5RunDynamisState>
     private static readonly float[] ProvokeAheadOfTheRayAt = [17.0f, 99.9f, 189.3f, 272.5f];
     private static readonly float[] InvulnerabilityForTheRayAt = [21.6f, 103.5f, 192.5f, 276.0f];
     private static readonly float[] ProvokeAfterTheFirstHitAt = [25.0f, 106.9f, 196.3f, 279.5f];
+    private const float ForBlindFaithAt = 288.9f;
 
     private static readonly Vector2 UnderTheRay = new(0f, -5.7f);
     private static readonly Vector2 MainTankAsideOfTheRay = new(-7f, -3f);
@@ -45,6 +46,7 @@ public sealed class TopP5RunDynamisLpduAi : IScenarioAi<TopP5RunDynamisState>
         moves.Before(187.28f, TanksNorthTheRestSouth);
         moves.Move(ReadyForTheRayAt[2], () => TanksForTheRay(2));
         moves.Move(ReadyForTheRayAt[3], () => TanksForTheRay(3));
+        moves.Move(ForBlindFaithAt, EveryoneInFrontOfOmegaForBlindFaith);
 
         for (var ray = 0; ray < TopP5RunDynamisTankPlan.Rays; ray++)
         {
@@ -91,6 +93,9 @@ public sealed class TopP5RunDynamisLpduAi : IScenarioAi<TopP5RunDynamisState>
     };
 
     private static IAiMove TanksNorthTheRestSouth() => WithTheRestSouth(new(-2.1f, -5.08f), new(2.1f, -5.08f));
+
+    private static IAiMove EveryoneInFrontOfOmegaForBlindFaith()
+        => AiMove.Create(new(-0.6f, 2.2f), new(0.6f, 2.2f), new(-0.6f, 3.0f), new(-0.6f, 3.8f), new(-0.6f, 4.6f), new(0.6f, 3.0f), new(0.6f, 3.8f), new(0.6f, 4.6f)).NaturalOrder();
 
     private static IAiMove WithTheRestSouth(Vector2 mainTank, Vector2 offTank)
         => AiMove.Create(mainTank, offTank, new(-0.7f, 5.7f), new(-0.7f, 6.5f), new(-0.7f, 7.3f), new(0.7f, 5.7f), new(0.7f, 6.5f), new(0.7f, 7.3f)).NaturalOrder();

@@ -18,8 +18,15 @@ public sealed class TopP3OmegaReconfiguredScenario : IScenario, IStartsFromAPart
     public string Name => "Omega Reconfigured";
     public IPhase Phase => TopZone.P3;
 
-    // UNVERIFIED: that the phase's track starts with the intermission.
-    public float BgmSecondsAtStart => TopP3OmegaReconfiguredParts.FightClock(TopP3OmegaReconfiguredParts.From(settingsWindow.Overrides).First);
+    // P2's track plays on over the intermission's first seconds.
+    private static readonly PhaseMusic Music = new(TopP3Constants.Bgm, 12.25f, PhaseMusic.ClientsDelay);
+    private const float P2sTrackAtTheStart = 137.2f;
+
+    public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
+
+    public void RunInstanceEvents(SimWorld instanceWorld) => Music.Play(instanceWorld, StartsAt, BgmId.TopP2, P2sTrackAtTheStart);
+
+    private float StartsAt => TopP3OmegaReconfiguredParts.FightClock(TopP3OmegaReconfiguredParts.From(settingsWindow.Overrides).First);
 
     public void DrawSettings() => settingsWindow.Draw();
     public bool HasPerPlayerSettings => true;

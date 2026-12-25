@@ -54,7 +54,6 @@ public sealed class TopP4BlueScreenScenario : IScenario
     private readonly Dictionary<PartyRole, SimEnemy?> repeatHelpers = [];
     private readonly Dictionary<PartyRole, SimEnemy?> beamHelpers = [];
     private readonly List<SimEnemy?> stackHelpers = [];
-    private readonly List<SimEnemy?> markHelpers = [];
     private readonly List<PartyRole> aimedAt = [];
     private TopP6LimitBreaks? limitBreaks;
 
@@ -70,7 +69,6 @@ public sealed class TopP4BlueScreenScenario : IScenario
         repeatHelpers.Clear();
         beamHelpers.Clear();
         stackHelpers.Clear();
-        markHelpers.Clear();
         aimedAt.Clear();
         limitBreaks?.Dispose();
         limitBreaks = state.LimitBreaks = new TopP6LimitBreaks(world);
@@ -199,10 +197,7 @@ public sealed class TopP4BlueScreenScenario : IScenario
             beamHelpers[role] = SpawnHelper();
         }
         for (var i = 0; i < TopP4BlueScreenState.TargetsPerSet; i++)
-        {
             stackHelpers.Add(SpawnHelper());
-            markHelpers.Add(SpawnMarkHelper());
-        }
     }
 
     private SimEnemy? SpawnHelper()
@@ -213,21 +208,11 @@ public sealed class TopP4BlueScreenScenario : IScenario
             Visibility: SpawnVisibility.InvisibleHelper,
             Placement: new Placement(Vector3.Zero, 0f)));
 
-    // The stack marker runs from its caster's body to its target, and none of it shows from a helper without one.
-    private SimEnemy? SpawnMarkHelper()
-        => world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: OmegaHelper,
-            Targetable: false,
-            EnemyList: EnemyListMode.Never,
-            ModelCharaId: EnemySpawnConfig.UnseenBody,
-            Placement: new Placement(Vector3.Zero, 0f)));
-
     private void MarkStackTargets(int set)
     {
-        var targets = state.StackTargets(set).List;
-        for (var i = 0; i < targets.Length; i++)
-            if (party.Get(targets[i]) is { } target && target.IsAlive())
-                markHelpers[i]?.Cast(P4ActionId.StackMarker, target, animationLock: P4Duration.StackMarkerLock);
+        foreach (var role in state.StackTargets(set).List)
+            if (party.Get(role) is { } target && target.IsAlive())
+                omega?.CastFromHelper(P4ActionId.StackMarker, target, new Placement(Vector3.Zero, 0f), P4Duration.StackMarkerLock);
     }
 
     // A directional cast at a character re-aims at it when it resolves, so each repeat's helper is turned to its

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top;
@@ -11,6 +12,7 @@ using AnoMech.Scenarios.Top.P5RunDynamis;
 using AnoMech.Scenarios.Top.P5Sigma;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Top.TopConstants;
+using static AnoMech.Scenarios.Top.TopP5Constants;
 
 namespace AnoMech.Tests;
 
@@ -29,6 +31,7 @@ namespace AnoMech.Tests;
 //  187.6  174.22  the main tank under Solar Ray 3 (190.85), its Holmgang at 192.5 for both hits
 //  206.32 192.94  Omega
 //  274.07 260.69  Solar Ray 4 on the main tank, the off tank's Provoke at 279.5 for the second hit (282.21)
+//  289.45 276.07  Omega's warp to the middle, Blind Faith's bar at 290.68 with the party in front of it, its hit at 301.89
 public class TopP5RunDynamisTests
 {
     private const float WholeRunStarts = 13.38f;
@@ -104,6 +107,20 @@ public class TopP5RunDynamisTests
         }));
     }
 
+    // The game's own tank-buster sign, on the first hit's tank as its bar starts; the second hit has no bar and no sign.
+    [Test]
+    public void EachRaysFirstHitMarksItsTankAsItsBarStarts()
+    {
+        var run = Play(null, Random.Shared.Next());
+        var marks = run.Rows.Where(r => r["kind"] is "ac" or "ac_self" && r["id"] == "0x22" && r["p"].Split(',')[0] == $"0x{LockonId.X_157:X}")
+            .OrderBy(Time).ToList();
+        var bars = Of(run, "cast", FirstHits);
+
+        Assert.That(marks.Select(m => $"{Time(m):F2} {Seat(run, m["actor"])}"),
+            Is.EqualTo(bars.Select(b => $"{Time(b):F2} {Seat(run, b["target"])}")));
+        Assert.That(marks, Has.Count.EqualTo(TopP5RunDynamisScenario.SolarRays.Length));
+    }
+
     // And no other warp of Omega's own between the parts.
     [Test]
     public void OmegaWarpsToTheMiddleRightBeforeEachRunDynamisCast()
@@ -115,6 +132,109 @@ public class TopP5RunDynamisTests
         Assert.That(casts, Has.Count.EqualTo(3));
         Assert.That(warps.Count(w => casts.Any(c => w < c && w > c - 5f)), Is.EqualTo(3), string.Join(", ", warps));
         Assert.That(casts.Select(c => c - warps.Last(w => w < c)), Has.All.InRange(1.1f, 1.4f));
+    }
+
+    // ---- Blind Faith
+
+    private const float BlindFaithBar = 290.68f, BlindFaithGoesOff = 300.64f, BlindFaithHits = 301.89f;
+
+    [Test]
+    public void OmegaEndsThePhaseWithBlindFaithFromTheMiddle()
+    {
+        var run = Play(null, Random.Shared.Next());
+        float At(string kind, uint id) => Of(run, kind, [id]).Select(Time).LastOrDefault();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(At("ability", ActionId.Teleport7b43), Is.EqualTo(Run(289.45f)).Within(0.05f), "the warp");
+            Assert.That(At("cast", P5ActionId.BlindFaith), Is.EqualTo(Run(BlindFaithBar)).Within(0.05f), "its bar");
+            Assert.That(At("ability", P5ActionId.BlindFaith), Is.EqualTo(Run(BlindFaithGoesOff)).Within(0.1f), "its end");
+            Assert.That(At("cast", P5ActionId.BlindFaithHit), Is.EqualTo(Run(300.73f)).Within(0.05f), "the hit's bar");
+            Assert.That(At("ability", P5ActionId.BlindFaithHit), Is.EqualTo(Run(BlindFaithHits)).Within(0.1f), "the hit");
+            Assert.That(Of(run, "ability", [P5ActionId.BlindFaithHit]).Single()["detail"], Does.StartWith("hits=8 "));
+        });
+    }
+
+    // Thrown the way the caster faces, due south, whichever side of it they stand on, up to the wall past the arena's edge,
+    // whose death goes with the warp: nobody dies of it.
+    [TestCase(null)]
+    [TestCase(MainTank)]
+    [TestCase(RegenHealer)]
+    public void BlindFaithThrowsThePartySouthAndLeavesItDown(PartyRole? player)
+    {
+        var before = new Dictionary<PartyRole, Vector3>();
+        var after = new Dictionary<PartyRole, Vector3>();
+        var down = new List<PartyRole>();
+        var omegaThere = (Position: Vector3.Zero, Rotation: 0f, Targetable: false);
+        var stillTargetable = true;
+        PartyRole? human = null;
+        var run = ScenarioRun.Execute(typeof(TopP5RunDynamisScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            WriteArtifactsOnFailure = false,
+            Probe = p =>
+            {
+                if (p.Crossed(Run(BlindFaithBar + 1f)) && Omega(p) is { } casting)
+                    omegaThere = (casting.Position, casting.Rotation, casting.Targetable);
+                if (p.Crossed(Run(BlindFaithGoesOff + 0.2f))) stillTargetable = Omega(p)?.Targetable ?? true;
+                if (p.Crossed(Run(BlindFaithHits - 0.2f))) Read(p, before);
+                if (!p.Crossed(Run(BlindFaithHits + 1.3f))) return;
+                human = p.World.Party.PlayerRole;
+                Read(p, after);
+                down.AddRange(PerRole.All.Where(role => p.World.Party.Get(role)?.HasStatus(P5StatusId.DownForTheCount) == true));
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(new Vector2(omegaThere.Position.X, omegaThere.Position.Z).Length(), Is.LessThan(0.05f), "Omega's place");
+            Assert.That(MathF.Cos(omegaThere.Rotation), Is.GreaterThan(0.999f), "Omega faces south");
+            Assert.That(omegaThere.Targetable, "targetable while it casts");
+            Assert.That(stillTargetable, Is.False, "gone after it");
+            Assert.That(down, Is.EquivalentTo(PerRole.All));
+            Assert.That(before.Values.Select(at => new Vector2(at.X, at.Z).Length()), Has.All.LessThan(8f), "gathered on the middle");
+            foreach (var role in PerRole.All)
+            {
+                Assert.That(after[role].X, Is.EqualTo(before[role].X).Within(0.1f), $"{role} goes straight south");
+                if (role != human) Assert.That(new Vector2(after[role].X, after[role].Z).Length(), Is.EqualTo(P5Geometry.WallRadius).Within(0.05f), $"{role} stops at the wall");
+                else Assert.That(after[role].Z, Is.GreaterThan(before[role].Z + 10f), $"{role} is thrown");
+            }
+        });
+    }
+
+    // Omega fights nobody any more: a Provoke then would have it walk after the tank once its bar is done.
+    [Test]
+    public void AProvokeDuringBlindFaithDoesNotMoveOmega()
+    {
+        var omegaThere = new List<Vector3>();
+        SimCharacter? target = null;
+        var run = ScenarioRun.Execute(typeof(TopP5RunDynamisScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            Probe = p =>
+            {
+                if (Omega(p) is not { } omega) return;
+                if (p.Crossed(Run(BlindFaithBar + 1f)) && p.World.Party.Get(MainTank) is { } tank)
+                {
+                    omega.Provoke(tank);
+                    target = omega.Target;
+                }
+                if (p.Time > Run(BlindFaithBar)) omegaThere.Add(omega.Position);
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(target, Is.Null);
+        Assert.That(omegaThere.Select(at => new Vector2(at.X, at.Z).Length()), Is.Not.Empty.And.All.LessThan(0.05f));
+    }
+
+    private static SimEnemy? Omega(ScenarioProbe p) => (p.Game.ActiveScenario as TopP5RunDynamisScenario)?.LastState?.Omega;
+
+    private static void Read(ScenarioProbe p, Dictionary<PartyRole, Vector3> spots)
+    {
+        foreach (var role in PerRole.All)
+            if (p.World.Party.Get(role) is { } member) spots[role] = member.Position;
     }
 
     // ---- the signs

@@ -14,9 +14,10 @@ namespace AnoMech.Tests;
 public class TopP3AutosTests
 {
     // The clears' swings, put on Hello World's clock by Hello World's bar: four before the first Latent Defect, three
-    // after each of the next three, and four after the last.
+    // after each of the next three, and four between the last and Critical Error's bar (the one after it is Monitors' first).
     private static readonly float[] HelloWorldOpening = [8.17f, 11.20f, 14.22f, 17.26f];
     private static readonly float[] LatentDefectsAt = [19.1f, 40.1f, 61.2f, 82.5f];
+    private const float CriticalErrorAt = 105.55f;
 
     // Monitors' three, by its Critical Error's bar.
     private static readonly float[] MonitorsSwings = [9.54f, 12.57f, 15.60f];
@@ -39,7 +40,7 @@ public class TopP3AutosTests
                 Assert.That(swings[i] - swings[i - 1], Is.GreaterThanOrEqualTo(P3AutoAttack.Every - TimelineRun.FrameLate),
                     $"swing {i + 1} after its last");
         });
-        Assert.That(swings.Count(swing => swing > LatentDefectsAt[^1]), Is.EqualTo(4), string.Join(", ", swings));
+        Assert.That(swings.Count(swing => swing > LatentDefectsAt[^1] && swing < CriticalErrorAt), Is.EqualTo(4), string.Join(", ", swings));
     }
 
     [Test]

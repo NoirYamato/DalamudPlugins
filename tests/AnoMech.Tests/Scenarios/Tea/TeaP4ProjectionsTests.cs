@@ -138,11 +138,11 @@ public class TeaP4ProjectionsTests
             Is.EqualTo(new[] { TethersAt }).Within(TimelineRun.FrameLate), "the off tank's, taken away as the tethers are drawn");
     }
 
-    // Nothing arrives within the engine's 20 frames: every spawn fails, and nothing is tethered to one or shown.
+    // Nothing arrives within the frames the engine waits: every spawn fails, and nothing is tethered to one or shown.
     [Test]
     public void AProjectionWhoseSpawnFailedTakesNoTether()
     {
-        var run = Run((_, fight) => fight.Projections.Project(TethersAt, ShownAt, Dealt), (25, 25));
+        var run = Run((_, fight) => fight.Projections.Project(TethersAt, ShownAt, Dealt), (100, 100));
 
         Assert.That(run.Result.Passed, run.Result.ToString);
         Assert.That(run.Result.Spawned(P4ActorId.Projection), Has.Count.EqualTo(8));
@@ -376,7 +376,7 @@ public class TeaP4ProjectionsTests
             fight.Clones.TellTheFirstOrder(4f, 337.5f);
             fight.Clones.ShowTheirCrosses(8f, 8.6f, 9.1f, 337.5f);
             fight.Clones.FireTheirCrosses(26f, 26.5f, 27.1f, 337.5f);
-        }, (25, 25));
+        }, (100, 100));
 
         Assert.That(run.Result.Passed, run.Result.ToString);
         Assert.That(run.Result.Rows.Where(row => row["kind"] is "cast" or "ability" && row["id"] != "7"), Is.Empty);
@@ -1007,7 +1007,7 @@ public class TeaP4ProjectionsTests
             fight.Clones.JJumps(10f, North);
             world.Events.Add(10.5f, () => landed = fight.Clones.LandedAt(67.5f));
             fight.Clones.RadiantSacrament(12f, 67.5f);
-        }, (25, 25), AcrossFromEachJumper());
+        }, (100, 100), AcrossFromEachJumper());
 
         Assert.That(run.Result.Passed, run.Result.ToString);
         Assert.That(run.Result.Rows.Where(row => row["kind"] is "cast" or "ability" && row["id"] != "7"), Is.Empty);

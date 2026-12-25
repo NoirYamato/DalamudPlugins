@@ -117,28 +117,52 @@ public class TopP4BlueScreenRebootTests
         Assert.That(timeline!.Rows.Where(r => r["kind"] == "bgm"), Is.Empty);
     }
 
-    // The marker's beam runs from its caster's body to the target, so nothing of it shows from a caster that has none.
+    // The phase opens on more actors than the game makes in its first frames, and a cast from one it never made shows nothing.
     [Test]
-    public void EachStackMarkerComesFromABodyTheClientDraws()
+    public void EveryLaserGoesOutFromAnActorTheClientHas()
     {
         SimTimeline? timeline = null;
+        var run = ScenarioRun.Execute(typeof(TopP4BlueScreenScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            SpawnFrames = (2, 2),
+            SpawnsPerFrame = FakeBattleCharas.GameSpawnsPerFrame,
+            Probe = p => timeline ??= p.Fake.Timeline,
+        });
+        Assert.That(run.Passed, run.ToString);
+        int Sent(uint actionId) => timeline!.Rows.Count(r => r["kind"] == "ability" && r["id"] == $"{actionId}");
+        Assert.Multiple(() =>
+        {
+            Assert.That(Sent(P4ActionId.StackMarker), Is.EqualTo(6), "stack markers");
+            Assert.That(Sent(P4ActionId.LineStack), Is.EqualTo(6), "line stacks");
+            Assert.That(Sent(P4ActionId.WaveCannonBeam), Is.EqualTo(24), "beams");
+            Assert.That(Sent(P4ActionId.WaveCannonRepeat), Is.EqualTo(24), "repeats");
+        });
+    }
+
+    // As in the fight: one of the zone's unseen helpers, in the middle.
+    [Test]
+    public void EachStackMarkerComesFromAPooledHelperInTheMiddle()
+    {
         var casters = new Dictionary<string, SimEnemy>();
+        SimTimeline? timeline = null;
         var run = Whole(p =>
         {
             timeline ??= p.Fake.Timeline;
             foreach (var enemy in p.World.Children.OfType<SimEnemy>()) casters[enemy.EntityId.ToString("X8")] = enemy;
         });
         Assert.That(run.Passed, run.ToString);
-        var configs = timeline!.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{P4ActionId.StackMarker}")
-            .Select(r => casters[r["actor"]].SpawnConfig).ToList();
-        Assert.That(configs, Has.Count.EqualTo(6));
+        var markers = timeline!.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{P4ActionId.StackMarker}").ToList();
+        Assert.That(markers, Has.Count.EqualTo(6));
         Assert.Multiple(() =>
         {
-            Assert.That(configs.Select(c => c.Visibility), Has.All.EqualTo(SpawnVisibility.Visible));
-            Assert.That(configs.Select(c => c.ModelCharaId), Has.All.EqualTo(EnemySpawnConfig.UnseenBody));
+            var configs = markers.Select(r => casters[r["actor"]].SpawnConfig).ToList();
+            Assert.That(configs.Select(c => c.Visibility), Has.All.EqualTo(SpawnVisibility.InvisibleHelper));
             Assert.That(configs.Select(c => c.BNpcBaseId), Has.All.EqualTo(OmegaHelper));
-            Assert.That(configs.Select(c => c.Targetable), Has.All.False);
-            Assert.That(configs.Select(c => c.EnemyList), Has.All.EqualTo(EnemyListMode.Never));
+            Assert.That(configs.Select(c => c.Level), Has.All.EqualTo(1), "the pool's");
+            Assert.That(markers.Select(r => r["actor"]).Take(2), Is.Unique);
+            Assert.That(markers.Select(r => (float.Parse(r["x"], CultureInfo.InvariantCulture), float.Parse(r["z"], CultureInfo.InvariantCulture))),
+                Has.All.EqualTo((100f, 100f)), "the middle");
         });
     }
 
