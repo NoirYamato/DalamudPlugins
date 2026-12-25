@@ -388,7 +388,7 @@ public class AmtSwordmasterScenarioTests
     }
 
     // Some seconds in a later start stands as the whole fight does then: him, whom he is on, the party and what it carries, and what
-    // lies on the floor.
+    // lies on the floor. The tank holds none of the first lines, as he comes out of the middle after one who runs far with it.
     [Test]
     public void ALaterStartStandsAsTheWholeFightDoes([ValueSource(nameof(LaterParts))] AmtSwordmasterPart part)
     {
@@ -396,8 +396,8 @@ public class AmtSwordmasterScenarioTests
         const float after = 4f;
         var at = AmtSwordmasterParts.FightClock(part) + after;
         Stood? whole = null, later = null;
-        Play(null, seed, stopAt: at + 0.1f, probe: p => { if (p.Crossed(at)) whole = Look(p); });
-        Play(part, seed, stopAt: after + 0.1f, probe: p => { if (p.Crossed(after)) later = Look(p); });
+        Play(null, seed, TheTankHoldsNoLine, stopAt: at + 0.1f, probe: p => { if (p.Crossed(at)) whole = Look(p); });
+        Play(part, seed, TheTankHoldsNoLine, stopAt: after + 0.1f, probe: p => { if (p.Crossed(after)) later = Look(p); });
 
         Assert.Multiple(() =>
         {
@@ -409,6 +409,8 @@ public class AmtSwordmasterScenarioTests
             Assert.That(later.Heat, Is.EqualTo(whole.Heat));
             Assert.That(later.Rocks, Is.EqualTo(whole.Rocks));
         });
+
+        static void TheTankHoldsNoLine(AmtSwordmasterStateOverrides overrides) => overrides.FirstTask[MainTank] = AmtFirstTask.Portent;
     }
 
     private sealed record Stood(Vector2 Him, PartyRole? Target, Dictionary<PartyRole, Vector2> Party, List<string> Statuses, int Heat, List<Vector2> Rocks);
