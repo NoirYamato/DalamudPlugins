@@ -46,7 +46,7 @@ public sealed partial class AmtPariScenario
         }
         clock.Add(ThePillarsAreGone, () =>
         {
-            pillars.ForEach(pillar => pillar?.FadeOut());
+            pillars.ForEach(pillar => pillar?.FadeAway());
             state.PillarsBurn.Clear();
             Pari?.RemoveStatus(StatusId.Fury);
         });

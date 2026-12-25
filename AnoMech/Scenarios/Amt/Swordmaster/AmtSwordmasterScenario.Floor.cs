@@ -142,7 +142,7 @@ public sealed partial class AmtSwordmasterScenario
 
     private void HeatDies()
     {
-        heat.ForEach(one => one?.FadeOut());
+        heat.ForEach(one => one?.FadeAway());
         state.Heat.Clear();
     }
 
@@ -207,7 +207,7 @@ public sealed partial class AmtSwordmasterScenario
     {
         state.StandingRocks.Remove(rock);
         rock.FadeOut();
-        foreach (var (_, fire) in rocks.Where(one => one.Rock == rock)) fire?.FadeOut();
+        foreach (var (_, fire) in rocks.Where(one => one.Rock == rock)) fire?.FadeAway();
     }
 
     // An arm of a star that runs over a rock's middle breaks it.
