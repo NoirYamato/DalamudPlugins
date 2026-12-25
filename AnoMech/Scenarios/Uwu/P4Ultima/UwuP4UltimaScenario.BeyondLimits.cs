@@ -88,7 +88,7 @@ public sealed partial class UwuP4UltimaScenario
     private const float LahabreasLastWordsAfterUltima = 12.07f;
     private const ushort KnockoutLoop = 3783;
     private const ushort LahabreaRises = 6439;
-    // UNVERIFIED: what this form looks like.
+    // An idle of his own (idle_sp_2). UNVERIFIED: how it looks.
     private const byte LahabreasRisenForm = 5;
 
     private TopP6LimitBreaks? limitBreaks;

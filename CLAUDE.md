@@ -317,7 +317,8 @@ change:
   memory and Rotate);
 - in upstream's `SimEventObject`, `FadeAway`, a fade that also takes the object off (What a hit shows before it lands);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
-  once it does (Sent before a spawn lands, below);
+  once it does (Sent before a spawn lands, below), and an enemy spawned without an `Appearance` or a model of the
+  scenario's wears its own row's (An enemy's gear and body, below);
 - `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
   shows of the phases before it;
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
@@ -2045,6 +2046,17 @@ agree with where we hit (every fight checked on 2026-12-24).
   `Visible` with `ModelCharaId: EnemySpawnConfig.UnseenBody`. The fight's own caster is the plain helper; why it shows there
   and not from ours is unknown. A hit that hangs on its caster's spot alone shows from an invisible helper.
 - `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
+
+## An enemy's gear and body
+The client takes a weapon, gear and a body only from an actor's spawn packet, never from its own sheets. Retail's packet
+carries what the BNpcBase row's NpcEquip and BNpcCustomize rows say (upstream's captured FRU looks equal theirs). Without
+them a human (ModelChara type 1) stands undressed in a T-pose, since his race picks his animations, a demihuman (type 2)
+isn't drawn, and a monster with a weapon of its own has none.
+- `SimEnemy` puts the row's `Looks` in every spawn that gives no `Appearance` and no `ModelCharaId`, so a scenario need
+  not. That dressed UWU P4's Lahabrea, AAI's Lala and Statice, AMT's Lone Swordmaster and Moko's archers, and gave
+  UCoB's Nael her weapon. All six are UNVERIFIED in game.
+- `ShownEnemiesTests` fails on any human or demihuman of any fight on the menu, from the pull or a later start, that
+  spawns with neither. `SpawnedLooksTests` has the rule itself.
 
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to
@@ -6593,7 +6605,8 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
 - Timings are the medians of the user's pulls (71 reached P4, 48 Annihilation, 22 Suppression, 2 the Boom: the clear
   and a Sabik wipe), within about 0.2 s. Freefire kills nearer than 15 y (no HP: everyone under 12 y died, 3 of 7
   between 12 and 16 y). Lahabrea's lines after his fall run from Ultima's cast, not from his fall (`BeyondLimits`), as every
-  pull has them. Lahabrea takes form 5 4.22 s after his fall; Ultima sends mode flags 0x11 21.93 s after the absorb and
+  pull has them. Lahabrea takes form 5 (an idle of his own,
+  `idle_sp_2`) 4.22 s after his fall; Ultima sends mode flags 0x11 21.93 s after the absorb and
   takes form 5 1.56 s after his last action (11148); what each looks like is UNVERIFIED. The three limit breaks the lights earned are pressed by the seats that took them (Garuda's
   healer, Ifrit's ranged, Titan's melee), the tank's by the tank the settings name; a seat the human sits in is theirs
   to press, and each one unpressed or misplaced wipes the party.
