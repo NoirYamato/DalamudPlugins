@@ -132,10 +132,17 @@ public sealed partial class AmtSwordmasterScenario
     private void Strike(SimCharacter holder, AmtSide side, float till)
     {
         boss?.CastFromHelper(AmtSwordmasterActions.Portents[side], holder);
-        TakesHold(holder, AmtSides.Only(side), till);
+        Shut(holder, AmtSides.Only(side), till);
     }
 
     // -- Unyielding Will: a sword that runs in along its lane and turns at the joint beside its player --
+
+    // The fight's own status names what it does in a column of its sheet that the sim doesn't read.
+    private static void Bind(SimCharacter member)
+    {
+        member.AddStatus(StatusId.Bind, AmtSwordmasterActions.BindLasts);
+        member.AddStatus(SimOnlyStatus.Held, AmtSwordmasterActions.BindLasts);
+    }
 
     // How near its lane a player has to stand for the first leg to be all there is.
     private const float ItTurnsNoMoreWithin = 1.7f;
@@ -147,20 +154,21 @@ public sealed partial class AmtSwordmasterScenario
         public SimEnemy? Sword => sword;
         public SimEnemy? Joint => joint;
         public SimTether? LastLegShows { get; set; }
+        // The one that runs from the joint at the player.
+        public SimEnemy? LastSword { get; set; }
     }
 
     // `turns`: from when a tether shows that the line has a last leg, as long as its player is off the lane.
-    private void BentLines(IReadOnlyList<AmtBentLine> lines, float come, float bar, float turns, float bind, float first, float last)
+    private void BentLines(IReadOnlyList<AmtBentLine> lines, float come, float tethers, float bar, float turns, float bind, float first, float last)
     {
         var props = new List<Bent>();
         clock.Add(come, () => props.AddRange(lines.Select(line => new Bent(line,
             SpawnProp(BNpcBaseId.LineSword, BNpcNameId.ForceOfWill, new Placement(line.AtTheWall.OnTheFloor(), line.From.Inward())),
             SpawnProp(BNpcBaseId.Joint, BNpcNameId.ForceOfWill, new Placement(Beside(line) ?? line.AtTheWall.OnTheFloor(), line.From.Inward()))))));
+        clock.Add(tethers, () => props.ForEach(prop => world.Tether(prop.Sword, prop.Joint, TetherId.UnyieldingWill, first - tethers)));
         clock.Add(bar, () => props.ForEach(prop =>
         {
-            if (prop.Sword is not { } sword || prop.Joint is not { } joint) return;
-            sword.Cast(ActionId.UnyieldingWill, joint, animationLock: 0f);
-            world.Tether(sword, joint, TetherId.UnyieldingWill, first - bar);
+            if (prop.Joint is { } joint) prop.Sword?.Cast(ActionId.UnyieldingWill, joint, animationLock: 0f);
         }));
         clock.Every(AJointFollowsEvery, come + AJointFollowsEvery, bind, () => props.ForEach(prop =>
         {
@@ -172,11 +180,13 @@ public sealed partial class AmtSwordmasterScenario
         clock.Add(bind, () => props.ForEach(prop =>
         {
             if (Beside(prop.Line) is { } there) prop.Joint?.SetPosition(there);
-            world.Party.Living(prop.Line.On)?.AddStatus(StatusId.Bind, AmtSwordmasterActions.BindLasts);
+            if (world.Party.Living(prop.Line.On) is { } target) Bind(target);
         }));
         clock.Add(first, () => props.ForEach(prop =>
         {
-            if (prop.Joint is { } joint) prop.Sword?.Cast(AmtSwordmasterActions.UnyieldingWillFirstLeg, joint.Position);
+            if (prop.Joint is not { } joint) return;
+            prop.Sword?.Cast(AmtSwordmasterActions.UnyieldingWillFirstLeg, joint.Position);
+            if (HasALastLeg(prop) is { } target) prop.LastSword = SpawnProp(BNpcBaseId.LineSword, BNpcNameId.ForceOfWill, joint.Placement().Face(target.Position));
         }));
         clock.Add(first + ReachesTheJointAfter, () => props.ForEach(prop =>
         {
@@ -184,34 +194,50 @@ public sealed partial class AmtSwordmasterScenario
         }));
         clock.Add(last, () => props.ForEach(prop =>
         {
-            if (world.Party.Living(prop.Line.On) is { } target && prop.Joint is { } joint && joint.Position.FlatDistance(target.Position) > ItTurnsNoMoreWithin)
-                prop.Sword?.Cast(AmtSwordmasterActions.UnyieldingWillLastLeg, target);
+            if (HasALastLeg(prop) is { } target) prop.LastSword?.Cast(AmtSwordmasterActions.UnyieldingWillLastLeg, target);
         }));
         // UNVERIFIED: how long after.
         clock.Add(last + ALineLeavesAfter, () => props.ForEach(prop =>
         {
             prop.Sword?.FadeOut();
+            prop.LastSword?.FadeOut();
             prop.Joint?.FadeOut();
         }));
+
+        SimCharacter? HasALastLeg(Bent prop) =>
+            world.Party.Living(prop.Line.On) is { } target && prop.Joint is { } joint && joint.Position.FlatDistance(target.Position) > ItTurnsNoMoreWithin ? target : null;
 
         Vector3? Beside(AmtBentLine line) => world.Party.Living(line.On) is { } target ? line.JointBeside(target.Position.Flat()).OnTheFloor() : null;
     }
 
     // -- Will of the Underworld --
 
-    // UNVERIFIED: both.
-    private const float SwordsComeAhead = 1.5f, SwordsLeaveAfter = 1.5f;
+    // Until they hit. Of the four that open a set the two along his first cones come first, as those have gone off.
+    private const float TheFirstTwoComeAhead = 8.7f, TheNextTwoComeAhead = 6.8f, FourComeAhead = 7f;
+    // UNVERIFIED.
+    private const float SwordsLeaveAfter = 1.5f;
 
-    private void SmallSwords(AmtWave wave, float come, float bar, EnemyAction will) => Swords(BNpcBaseId.SmallSword, wave.Swords(Geometry.SmallSwordsStandAt), come, bar, will);
-
-    private void LargeSwords(AmtWave wave, float come, float bar) =>
-        Swords(BNpcBaseId.LargeSword, wave.Swords(Geometry.LargeSwordsStandAt), come, bar, AmtSwordmasterActions.LargeWillOfTheUnderworld);
-
-    private void Swords(uint baseId, IEnumerable<(AmtSide From, Vector2 AtTheWall)> stand, float come, float bar, EnemyAction will)
+    private void SwordsWaveByWave(uint baseId, float standAt, float[] bars, IReadOnlyList<AmtWave> waves, AmtAxis firstCones, EnemyAction will)
     {
-        var swords = new List<SimEnemy?>();
-        clock.Add(come, () => swords.AddRange(stand.Select(sword => SpawnProp(baseId, BNpcNameId.ForceOfWill, new Placement(sword.AtTheWall.OnTheFloor(), sword.From.Inward())))));
-        clock.Add(bar, () => swords.ForEach(sword => sword?.Cast(will)));
-        clock.Add(bar + will.ReleasesAfter() + SwordsLeaveAfter, () => swords.ForEach(sword => sword?.FadeOut()));
+        for (var nth = 0; nth < bars.Length; nth++)
+        foreach (var (from, atTheWall) in waves[nth].Swords(standAt))
+        {
+            var ahead = nth > 0 ? FourComeAhead : firstCones.Sides().Contains(from) ? TheFirstTwoComeAhead : TheNextTwoComeAhead;
+            Sword(baseId, from, atTheWall, come: bars[nth] + will.ReleasesAfter() - ahead, bars[nth], will);
+        }
+    }
+
+    private void SwordsDownTheCubbies(float come, float bar)
+    {
+        foreach (var (from, atTheWall) in AmtWave.DownTheCubbies.Swords(Geometry.SmallSwordsStandAt))
+            Sword(BNpcBaseId.SmallSword, from, atTheWall, come, bar, AmtSwordmasterActions.WillOfTheUnderworldLong);
+    }
+
+    private void Sword(uint baseId, AmtSide from, Vector2 atTheWall, float come, float bar, EnemyAction will)
+    {
+        SimEnemy? sword = null;
+        clock.Add(come, () => sword = SpawnProp(baseId, BNpcNameId.ForceOfWill, new Placement(atTheWall.OnTheFloor(), from.Inward())));
+        clock.Add(bar, () => sword?.Cast(will));
+        clock.Add(bar + will.ReleasesAfter() + SwordsLeaveAfter, () => sword?.FadeOut());
     }
 }

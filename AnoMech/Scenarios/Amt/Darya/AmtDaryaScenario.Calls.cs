@@ -59,8 +59,8 @@ public sealed partial class AmtDaryaScenario
     private void EchoedSerenade(IReadOnlyList<AmtDaryaWave> waves, float bar)
     {
         Bar(bar, ActionId.EchoedSerenade);
-        // UNVERIFIED: when in the bar each shows.
-        ShowTheOrder(waves, from: bar + 0.9f, every: 2f);
+        // UNVERIFIED: how long after the first each of the others shows.
+        ShowTheOrder(waves, from: bar + 0.5f, every: 2f);
     }
 
     private void ShowTheOrder(IReadOnlyList<AmtDaryaWave> waves, float from, float every)
@@ -68,7 +68,7 @@ public sealed partial class AmtDaryaScenario
         for (var wave = 0; wave < waves.Count; wave++)
         {
             var icon = IconOf(waves[wave].Animal);
-            clock.Add(from + wave * every, () => world.PlaceGroundVfx(icon, InTheMiddle.Position));
+            clock.Add(from + wave * every, () => darya?.ShowVfx(icon));
         }
     }
 

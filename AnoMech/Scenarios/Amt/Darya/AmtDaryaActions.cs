@@ -26,8 +26,8 @@ public static class AmtDaryaActions
 
     private static readonly IEnemyActionEffect[] AMistake = LivedThroughOnce(OnTheVulnerable);
 
-    private static IEnemyActionEffect[] LeavesThemVulnerable(float afterItsBar = 0f, Distribution? split = null) =>
-        [Damage(OnTheVulnerable, split: split), ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableFor + afterItsBar)];
+    private static IEnemyActionEffect[] LeavesThemVulnerable(Distribution? split = null) =>
+        [Damage(OnTheVulnerable, split: split), ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableFor)];
 
     public static readonly EnemyAction Attack = new(ActionId.Attack)
     {
@@ -73,7 +73,7 @@ public static class AmtDaryaActions
 
     public static readonly EnemyAction Hydrobullet = new(ActionId.Hydrobullet)
     {
-        Effects = LeavesThemVulnerable(AfterTheBar),
+        Effects = LeavesThemVulnerable(),
         Timing = new() { ImpactDelay = AfterTheBar + 0.62f },
         DeathExplanation = "Hydrobullet goes 15y round each player; two of them on one player kill",
     };

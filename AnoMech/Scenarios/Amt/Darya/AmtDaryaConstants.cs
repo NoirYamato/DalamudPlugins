@@ -126,11 +126,15 @@ public static class AmtDaryaConstants
         public const ushort NearShore = 130;
     }
 
-    // A ring or a bubble that cracks.
+    // A ring or a bubble cracks twice. It goes as it bursts, and so does a deadly tile once its time is up.
     public static class Beat
     {
         public const uint Cracks = 0x0010;
         public const uint CracksMask = 0x0020;
+        public const uint CracksAgain = 0x0040;
+        public const uint CracksAgainMask = 0x0080;
+        public const uint Goes = 0x0004;
+        public const uint GoesMask = 0x0008;
     }
 
     public static class Geometry

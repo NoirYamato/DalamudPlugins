@@ -6,16 +6,24 @@ namespace AnoMech.Tests;
 
 public class SimEventObjectTests
 {
-    private const string Fades = "0x25F";
+    private static bool Goes(Dictionary<string, string> row) => row["kind"] == "ac" && (row["id"] == "0x25F" || row["id"] == "0x6A" && row["p"] == "0x7");
 
-    [Test]
-    public void OneThatFadesAwayIsGoneASecondLater()
+    private static float At(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
+
+    private static readonly TestCaseData[] WaysToGo =
+    [
+        new TestCaseData((Action<SimEventObject>)(prop => prop.FadeAway())).SetName("{m}(it fades away)"),
+        new TestCaseData((Action<SimEventObject>)(prop => prop.BurnOut())).SetName("{m}(it burns out)"),
+    ];
+
+    [TestCaseSource(nameof(WaysToGo))]
+    public void OneThatGoesIsGoneASecondLater(Action<SimEventObject> goes)
     {
         var stands = new List<bool>();
         var run = TimelineRun.Execute(world =>
         {
             var prop = world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = 2007457 })!;
-            world.Events.Add(1f, prop.FadeAway);
+            world.Events.Add(1f, () => goes(prop));
             world.Events.Add(1.9f, () => stands.Add(prop.IsAlive));
             world.Events.Add(2.1f, () => stands.Add(prop.IsAlive));
         });
@@ -23,7 +31,7 @@ public class SimEventObjectTests
         Assert.Multiple(() =>
         {
             Assert.That(run.Passed, run.ToString);
-            Assert.That(run.Rows.Count(row => row["kind"] == "ac" && row["id"] == Fades), Is.EqualTo(1));
+            Assert.That(run.Rows.Where(Goes).Select(At).Where(at => at > 0.5f), Has.Exactly(1).EqualTo(1f).Within(0.05f), "the room's own barrier opens at 0");
             Assert.That(stands, Is.EqualTo(new[] { true, false }));
         });
     }
@@ -38,9 +46,8 @@ public class SimEventObjectTests
         IReadOnlyList<Dictionary<string, string>> rows = [];
         ScenarioRun.Execute(scenarioType, 0, 1, new ScenarioRunOptions { Probe = p => rows = p.Fake.Timeline.Rows });
 
-        float At(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
         var ends = At(rows[^1]);
-        var left = rows.Where(row => row["kind"] == "ac" && row["id"] == Fades && row["actor_name"].StartsWith("EObj") && At(row) < ends - 2f)
+        var left = rows.Where(row => Goes(row) && row["actor_name"].StartsWith("EObj") && At(row) < ends - 2f)
             .Where(faded => !rows.Any(row => row["kind"] == "despawn" && row["actor"] == faded["actor"] && At(row) >= At(faded) && At(row) <= At(faded) + 2f))
             .Select(faded => $"{faded["actor_name"]} faded at {faded["t"]} and stands on");
 

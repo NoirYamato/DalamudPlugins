@@ -50,12 +50,13 @@ public class AmtSwordmasterScenarioTests
     [
         ("Steelsbreath Release", [ActionId.SteelsbreathRelease], true, [9.80f, 296.24f]),
         ("Steelsbreath Release with the lava", [ActionId.SteelsbreathReleaseWithLava], true, [115.87f, 220.15f]),
-        ("Near or Far from Heaven", [ActionId.NearAlone, ActionId.FarAlone, ActionId.NearShared, ActionId.FarShared], true, [21.96f, 76.78f, 151.70f]),
+        ("Near or Far from Heaven", [ActionId.NearAlone, ActionId.FarAlone, ActionId.NearShared, ActionId.FarShared], true, [21.96f, 76.78f, 151.80f]),
         ("his jump", [ActionId.JumpNearAlone, ActionId.JumpFarAlone, ActionId.JumpNearShared, ActionId.JumpFarShared], false, [27.20f, 82.02f, 157.10f]),
         ("the areas after it", [ActionId.HeavensCircle, ActionId.HeavensRing], false, [27.24f, 29.28f, 82.06f, 84.10f, 157.16f, 159.30f]),
         ("Malefic Quartering", [ActionId.MaleficQuartering], true, [31.33f, 124.01f, 162.25f, 256.63f, 320.17f]),
         ("a side shut", [.. AmtSideExtensions.All.Select(side => ActionId.FirstMaleficInfluence + (uint)side)], false,
-            Times(4, 35.28f, 36.31f, 37.33f, 127.97f, 129.0f, 166.22f, 167.24f, 205.86f, 260.59f, 261.62f, 262.61f, 324.16f, 325.18f, 326.16f, 327.19f)),
+            [.. Times(4, 35.28f, 36.31f, 37.33f), .. Times(2, 51.96f),
+                .. Times(4, 127.97f, 129.0f, 166.22f, 167.24f, 197.11f, 205.86f, 260.59f, 261.62f, 262.61f, 324.16f, 325.18f, 326.16f, 327.19f)]),
         ("he dashes to the middle", [ActionId.Dash], false, [36.46f, 68.33f, 93.80f, 130.16f, 167.37f, 200.28f, 263.79f, 318.80f]),
         ("Shifting Horizon", [ActionId.ShiftingHorizon], true, [37.85f]),
         ("Steel Horizon", [ActionId.SteelHorizon], true, [131.41f]),
@@ -63,7 +64,7 @@ public class AmtSwordmasterScenarioTests
         ("Lash of Light", [ActionId.LashOfLight], true, Times(2, 37.85f, 131.41f, 133.44f, 168.76f, 170.77f, 265.10f, 267.10f)),
         ("Malefic Portent", [ActionId.MaleficPortentBar], true, [44.99f, 190.15f]),
         ("its hits", [ActionId.MaleficPortent], false, [.. Times(2, 51.96f), .. Times(4, 197.11f)]),
-        ("Unyielding Will", [ActionId.UnyieldingWill], true, [.. Times(2, 45.35f), .. Times(4, 140.93f)]),
+        ("Unyielding Will", [ActionId.UnyieldingWill], true, [.. Times(2, 45.35f), .. Times(4, 141.0f)]),
         ("a line's first leg", [ActionId.UnyieldingWillFirstLeg], false, [.. Times(2, 53.46f), .. Times(4, 149.02f)]),
         ("Echoing Orbit or Eight", [ActionId.EchoingOrbitBar, ActionId.EchoingEightBar], true, [59.19f, 243.43f]),
         ("Echoing Hush", [ActionId.EchoingHush], true, Times(4, 63.25f, 247.49f)),
@@ -76,7 +77,7 @@ public class AmtSwordmasterScenarioTests
         ("Resounding Silence", [ActionId.ResoundingSilence], false, Times(4, 94.23f, 149.66f)),
         ("Maw of the Wolf", [ActionId.MawOfTheWolfBar], true, [95.37f, 175.47f]),
         ("its bite", [ActionId.MawOfTheWolf], true, [95.37f, 175.47f]),
-        ("Fangs of the Underworld", [ActionId.FangsBar], true, [103.52f, 207.81f, 304.52f]),
+        ("Fangs of the Underworld", [ActionId.FangsBar], true, [103.61f, 207.81f, 304.43f]),
         ("their lines", [ActionId.Fangs], false, [108.56f, 109.61f, 110.70f, 212.85f, 213.92f, 215.0f, 309.50f, 310.50f, 311.60f]),
         ("the swings between them", [ActionId.FangsSwing], false, [109.59f, 110.67f, 213.89f, 214.97f, 310.47f, 311.57f]),
         ("Will of the Underworld down the cubbies", [ActionId.WillOfTheUnderworldLong], true, Times(4, 140.93f)),
@@ -221,7 +222,7 @@ public class AmtSwordmasterScenarioTests
         ("", LockonId.Second, [21.87f, 76.74f, 151.71f]),
         ("the Prey", LockonId.Prey, [21.87f, 76.74f, 151.71f]),
         ("Silent Eight and Silent Heat", LockonId.Silence, Times(4, 89.13f, 144.62f)),
-        ("his fangs", LockonId.Fangs, [103.53f, 207.74f, 304.36f]),
+        ("his fangs", LockonId.Fangs, [103.52f, 207.74f, 304.31f]),
         ("the bonds", LockonId.Bonds, Times(4, 237.80f)),
         ("a hit from an open side", LockonId.GoodSide, [.. Times(2, 52.15f, 54.09f), .. Times(4, 149.52f, 182.79f, 188.33f, 193.87f, 197.29f, 199.43f, 205.84f, 279.61f, 285.19f, 290.80f, 296.38f)]),
         ("a hit from a shut one", LockonId.BadSide, []),
@@ -245,7 +246,7 @@ public class AmtSwordmasterScenarioTests
         ("", TetherId.Portent(AmtSide.South), [44.90f, 190.06f]),
         ("the second Portents alone", TetherId.Portent(AmtSide.East), [190.06f]),
         ("", TetherId.Portent(AmtSide.West), [190.06f]),
-        ("a line to its joint", TetherId.UnyieldingWill, [.. Times(2, 45.35f), .. Times(4, 140.93f)]),
+        ("a line to its joint", TetherId.UnyieldingWill, [.. Times(2, 45.26f), .. Times(4, 140.91f)]),
         ("the bonds", TetherId.Bonds, Times(2, 241.81f)),
     ];
 
@@ -306,6 +307,7 @@ public class AmtSwordmasterScenarioTests
     {
         var run = Play(null, Random.Shared.Next(), Rolled);
         var beats = run.Rows.Where(r => r["actor_name"] == $"EObj{EObjId.Lava}" && r["kind"] == "ac").ToList();
+        List<float> BurnsOut(uint eObjId) => run.Rows.Where(r => r["actor_name"] == $"EObj{eObjId}" && r["id"] == "0x6A" && r["p"] == "0x7").Select(Time).ToList();
 
         Assert.Multiple(() =>
         {
@@ -314,7 +316,97 @@ public class AmtSwordmasterScenarioTests
             Assert.That(beats.Select(Time), Is.EqualTo(new[] { 120.9f, 225.2f }).Within(0.05f));
             Assert.That(run.Rows.Where(r => r["kind"] == "eobj_spawn" && r["id"] == $"{EObjId.SilentHeat}").Select(Time), Is.EqualTo(Times(4, 149.66f)).Within(0.05f));
             Assert.That(run.Rows.Where(r => r["kind"] == "eobj_spawn" && r["id"] == $"{EObjId.FireUnderARock}").Select(Time), Is.EqualTo(Times(2, 238.16f)).Within(0.05f));
+            Assert.That(BurnsOut(EObjId.SilentHeat), Is.EqualTo(Times(4, 195.1f)).Within(0.05f));
+            Assert.That(BurnsOut(EObjId.FireUnderARock), Is.EqualTo(Times(2, 296.27f)).Within(0.1f));
         });
+    }
+
+    [Test]
+    public void TheSwordsComeWellAheadOfTheirBars()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+        List<float> Come(uint sword) => run.Rows.Where(r => r["kind"] == "spawn" && r["id"] == $"{sword}").Select(Time).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Come(BNpcBaseId.SmallSword), Is.EqualTo((float[])[.. Times(4, 140.3f), .. Times(2, 173.56f, 175.46f), .. Times(4, 180.82f, 186.39f, 191.96f)]).Within(0.07f));
+            Assert.That(Come(BNpcBaseId.LargeSword), Is.EqualTo((float[])[.. Times(2, 270.41f, 272.31f), .. Times(4, 277.68f, 283.25f, 288.78f)]).Within(0.07f));
+        });
+    }
+
+    // The first two of a set stand where his first cones have just gone off.
+    [Test]
+    public void TheFirstTwoSwordsComeAlongHisFirstCones([Values] AmtAxis axis)
+    {
+        var run = Play(null, Random.Shared.Next(), o =>
+        {
+            Rolled(o);
+            o.ThirdCones = o.LastCones = axis;
+        });
+
+        foreach (var sword in new[] { BNpcBaseId.SmallSword, BNpcBaseId.LargeSword })
+        {
+            var spawns = run.Rows.Where(r => r["kind"] == "spawn" && r["id"] == $"{sword}" && Time(r) > 160f).Take(4).ToList();
+            var (across, other) = axis == AmtAxis.NorthAndSouth ? ("z", "x") : ("x", "z");
+            Assert.That(Apart(spawns[0], spawns[1], across), Is.EqualTo(40f).Within(0.1f));
+            Assert.That(Apart(spawns[2], spawns[3], other), Is.EqualTo(40f).Within(0.1f));
+        }
+
+        static float Apart(Dictionary<string, string> one, Dictionary<string, string> two, string along) =>
+            MathF.Abs(float.Parse(one[along], CultureInfo.InvariantCulture) - float.Parse(two[along], CultureInfo.InvariantCulture));
+    }
+
+    // His cones and every large sword take some of a rock, and the last wave's second takes the rest.
+    [Test]
+    public void TheSwordsWearTheRocksDown()
+    {
+        var starts = AmtSwordmasterParts.FightClock(AmtSwordmasterPart.LargeSwords);
+        var goes = new List<float>();
+        var stood = 0;
+        Play(AmtSwordmasterPart.LargeSwords, Random.Shared.Next(), Rolled, probe: p =>
+        {
+            var now = State(p).StandingRocks.Count;
+            for (; stood > now; stood--) goes.Add(p.Time + starts);
+            stood = now;
+        });
+
+        Assert.That(goes, Is.EqualTo(Times(2, 296.27f)).Within(0.1f));
+    }
+
+    // Whoever the lines go at, not himself, is what his sign names.
+    [Test]
+    public void TheFangsSignNamesTheHealer()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+        var signs = run.Rows.Where(r => r["kind"] is "ac" or "ac_self" or "ac_target" && r["id"] == "0x22" && Convert.ToUInt32(r["p"].Split(',')[0], 16) == LockonId.Fangs).ToList();
+
+        Assert.That(signs.Select(r => run.Seats.GetValueOrDefault($"{Convert.ToUInt64(r["p"].Split(',')[1], 16):X8}")), Is.EqualTo(new[] { RegenHealer, RegenHealer, RegenHealer }));
+    }
+
+    // From the joint a sword of its own runs at the player.
+    [Test]
+    public void AnotherSwordRunsTheLastLeg()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+        var first = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{ActionId.UnyieldingWillFirstLeg}").ToList();
+        var last = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{ActionId.UnyieldingWillLastLeg}").ToList();
+
+        Assert.That(last, Is.Not.Empty);
+        foreach (var leg in last)
+            Assert.That(first.Where(r => MathF.Abs(Time(r) - Time(leg)) < 1f).Select(r => r["actor"]), Has.None.EqualTo(leg["actor"]));
+    }
+
+    // A rock can be hit, and so be picked out.
+    [Test]
+    public void ARockCanBeTargeted()
+    {
+        List<bool> rocks = [];
+        Play(AmtSwordmasterPart.Plummets, Random.Shared.Next(), Rolled, stopAt: 25f, probe: p =>
+        {
+            if (p.Crossed(24f)) rocks.AddRange(State(p).StandingRocks.Select(rock => rock.Targetable));
+        });
+
+        Assert.That(rocks, Is.EqualTo(new[] { true, true }));
     }
 
     // As one clear's went: which swings land hangs on the tank's being in reach alone.

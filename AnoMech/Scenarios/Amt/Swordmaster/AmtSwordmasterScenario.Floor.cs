@@ -41,7 +41,6 @@ public sealed partial class AmtSwordmasterScenario
         if (state.StartsWith == AmtSwordmasterPart.ThirdQuartering) world.Events.Add(0f, () => HeatGoesDown(AmtSideExtensions.All.Select(side => side.InTheCubby(HeatLiesInACubbyAt))));
         if (state.StartsWith == AmtSwordmasterPart.LargeSwords) world.Events.Add(0f, RocksLand);
         clock.Add(HeatDiesAt, HeatDies);
-        clock.Add(RocksLeaveAt, () => state.StandingRocks.ToList().ForEach(Leaves));
     }
 
     private SimEventObject? SpawnOnTheFloor(uint baseId, Vector2 at) =>
@@ -126,7 +125,7 @@ public sealed partial class AmtSwordmasterScenario
         Bar(bar, ActionId.SilentHeat);
         clock.Add(bind, () =>
         {
-            foreach (var member in TheLiving) member.AddStatus(StatusId.Bind, AmtSwordmasterActions.BindLasts);
+            foreach (var member in TheLiving) Bind(member);
         });
         ResoundingSilence(marks, goesOff);
         clock.Add(goesOff, () => HeatGoesDown(state.Echoes));
@@ -142,7 +141,7 @@ public sealed partial class AmtSwordmasterScenario
 
     private void HeatDies()
     {
-        heat.ForEach(one => one?.FadeAway());
+        heat.ForEach(one => one?.BurnOut());
         state.Heat.Clear();
     }
 
@@ -173,8 +172,6 @@ public sealed partial class AmtSwordmasterScenario
     // -- The rocks --
 
     private const float TheTwoThatStayAt = 235.18f, TheyLandAt = 238.16f;
-    // UNVERIFIED: how long the last two stand.
-    private const float RocksLeaveAt = 299f;
 
     private void Plummets()
     {
@@ -194,31 +191,58 @@ public sealed partial class AmtSwordmasterScenario
     private void RocksLand()
     {
         rocks.Clear();
+        itsHealth.Clear();
         state.StandingRocks.Clear();
         foreach (var stands in RocksStand())
         {
-            if (SpawnProp(BNpcBaseId.Rock, BNpcNameId.Rock, stands) is not { } rock) continue;
+            if (SpawnProp(BNpcBaseId.Rock, BNpcNameId.Rock, stands, targetable: true) is not { } rock) continue;
             rocks.Add((rock, SpawnOnTheFloor(EObjId.FireUnderARock, stands.Position.Flat())));
+            itsHealth[rock] = 1f;
             state.StandingRocks.Add(rock);
         }
     }
 
-    private void Leaves(SimEnemy rock)
-    {
-        state.StandingRocks.Remove(rock);
-        rock.FadeOut();
-        foreach (var (_, fire) in rocks.Where(one => one.Rock == rock)) fire?.FadeAway();
-    }
+    // Of a rock's health, by a cone of his and by each large sword that runs over it, so that the last wave's second breaks it.
+    private const float ACone = 0.03f, ALargeSword = 0.12f;
+    private const float ABrokenRockLies = 1f;
 
     // An arm of a star that runs over a rock's middle breaks it.
-    private void BreakTheRocks(Placement cross)
+    private void WearTheRocksDown(ActionResolved by)
     {
-        const float halfAnArm = 4f;
         foreach (var rock in state.StandingRocks.ToList())
         {
-            var off = Vector2.Transform((rock.Position - cross.Position).Flat(), Matrix3x2.CreateRotation(cross.Rotation));
-            if (MathF.Min(MathF.Abs(off.X), MathF.Abs(off.Y)) <= halfAnArm) Leaves(rock);
+            var takes = by.Action.ActionId switch
+            {
+                ActionId.LashOfLight when by.NpcHits.Contains(rock) => ACone,
+                ActionId.LargeWillOfTheUnderworld when by.NpcHits.Contains(rock) => ALargeSword,
+                ActionId.EchoingEight when IsUnderAnArm(rock, by.Origin) => 1f,
+                _ => 0f,
+            };
+            if (takes > 0f) world.Events.Add(by.Action.Timing.ImpactDelay, () => Loses(rock, takes));
         }
+    }
+
+    private static bool IsUnderAnArm(SimEnemy rock, Placement cross)
+    {
+        const float halfAnArm = 4f;
+        var off = Vector2.Transform((rock.Position - cross.Position).Flat(), Matrix3x2.CreateRotation(cross.Rotation));
+        return MathF.Min(MathF.Abs(off.X), MathF.Abs(off.Y)) <= halfAnArm;
+    }
+
+    private readonly Dictionary<SimEnemy, float> itsHealth = [];
+
+    private void Loses(SimEnemy rock, float share)
+    {
+        if (!state.StandingRocks.Contains(rock)) return;
+        var left = itsHealth[rock] -= share;
+        if (left > 0f)
+        {
+            rock.ShowHealth(left);
+            return;
+        }
+        state.StandingRocks.Remove(rock);
+        rock.Defeat(ABrokenRockLies);
+        foreach (var (_, fire) in rocks.Where(one => one.Rock == rock)) fire?.BurnOut();
     }
 
     private void TheFires()

@@ -123,6 +123,11 @@ public static class AmtPariConstants
         public const ushort StruckHard = SimOnlyStatus.First + 1;
     }
 
+    public static class TimelineId
+    {
+        public const ushort BaubleLightsUp = 4563;  // mon_sp/show/mon_sp003
+    }
+
     public static class StatusParam
     {
         public const ushort CutsWithTheRight = 985;
@@ -161,6 +166,7 @@ public static class AmtPariConstants
     {
         public const float WallsStandOut = 20f;
         public const float ClonesStandOut = 19.9f;
+        public const float ClonesRideFor = 40f;
         public const float WheelStandsOut = 10f;
         public const float ATileIsWide = 10f;
         public const float SunCircletSpares = 8f;

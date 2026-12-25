@@ -35,7 +35,7 @@ public sealed partial class AmtPariScenario
         clock.Add(SheLeaves, () =>
         {
             Pari?.SetTargetable(false);
-            Warps.OutAndAway(world, Pari);
+            Pari?.PlayActionTimeline(ActionTimelineId.WarpStart);
         });
         clock.Add(237.43f, () =>
         {
@@ -54,9 +54,10 @@ public sealed partial class AmtPariScenario
         TowersAndCuts(1, towers: 246.48f, glows: 252.99f, cuts: 252.97f, setsOff: 254.40f, leaves: 256.3f);
         clock.Add(SheComesBack, () =>
         {
-            state.Pari = SpawnHer(InTheMiddle, SpawnVisibility.HiddenUntilShown);
             StandStill();
-            Warps.Play(world, state.Pari, ActionTimelineId.WarpEnd);
+            Pari?.TeleportTo(InTheMiddle);
+            Pari?.SetTargetable(true);
+            Pari?.PlayActionTimeline(ActionTimelineId.WarpEnd);
         });
 
         IEnumerable<AmtDouble> Set(int set) => state.Clones.Skip(set * 2).Take(2);
@@ -71,7 +72,7 @@ public sealed partial class AmtPariScenario
             foreach (var clone in Set(set))
             {
                 clock.Add(cuts, () => CutsWhereItsTargetStands(clones[clone], clone));
-                Rides(setsOff, () => clones[clone], clone.Arm, () => state.CloneGoesTo[clone]);
+                Rides(setsOff, () => clones[clone], clone.Arm, () => clone.Wall.LeavesTheFloor(state.CloneGoesTo[clone]));
             }
             clock.Add(leaves, () =>
             {
@@ -108,7 +109,7 @@ public sealed partial class AmtPariScenario
     private void CutsWhereItsTargetStands(SimEnemy? from, AmtDouble clone)
     {
         var stands = AmtPariPlaces.FacingTheMiddle(clone.Wall.Stands());
-        var to = world.Party.Get(state.CloneIsOn.GetValueOrDefault(clone))?.Position.Flat() ?? Vector2.Zero;
+        var to = clone.Wall.RidesTo(world.Party.Get(state.CloneIsOn.GetValueOrDefault(clone))?.Position.Flat() ?? Vector2.Zero);
         state.CloneGoesTo[clone] = to;
         from?.CastFromHelper(AmtPariActions.DoublingsHalf[clone.Arm], to.OnTheFloor(), at: stands.Face(to.OnTheFloor()));
         if (from is not null) TurnToward(from, to);
