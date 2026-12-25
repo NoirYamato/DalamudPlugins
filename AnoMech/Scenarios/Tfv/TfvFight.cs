@@ -54,8 +54,8 @@ internal sealed class TfvFight
         Clock = clock;
         State = state;
         Mistakes = new Mistakes(world, StatusId.DamageDown, TfvActions.DamageDownLasts);
-        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, targetable: true, EatersOfferings);
         Grief = Spawn(BNpcBaseId.EminentGrief, BNpcNameId.EminentGrief, Geometry.Grief, targetable: false, GriefsOfferings);
+        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, targetable: true, EatersOfferings);
         // The fight begins, for whoever follows it, as Grief can be targeted, and the Eater has to be there by then.
         Warps.OnceThere(world, Eater, () => Grief?.SetTargetable(true));
         Vengeance = new TfvVengeance(world);
