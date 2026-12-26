@@ -7,7 +7,8 @@ Protean 1) and Limit Cut (121.7, its clock as the TEA P1 section has it, so the 
 from Start from (Start from), the pull by default, through the kill, 124.5 s from the pull, to J Kick, 155.75 s from
 it, its track from where the fight's clock stands as it starts. A headless run can pin both ends with the internal `Parts`, as the P6 Gauntlet's: never
 shown, never serialized and never kept by `SetupMemory`. One strat, EU `[LPDU] Light PF`; party-only, no solo or
-multiplayer. The pull has its own section, `guide/tea/p1-pull.md`; this one is about the two later parts and what all three share.
+multiplayer. The pull has its own section, `guide/tea/p1-pull.md`; this one is about Protean 1, Cascade 2,
+what those two share with the pull, and how Limit Cut follows them.
 - Script and check: no enmity and no health are played. The raidwides (Cascade, Splash, both Hands) hurt nobody,
   Hand of Pain never fails, and the Living Liquid falls on the timeline, 39.7 s into Cascade 2, where Limit Cut takes
   over (below); the enrage isn't played. Positions are played for real and the human's own presses are heard. A mistake kills by
@@ -169,7 +170,7 @@ multiplayer. The pull has its own section, `guide/tea/p1-pull.md`; this one is a
     has none. A free tank takes its own even off the other tank; only both tanks crossed from the start stay so.
   - Before Cascade 2 lands everyone gathers within 6 y of the middle, inside any new puddle's reach (7.4 y). The
     main tank, leading the Liquid back, then stands up to 6.7 y out until it turns the Liquid at 9.5, with the new
-    puddles lethal from 8.3.
+    puddles lethal from 10.1.
   - The healers cleanse at 11.2, 13.7, 16.2 and 18.7, each itself first, then H1 down the party list and H2 up it.
   - Protean 2's two stacks are taken at 12.0 on the Liquid's north-south line, and again, every 0.25 s until 17.75,
     whenever the Liquid stands more than 0.25 y from where they were last taken. The telegraphs are aimed at the
@@ -199,8 +200,8 @@ multiplayer. The pull has its own section, `guide/tea/p1-pull.md`; this one is a
   unless a test sets the internal `PlayerPressesItsOwnActions`. The human suites leave that off: the seat a human from
   the first frame is all that tells the strat, as in the plugin.
 - UNVERIFIED in `TeaP1Constants`: the puddle's 7.6 y and that its object takes no spawn arguments, the waves' and
-  cleaves' half-angles, the telegraphed wave's knockback (10 y, its speed, straight away from its source), the puddle's
-  first harmless second, the Liquid's 6.0 y stop and both set-off distances, where between 15.15 and 16.13 y the
+  cleaves' half-angles, the telegraphed wave's knockback (10 y, its speed, straight away from its source), the
+  Liquid's 6.0 y stop and both set-off distances, where between 15.15 and 16.13 y the
   Hand's form changes and which form looks which, the palm's 6.4 y (between 5.58 and 7.15) and the fist's 16 y,
   Drainage's 0.2 mitigation, the second after which a wave's, a Sluice's and Drainage's damage shows, an Embolus's
   1 y for the Hand and a player, and where a start puts the bosses. In the State, the actions and the mechanics: the
@@ -260,9 +261,10 @@ multiplayer. The pull has its own section, `guide/tea/p1-pull.md`; this one is a
       late (one);
     - a healer or a ranged that stands in its own telegraphed wave in Protean 1 without its anti-knockback: thrown
       out of the arena, it dies past the rim, alone;
-    - the last hand: either tank that never brings its boss in, a main tank that stops on the middle, the Liquid
-      6 y short of it, and either tank that stops a yalm beside the other (everyone, to the palm). An off tank that
-      stops on the middle loses nobody. One that waits for the glow in the middle is shown a fist, with the bosses
+    - the last hand: either tank that never brings its boss in, and either tank that stops a yalm beside the other
+      (everyone, to the palm). A main tank that stops on the middle, the Liquid 6 y short of it but inside the palm's
+      6.4 y, loses nobody, nor does an off tank that stops there. An off tank that waits for the glow in the middle is
+      shown a fist, with the bosses
       12 to 16 y apart: staying, walking on toward the Liquid, or stepping 8 or 10 y away loses everyone to the fist,
       which needs them more than 16 y apart, and stepping 12 or 14 y away loses nobody;
     - a main tank that never leads the Liquid back onto the middle: nobody, however its tether comes to it (from the

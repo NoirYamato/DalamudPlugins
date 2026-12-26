@@ -5,7 +5,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
 `TeaP1LivingLiquidLpduAi.Pull.cs`. At 60.9 the Protean 1 part begins and the run plays on to the kill.
 - The timeline: the Liquid waits on (0, -15) facing south and takes the main tank's seat at 0.5; Fluid Swing 10.1;
   Cascade 14.2 (lands 18.2); at 19.6 the Liquid Hand splits off on the middle, on the off tank's seat, with the first
-  tornadoes, whose water kills from 20.6; the Hand glows 29.3; the tornadoes' telegraphed waves are aimed 32.4
+  tornadoes, whose water kills from 22.4; the Hand glows 29.3; the tornadoes' telegraphed waves are aimed 32.4
   (decide 35.1); four Jagd Dolls appear 32.6 and turn targetable 33.4; the Hand slams 34.4; Fluid Swing 36.4 and
   Fluid Strike 36.5; the tornadoes' unseen waves 37.5; Exhaust 38.5 and every 10.64 s; Hand of Pain 38.6;
   Pressurize 40.4, its Emboli setting off at 45.95; Fluid Swing 55.55 and Fluid Strike 55.8. Not played: the Liquid's

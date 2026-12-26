@@ -99,7 +99,7 @@
 - Change the Super Jump part's bot movement only with `TeaP2BjccSuperJumpLpduHumanTests`, `TeaP2BjccLpduMarginTests`
   and `TeaP2BjccLpduAiTests` green.
   - `TeaP2BjccLpduAiTests` reads the strat's spots against the stage's at each cue for every player seat, R1's side
-    spot against the run's own landing, the bots-alone moves (those at 0.5, the five's at 16.5 and R1's at 20.2,
+    spot against the run's own landing, the bots-alone moves (those at 0.5, the five's at 16.5 and R1's at 20.4,
     nothing else), the off tank beside a human main tank along the wall, against the rim, at the north wall and on
     (12, -15), each way R1 steps, and R1's step after a long frame.
   - The margin suite measures, with each seat in turn the player's driven as a bot, against floors from the spots with

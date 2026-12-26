@@ -72,7 +72,7 @@
 - Gavel: as its bar ends, a living player that does not carry the Final Decree Nisi its Final Judgment names kills
   everyone (`TeaP2Nisi.NotHeldAsJudged`, each death as Final Sentence, 18493, through `WipeAllPlayers`, so no
   invulnerability spares it), unless every seat judged that colour has died too: Gavel reads the living. Nothing is cast
-  for it (18493 is a single-target row, and cast at nobody would show nothing). So every colour lost anywhere in the
+  for it (18493 is a single-target row, and cast at nobody would hit its caster). So every colour lost anywhere in the
   fight is paid for here, and nowhere before. Either way, 2.05 s after it goes out, the clearing takes off every Nisi,
   Final Judgment, Penalty III, compressed debuff and Resistance Down (in the fight the first four go in one instant);
   until then the Nisi still pass and clash. From the clearing nothing is carried, so a death sets nothing off. It is scheduled as the bar

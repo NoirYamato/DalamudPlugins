@@ -109,7 +109,7 @@ detached worktree.
   changes P2 with it: `upstream-check.ps1` names a P2 line that uses one the ref deletes, and a retimed hit or a moved
   id is found only by P2's tests on the trial merge. An upstream P2 of its own would take the same `P2` phase name.
 - TEA P4 edits the same two upstream files, `TeaZone.cs` (its `P4` phase, after `P3`) and `ScenarioCatalog.cs` (a
-  `using` and its entry after Wormhole), and reads upstream's `Level`, `StatusId.EnigmaCodex`, `ArenaEObjId` and
+  `using` and its entry after Alexander Prime), and reads upstream's `Level`, `StatusId.EnigmaCodex`, `ArenaEObjId` and
   `Geometry.OnCompass`; its start (`TheArenaAsP4Begins`) writes the arena's slots itself, beside the `ArenaStates` every
   TEA run sets, and starts the eight arena objects upstream's zone spawns (no director update: upstream's P3 sends
   0x40000007, the duty's own timer line, which no pull sends as P4 begins). A

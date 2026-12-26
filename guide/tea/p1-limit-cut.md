@@ -143,7 +143,7 @@ pulls leave it.
     along the turn it gave the odd, so one the strat's own turn overrode can't pass as measured.
   - The rule tests play no strat (`TeaP1LimitCutStage` puts every seat where the fight asks) and pin the landing
     at 3 y, whatever the constant says.
-- The gate has no `-Phase` for TEA; its human suite is the `tea-p1-human` bucket. Off the menu, it has no sunny day
+- The gate has no `-Phase` for TEA P1; its human suite is the `tea-p1-human` bucket. Off the menu, it has no sunny day
   of its own: Living Liquid's plays it after the fall.
 - In-game checks owed: he lands 2 y behind each odd number; an even number that faces him stays put under the
   charge, and one turned away is thrown; both vulnerabilities leave the party list about a second before J Kick.

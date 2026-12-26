@@ -4,8 +4,9 @@ Where to read about what more than one fight or feature needs. Each line only po
 are under `guide/`. What isn't here is found by searching `guide/` for the name.
 
 ## Casts, areas and hits
-- `Floor`, `TimedLine`, `PressTarget`, `OnlyThose`, `CastSpec.Interruptible`, `SimEnemy.Cast`'s `secondsLeft`: `upstream-changes.md`.
-- `SpawnedHelperPool`, `HelperCast`, `ExaflareLane`, `BaitedPuddles`, `Verdicts`, `PartyLimitBreakCast`, `EnemyActionTimes`:
+- `Floor`, `TimedLine`, `PressTarget`, `OnlyThose`, `SimEnemy.Cast`'s `secondsLeft`: `upstream-changes.md`. `CastSpec.Interruptible`: `dsr/p1.md`.
+- `SpawnedHelperPool`, TEA P1's alone now (new casts go from the zone's own pool): `merging.md`.
+- `HelperCast`, `ExaflareLane`, `BaitedPuddles`, `Verdicts`, `PartyLimitBreakCast`, `EnemyActionTimes`:
   listed in `upstream-changes.md` under TOP P6 and used well beyond it; `Verdicts` and `PartyLimitBreakCast` are described in `top/p6.md`.
 - `CastSpec.Rotation` against `AreaSpec.Rotation`, `AreaSpec.StartsBehind`, `AttachLockonVfx`, `ShowVfx`: `what-the-client-needs.md`.
 - `UpToTheTarget` (a charge that stops at its target), `EnemyActionEffects.PushAlong` (a wind): `four-player.md`. `PushAwayFromLine` (a knockback away from a line): `upstream-changes.md`.
@@ -18,7 +19,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - `Scenarios/Mistakes.cs` and `JustStruck`, a mistake that is lived through: `ass/gladiator.md`; DSR's `DsrMistakes`: `dsr/shared.md`.
 
 ## Bosses, actors and the arena
-- `BossAutoAttacks`, the swing timer FRU, TEA, TOP P3 and the four-player fights share: `uwu/p1.md`.
+- `BossAutoAttacks`, the swing timer of UWU, FRU P1 to P3, TEA P1 and P2, TOP P3 and most four-player fights: `uwu/p1.md`.
 - `TeaBoss` (walk, held facing, Provoke, warps): `tea/shared.md`, its warps in `tea/p4.md`. `UmadBoss` (stances): `dmu/p3.md`.
 - `EnemySpawnConfig.PartOf`, an enemy that is a part of a boss: `tfv/quantum-40.md`, `tea/p2-verdict.md`.
 - `SimNpc.ShowHealth`, a health bar in a sim that holds no health: `dsr/shared.md`.
@@ -29,14 +30,15 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - Weather decides which of the arena's objects show: `ucob/shared.md`, `tea/p4.md`. Turning it mid-run: `UcobZone.TurnTo` (`ucob/shared.md`), `UwuZone.TurnTo` (`uwu/p2.md`).
 - `SimWorld.LiftArenaBoundary`, `StopBotKnockbacksAt`: `top/p5.md`. `BossRoom.EdgeKills`, `JoinedRectanglesArena`: `four-player.md`.
 - `IBattleCharaProxy.Appearance`, a copy that looks like its player: `tea/p4.md`.
-- `PhaseMusic`, a track on the phase's clock: `dsr/shared.md`; its `ClientsDelay`: `top/p3.md`. `BgmSecondsAtStart`: `fru/p1.md`.
+- `PhaseMusic`, a track on the phase's clock: `dsr/shared.md`; its `ClientsDelay`: `top/p3.md`. `BgmSecondsAtStart`: `tea/p2.md`.
 - `NpcYells`, `BattleTalkStyle`: `spoken-lines.md`. `FruBattleTalk`: `fru/p1.md`. `PartyMacros`, a strat's macros in party chat: `dmu/p4.md`.
 
 ## Bots and strats
 - `ContactTraffic`, the contact planner: `contact-planner.md`; its tests: `tea/p2-chakrams.md`; `Plant`: `tea/p2-verdict.md`; DSR P4 uses it too: `dsr/p4.md`.
-- `WalkPlan`: `amr/shishio.md`. `WayRound`: `amt/lone-swordmaster.md`. `NearestClear`: `uwu/p3.md`. `UcobP3PuddleMap`: `ucob/p3.md`.
+- `WalkPlan`: `amr/shishio.md`, and beside `WayRound` in `amt/lone-swordmaster.md`. `UcobP3PuddleMap`: `ucob/p3.md`.
+- `NearestClear` is no shared piece: each UWU strat and TFV's has a method of its own by that name; Titan's: `uwu/p3.md`.
 - `AiLooks`, `ClearFloor`, `SeatDeal`: `four-player.md`. `AiMove.BySeat` and `Stack`, `PhaseMoves`: `upstream-changes.md`.
-- `UmadBots`, which walks every bot to where its strat wants it each tick: how it drives them is in `dmu/p1.md`, which doesn't name it.
+- `UmadBots`, which walks every bot to where its strat wants it each tick: how it drives them is in `dmu/p1.md`.
 - `ForcedMarch`: `four-player.md`, with `atItsPace` in `aai/lala.md`; walking a human's client through a march: `tea/p4-final-word.md`.
 - `Automarks`, the signs of a raid's automarker, and `SignLog`: `top/p3.md`. The Automarkers setting: `upstream-changes.md`.
 - `FruLpdu` (waymarks, spread clock, colour pairs, light parties): `fru/p1.md`.
@@ -47,7 +49,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - `TankPresses`, a tank's invulnerability or limit break pressed for a seat: `ucob/shared.md`; a tank seat on a job without one: `top/p5.md`.
 - `HeardInvulnerabilities`, a human's own: `dsr/shared.md`; a peer's: `dsr/p3.md`.
 - `TeaPresses`, anti-knockback, cleanses, Provokes and hits: `tea/shared.md`; `TankLimitBreak3`: `tea/p3.md`. `TfvPresses`, heals and Esuna: `tfv/quantum-40.md`.
-- What a press arrives with (`IUserActions.Acted`): when, `top/p6.md`; its target, `dsr/p1.md` and `tea/p1-pull.md`; its id, `tea/p1-limit-cut.md`.
+- What a press arrives with (`IUserActions.Acted`): when and at whom, `top/p6.md`, a cleanse's target, `tea/p1-living-liquid.md`; its id, `tea/p1-limit-cut.md`.
 - `MinMit`, whom it is asked of: `ucob/p5.md`, `top/p6.md`. `TeaParty.ShortOfMitigation`: `tea/shared.md`.
 - How the sim judges moving and standing still: `tea/p4-final-word.md`.
 
@@ -72,7 +74,10 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - A pause hides an omen shown late in its cast: `top/p4.md`. A bot inside an obstacle is pushed off its line: `tea/p2-verdict.md`.
 - A fight's own Bind may hold nobody in the sim: `amr/moko.md`; `SimOnlyStatus.Held`: `four-player.md`. Heavy: `tea/p2-missile-command.md`.
 - A deferred `MoveTo` can't be cancelled: `strat-timing.md`, `testing.md` (`StratLintTests`).
-- Merging upstream: TOP P5 Delta's replay fields, `top/p5.md`; the copy of Crystallize Time, `fru/p4.md`; UCoB's files, `ucob/p5.md`.
+- An action whose sheet row has no Omen draws nothing on the floor, in the game too: `uwu/p3.md`, `dsr/p1.md`. One lent by another row: `tea/p4-alpha.md`.
+- Merging upstream: TOP P5 Delta's replay fields, `top/p5.md`; UCoB's files, `ucob/p5.md`. NoirMech's copies of upstream's
+  timelines and strats merge clean and stay old when upstream changes the original, so compare them by hand: FRU's drills in P2
+  to P5 (`fru/p2.md` to `fru/p5.md`), TOP P5 Omega's strat (`top/p5.md`), TOP P6's Cosmo Arrow 2 (`top/p6.md`).
 
 ## Tests
 - `TimelineRun`, `TimelineScenario`, `ScenarioRun`, `NegativeRun`, `PracticeRun`: listed in `upstream-changes.md`; what fails a run: `testing.md`.
@@ -80,10 +85,13 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - `FakeUserActions.Act`, a human's presses in a headless run: `top/p6.md`. `FakePlayerPresses`: `tea/p4-final-word.md`. `UmadPlayed`: `dmu/p1.md`.
 - `TeaP2BjccHuman`, a scripted human walking a whole phase: `tea/p2-super-jump.md`. A host's session with bot peers: `dsr/p3.md`.
 - A filter that picks more than 2000 tests runs the whole assembly: `tea/p1-living-liquid.md`.
-- Playing a failed sunny-day seed again needs the player's seat too: `ucob/p3.md`.
+- A failed seed: its `summary.txt`, in the folder the failure names, holds the replay command (`ScenarioCatalogTests.ReplayFromParameters`).
+  It rolls the player's seat from the seed, and leaves out what the failing test set itself: a seat, pinned rolls, pauses, a scripted
+  human. Known flakes: `testing.md`.
 - Tests a change to TEA's shared pieces needs: `tea/p2.md`, `tea/p3.md`, `tea/p4.md`.
 
 ## Reading logs
 - When a player died, how exact positions are, and that logs are never copied: `pull-logs.md`.
-- ACT's two clocks, how late a spawn shows, `SimSource`'s anchored lines, `LethalHits`: `pull-logs-tea.md`. Public clears' clock: `pull-logs-ucob.md`.
+- ACT's two clocks, how late a spawn shows, `SimSource`'s anchored lines: `pull-logs-tea.md`. Which hit killed (`LethalHits`): `pull-logs.md`.
+- Public clears' clock, and a measure of a boss's swings (each stretch's first and the beat): `pull-logs-ucob.md`.
 - Take auto-attacks from one clear's whole chain, and a bar's logged target with care: `aai/ketuduke.md`.

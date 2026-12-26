@@ -29,7 +29,7 @@ anywhere, since they hold other players' names.
   A combat segment where no enemy cast or used an ability (the plugin's own runs make them) is listed and left out.
 - Deaths: a player is dead from its first 0-HP line (37/38/39); the death line (25) comes about 2 s later. A hit
   killed when its effect result (the 37 line with its sequence) left the target at 0 HP, or, with none logged, when
-  the target died within 3 s. A hit on a player under an invulnerability (Hallowed Ground, Holmgang, Living Dead,
+  the target died within 3 s (`LethalHits`). A hit on a player under an invulnerability (Hallowed Ground, Holmgang, Living Dead,
   Walking Dead, Superbolide, Undead Rebirth) is listed but left out of every kill rule.
 - When something stops killing is told from players who stood in it and lived on, not from when its object leaves
   the client's object table: the P3 void zone's object stands until about 24.5 s, but players lived within the

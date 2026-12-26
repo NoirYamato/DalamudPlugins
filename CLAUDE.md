@@ -10,13 +10,14 @@ topic, and nothing loads it by itself.
 - Find the job in the lists below and read its files whole. For a fight that is its phase's file and its family's
   `shared.md` where there is one; most phases also play on pieces that another file describes.
 - Look up a class, a helper or a trap that isn't the fight's own in `guide/shared-pieces.md`, or search `guide/` for its name.
-- A title in brackets in these files, such as (Start from) or (TEA P4), is a title in the lists below.
+- A title in brackets in these files, such as (Start from), is a title in the lists below. A fight's may carry its family's
+  name: (TOP P6) is P6 under TOP, (AMT Pari) is Pari on AMT's line.
 - UNVERIFIED marks what was never seen in the game or its logs.
 
 ## Rules for every job
 - Keep upstream's files as close to upstream as possible, so release merges stay easy: NoirMech's code goes in files of its
-  own, and an edit in an upstream file is listed in `guide/upstream-changes.md`. `AGENTS.md` stays byte-identical to
-  upstream but for its one bullet on cloud sessions.
+  own. List an edit in an upstream file in `guide/upstream-changes.md`. `AGENTS.md` stays byte-identical to upstream but
+  for its one bullet on cloud sessions.
 - Namespaces, project and folder names keep the AnoMech name. Text a player sees says NoirMech, through
   `Plugin.DisplayName` (Rename).
 - Both repositories are public through the plugin repo. Commit as `65841618+NoirYamato@users.noreply.github.com`, and never
@@ -24,18 +25,21 @@ topic, and nothing loads it by itself.
 - `noirmech-stable` is pushed to `NoirYamato/DalamudPlugins` only, never to the private fork. A release needs the user's
   go-ahead. Don't bump `<Version>` by hand.
 - The full test gate and every heavy run go in the cloud (`tools/cloud-gate.sh`), never on the development PC, which
-  freezes under them; there, at most one `dotnet test` at a time at Idle priority. A cloud session loses a background run
-  as its turn ends, so wait for it in the same turn (Build and test).
+  freezes under them; there, at most one `dotnet test` at a time, at Idle priority and on a few CPUs. A cloud session
+  loses a background run as its turn ends, so wait for it in the same turn (Build and test).
 - The user's ACT logs hold other players' names: read them where they are, never copy them, and put no log line in the repo.
-- Change a strat's bot movement only with that fight's human suite green, and its margin suite where it has one: bots
-  alone don't show what goes wrong beside a human. Each fight's file names its tests.
+- Change a strat's bot movement only with the suites its fight's file names for it green: a human suite, a margin suite,
+  sometimes more. Bots alone don't show what goes wrong beside a human. UCoB, DMU and FRU have no human suite.
 - Before a new phase ships, its visuals and the boss's auto-attacks are checked against the user's logs and the game's data,
   and what couldn't be confirmed is listed when asking to release.
+- A new phase also has its Start from, its spoken lines, buckets of its own in the gate (Build and test) and, but for a
+  fight's first, The fight so far. No test fails when one of them is missing.
 
 ## Keeping the guide
-- This file loads whole at the start of a session only while it is short. Keep it under 200 lines and 25,000 characters: a new
-  fight or feature gets one line in the lists, and its detail goes in its own file in `guide/`.
-- Keep each file in `guide/` under 40,000 characters, about what a session is given of one at once, and split one that grows past it.
+- This file loads whole at the start of a session only while it is short. Keep it, without `AGENTS.md`, under 200 lines and
+  25,000 characters: a new fight or feature gets one line in the lists, and its detail goes in its own file in `guide/`.
+- Keep each file in `guide/` under 40,000 characters, about what the Read tool gives of one at once (a shell's `cat` is cut
+  sooner), and split one that grows past it.
 - Put a finding in the file of the fight or feature it is about, and correct what it makes untrue rather than adding beside
   it. A piece or a trap that other work needs gets its line in `guide/shared-pieces.md`.
 - Name another file by its path from the root, such as `guide/top/p6.md`, never as "above" or "below".
@@ -44,11 +48,13 @@ topic, and nothing loads it by itself.
 
 ## Working on the project
 - Shared pieces and traps: `guide/shared-pieces.md`. Which file describes a class, helper, test tool or trap that more than one fight needs.
-- What NoirMech changes in upstream: `guide/upstream-changes.md`. Every new file and every edit in AnoMech's files, by fight and feature.
+- What NoirMech changes in upstream: `guide/upstream-changes.md`. New files and edits in AnoMech's files, by fight and
+  feature. DMU's and some Core pieces aren't in it; `git diff v0.5.3.0` shows everything.
 - Merging AnoMech's next release: `guide/merging.md`. `upstream-check.ps1`, how past conflicts were settled, what v0.5.3.0's engine changed.
 - Repos, branches, releases: `guide/releases.md`. `publish.ps1`, the version number, the green stamp, the identity scan.
 - Build and test: `guide/testing.md`. `dotnet test`, `tools/test.ps1`'s shards, buckets and `-Phase`, the cloud gate, soaks, `StratLintTests`.
-- Pull-log report: `guide/pull-logs.md` (how to run all three, reading ACT logs, TOP), `guide/pull-logs-tea.md`, `guide/pull-logs-ucob.md`.
+- Pull-log report: `guide/pull-logs.md` (how to run one, reading ACT logs, TOP), `guide/pull-logs-tea.md`,
+  `guide/pull-logs-ucob.md` (each with its own filter's name).
 - Rename, AnoMech alongside, Install source: `guide/beside-anomech.md`. What keeps AnoMech's name, and when NoirMech refuses to run.
 
 ## Features and the engine
@@ -112,7 +118,7 @@ UCoB, The Unending Coil of Bahamut (`Scenarios/Ucob/`)
 UWU, The Weapon's Refrain (`Scenarios/Uwu/`)
 - P1 Garuda: `guide/uwu/p1.md`. Also `BossAutoAttacks` and `UwuLight`, which other phases and fights play on.
 - P2 Ifrit: `guide/uwu/p2.md`. Nails, Searing Wind, dashes. Also `UwuZone.TurnTo`.
-- P3 Titan: `guide/uwu/p3.md`. Geocrush, gaols, Tumults. Also the bots' planner `NearestClear`.
+- P3 Titan: `guide/uwu/p3.md`. Geocrush, gaols, Tumults. Also Titan's bots' `NearestClear`.
 - P4 Ultima: `guide/uwu/p4.md`. Predation, Annihilation, Suppression, Aetheric Boom, Primal Roulette.
 
 DMU, Dancing Mad, `Umad` in code (`Scenarios/Umad/`)

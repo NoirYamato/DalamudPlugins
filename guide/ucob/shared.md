@@ -2,8 +2,8 @@
 
 Upstream's `Scenarios/Ucob/` (The Unending Coil of Bahamut: its zone, the `P5` phase and the P5 Exaflares drill) with
 NoirMech's phases, built one at a time, one scenario per phase and no whole-fight run (the user's picks): P5 first, then
-P1, P2, P4 and P3. Released all at once with UWU's, once both fights are built: the full test run on the user's PC (UCoB's
-tests, then UWU's, then the gate) and, if all green, the publish.
+P1, P2, P4 and P3. Released all at once with UWU's, once both fights were built, in 0.5.2.14 (2026-12-12). A
+release's full test run is in the cloud now, never on the user's PC (`guide/testing.md`).
 - Visuals and boss auto-attacks are checked against the user's ACT logs and game data before a phase ships (the user's
   rule, after TEA P4's beta colours); what couldn't be confirmed is listed when asking to release.
 - Seats (`UcobSeats`): the guides' spots, four left of the line the strat calls north (L1 to L4) and four right (R1 to

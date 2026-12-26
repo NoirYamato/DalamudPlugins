@@ -10,7 +10,8 @@ enrage isn't played.
   and the third (`AmrRevel`) a line sets off the clouds within 7 y of it 1.07 s later, those set off whatever is in their reach,
   and so on. At the second and the fourth (`AmrCrossfire`) each cloud shoots a line at a spot it locks as its bar begins, some at
   a player. How long he stands in the middle after either hangs on how many he ate (`FreeAfterRevel`, `FreeAfterCrossfire`).
-- Both, and nothing else yet, are walked by `Core/Game/Ai/WalkPlan.cs`: a way over the floor past areas that go off one after
+- Both are walked by `Core/Game/Ai/WalkPlan.cs`, as AMT Lone Swordmaster's Plummets are:
+  a way over the floor past areas that go off one after
   another, worked out backwards over a grid from the last, one plan for every bot. It is made anew as another bar shows its
   area, about 12 ms in a release build and 70 the first time, and each bot asks it where to run ten times a second. Being
   inside at the very moment one goes off costs far more than being inside just before or after it, since a sweep of lanes may

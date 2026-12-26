@@ -24,7 +24,8 @@ helper pool and an arena belong to one room.
   as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends only the
   bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off, for safe
   spots that follow from where things stand), `WalkPlan.cs` beside it (a way past areas that go off one after another, AMR
-  Shishio), `WayRound.cs` there (the shortest way round the corners of a floor and what lies on it, AMT Lone Swordmaster),
+  Shishio and AMT Lone Swordmaster),
+  `WayRound.cs` there (the shortest way round the corners of a floor and what lies on it, AMT Lone Swordmaster),
   `Core/Map/JoinedRectanglesArena.cs` (a floor of joined rectangles), `Core/Game/ForcedMarch.cs` (a march the fight makes a
   player walk; TEA P4's too, and with `atItsPace` a human's client gets nowhere sooner than a bot, AAI Lala),
   `Floor.ToTheWall` (how far a rectangle's wall is), `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target,

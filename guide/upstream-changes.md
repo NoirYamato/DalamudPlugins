@@ -133,14 +133,14 @@ change:
   `TeaP4Mechanics.cs` (Perfect Alexander and the attacks he plays), `TeaP4AutoAttacks.cs`, `TeaP4FinalWord.cs`, `TeaP4Ordained.cs` and
   `TeaP4OpticalSight.cs` (the Final Word's march, Ordained Motion and Stillness and the Reprobations),
   `TeaP4Projections.cs` (Fate Calibration's projections and clones: the crosses, the J Jumps, Radiant Sacrament),
-  `TeaP4Busters.cs` (Ordained Capital Punishment and Ordained Punishment), two pieces TEA's later phases are to share,
+  `TeaP4Busters.cs` (Ordained Capital Punishment and Ordained Punishment), two pieces TEA's phases share,
   `TeaPlaints.cs` (the Plaints) and `TeaTankShare.cs` (a tank buster shared round one point, through which P2's Double
   Rocket Punch in `TeaP2Mechanics.cs` is now decided), three members of `TeaBoss.cs` (`TurnUntargetable`, `WarpOut`,
   `WarpIn`), `TeaP4Judgment.cs` (Almighty Judgment, Irresistible Grace and Temporal Prison), and one scenario,
   `P4PerfectAlexander/`, "Perfect Alexander", with an `[LPDU] Light PF` strat, which plays the phase from his turning
   targetable to the end of his enrage in five parts; in upstream's
-  `ScenarioCatalog.cs`, a `using` and one entry, after Wormhole; in upstream's `README.md`, its line under TEA, as P1's
-  to P3's have theirs; in `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
+  `ScenarioCatalog.cs`, a `using` and one entry, after Alexander Prime; in upstream's `README.md`, its line under TEA, as
+  P1's to P3's have theirs; in `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
   TEA phase on every TEA bucket; and in the test support, `TimelineRun`'s `LongFrames` and `EachFrame` and
   `tests/AnoMech.Tests/Core/Native/Fakes/FakePlayerPresses.cs`;
 - UWU P1 Garuda (`guide/uwu/p1.md`), in a `Garuda` phase of NoirMech's in upstream's `UwuZone.cs` ("P1", ahead of `Titan`), with its
@@ -148,8 +148,8 @@ change:
   `Core/Game/BossAutoAttacks.cs`, which FRU's bosses share) and one scenario, `P1Garuda/`, "Garuda", with an `[LPDU] Light PF` strat, from the pull to her fall; in upstream's
   `UwuConstants.cs` the LPDU waymarks, two status ids, the bubble's and the light's EObj ids, Garuda's auto-attack and
   her lines; in `UwuActions.cs` Garuda's P1 attacks and Gigastorm's bar; in `UwuUtils.cs` `IsWoken`,
-  `ChargeOrAwaken` and `ChargesToAwaken`; in `ScenarioCatalog.cs`, a `using` and one entry ahead of upstream's Titan
-  Gaols; in upstream's `README.md`, its line under UWU;
+  `ChargeOrAwaken` and `ChargesToAwaken`; in `ScenarioCatalog.cs`, a `using` and one entry, the first of
+  UWU's; in upstream's `README.md`, its line under UWU;
 - UWU P2 Ifrit (`guide/uwu/p2.md`), in NoirMech's `Ifrit` phase of upstream's `UwuZone.cs` ("P2", after Garuda's): one scenario,
   `P2Ifrit/`, "Ifrit", with an `[LPDU] Light PF` strat, from his first dash to his fall; in upstream's
   `UwuConstants.cs` his lines, auto-attack and nail summon; in `UwuActions.cs` his P2 attacks, his swing and nail
@@ -175,7 +175,7 @@ change:
   parties, which every FRU phase of NoirMech's reads), and one scenario, `P1Fatebreaker/`, "Fatebreaker", with an
   `[LPDU] Light PF` strat, from the pull to his fall in four parts and a "Start from" row, its ids and actions in
   `FruP1Constants.cs` and `FruP1Actions.cs` (kept out of upstream's `FruConstants.cs`); in `ScenarioCatalog.cs`, a
-  `using` and one entry ahead of upstream's Diamond Dust; in upstream's Core, a knockback away from a line
+  `using` and one entry, the first of FRU's; in upstream's Core, a knockback away from a line
   (`EnemyActionEffects.PushAwayFromLine`, through a `source` on `KnockbackEffect` and `EnemyActionContext.Knockback`);
   in upstream's `README.md`, its line under FRU;
 - FRU P2 Usurper (`guide/fru/p2.md`), in upstream's `FruZone.P2` phase: one scenario, `P2Usurper/`, "Usurper of Frost", with an
@@ -186,7 +186,7 @@ change:
   printed in chat from the NpcYell sheet), which UCoB's `UcobQuotes.cs` now calls too; in upstream's
   `README.md`, its line under FRU in place of those two;
 - FRU P3 Oracle (`guide/fru/p3.md`), in upstream's `FruZone.P3` phase: one scenario, `P3Oracle/`, "Oracle of Darkness", with an
-  `[LPDU] Light PF` strat, from Junction to Memory's End in three parts and a "Start from" row, playing upstream's
+  `[LPDU] Light PF` strat, from Ultimate Relativity to Memory's End in two parts and a "Start from" row, playing upstream's
   Ultimate Relativity and Apocalypse on its own clock through their States, its own ids and actions in
   `FruP3Constants.cs` and `FruP3Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's Ultimate
   Relativity and Apocalypse, whose files and tests stay, off the menu; in upstream's `README.md`, its line under FRU in
@@ -270,12 +270,12 @@ change:
   `ScenarioSession.cs`'s two chat lines name `Plugin.DisplayName`. Its two others are upstream's own
   since v0.5.2.0: `SpawnNpcPacket` carries the spawn's `AnimationState`, and `ProtocolTests`' peer types drop
   `peerDispelled` (`RelayWire.PeerMessageTypes` still lists it, harmlessly);
-- Start from (`guide/start-from.md`), every whole-phase scenario's first row: `Scenarios/StartFromSetting.cs` and
+- Start from (`guide/start-from.md`), every whole-phase scenario's first row but TOP P4's: `Scenarios/StartFromSetting.cs` and
   `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`; for the setup's row and the run bar's picker, each such scenario is an
   `IStartsFromAPart` and its settings window hands out a `StartFromPick` on its own row's labels (a line each);
 - the signs of a raid's automarker (`Core/Game/Ai/Automarks.cs`, `guide/top/p3.md`), and
   the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
-  roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
+  roll, which TOP's P3 Intermission, P3 Monitors and both P5 Delta strats, UWU P3's and DMU P4's read to place signs;
 - the limit breaks' lock (`guide/limit-breaks.md`): `Core/UserActions/LimitBreakLock.cs`, a hold in upstream's `SimCharacter`
   (`HeldByLimitBreak`, `HoldForLimitBreak`) that `SimPartyNpc`, `SimPlayer`, `ScenarioSession` and multiplayer's
   `PacketRecorder` and `MultiplayerManager.Acted.cs` read, and the lock in what `LimitBreakHandler` and

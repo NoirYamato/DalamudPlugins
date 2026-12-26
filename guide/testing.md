@@ -27,7 +27,8 @@
     `-Affinity` CPUs (`0xF0`, 4 of the 16), so the build, every test process and the test hosts those start are
     born there, and `-Shards` defaults to one per CPU in the mask (4); it restores its own priority on its way
     out. The build passes `--disable-build-servers`: Roslyn starts its shared compiler server at normal priority
-    whatever its parent runs at. `-Affinity 0xFF00` (8 CPUs, so 8 shards) is faster when nobody needs the PC.
+    whatever its parent runs at. `-Affinity 0xFF00` makes it 8 CPUs, so 8
+    shards, but no gate runs on the development PC any more (the release gate and heavy runs, later in this file).
   - The shards are dealt from `$Buckets` by each bucket's time, heaviest onto the lightest shard. A shard takes what
     its buckets match that no earlier shard took and the shard holding the rest takes everything else, so every test
     runs once, a new one included. When the shards' times drift apart, refresh the bucket times or split a bucket, and

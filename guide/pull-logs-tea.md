@@ -8,8 +8,8 @@
   `TeaPullLogReportTests` is its companion. `TeaSource` names the files its findings look in; the two on the Liquid's
   facing lock (it keeps its facing and stands still through a Protean sequence) look in `TeaBoss.cs`, where the lock is
   played (`KeepItsFacing`).
-  - What both reports share is in `Reports/PullLogs/`: `PullLog` (a pull as typed events; `TopPull` and `TeaPull`
-    derive from it), `LogFinding`, `SimSource`, `LethalHits` and the report's text.
+  - What the three reports share is in `Reports/PullLogs/`: `PullLog` (a pull as typed events; `TopPull`, `TeaPull`
+    and `UcobPull` derive from it), `LogFinding`, `SimSource`, `LethalHits` (TOP's and TEA's) and the report's text.
   - A fifth verdict, "measured, not in the sim", is for what the fight does that no scenario plays: a doll killed,
     health (maximum hit points, the Liquid's halving at the split, Hand of Pain's gap) and the like. Such a finding points at the scenario's own note that it isn't played, so building it,
     which rewords the note, fails `TeaPullLogReportTests` for every finding that then has a value to check.
@@ -75,10 +75,10 @@
     (0.67, the Hand's median set-off), `DollStopsPastTheHitboxes` (a median 3.3 y; 3.28) and
     `DollTethersAfterItsFirstHit` (0.6, a median 0.63). The Provokes seen on the Living Liquid are not measured, since
     the finding reads the Hand's set-off only. Those logs read eleven of P1's findings DIFFERS, most a few pulls against
-    many, which nobody has settled, so P1 plays as it did: the unseen set's four closest and a wave on a carrier of the
-    debuff, the Hand's form against the bosses' distance and the slam of state 20, the feed's line (dolls fed from up
-    to 4.85 y), the Embolus's walk and Outburst killing everyone, two tornadoes tethering and Throttle's count, and
-    Limit Cut's Hawk Blasters killing and their reach.
+    many. Three are settled since (this file's last bullet): the Hand's form against the bosses' distance, the slam of
+    state 20 and the feed's line (dolls fed from up to 4.85 y). Nobody has settled the others, so P1 plays them as it
+    did: the unseen set's four closest and a wave on a carrier of the debuff, the Embolus's walk and Outburst killing
+    everyone, two tornadoes tethering and Throttle's count, and Limit Cut's Hawk Blasters killing and their reach.
   - P2's measures (`TeaP2*PullLogs`, after P1's in `Measures`, with `TeaP2Source` naming P2's files): the timeline, the
     bosses, the Nisi, the water and the lightning, the chakrams with the Hawk Blasters, Photon and Spin Crusher, the
     tornadoes, Missile Command, the Verdict part (the shield, Flarethrower, Propeller Wind), Super Jump and the ray, and
@@ -207,17 +207,20 @@
     (one House Arrest survivor 4.0 y from where its partner fell died), the family's rule kept UNVERIFIED until a second
     sighting by the user's answer (B-D9 C, 2026-12-05); and the dark long's projection leaving beta at 32.87 (32.36 to
     32.88 s into the part on three pulls), kept UNVERIFIED with its bounds, the user's to take. Measured but not in the
-    sim: whom an order judges (the sim judges the player's seat alone), the projections' walk (no projection walks, the
-    user's answer) and his clones from the phase's start. Not in these logs: the projections' colour status (in alpha, where
+    sim: whom an order judges (the sim judges the player's seat alone), the projections' walk (no projection walked then,
+    the user's answer; they do since 2026-12-10, `guide/tea/p4.md`) and his clones from the phase's start. Not in these
+    logs: the projections' colour status (in alpha, where
     the report looks for it in status-gain lines; beta's comes in status-list lines, `guide/tea/p4-beta.md`) and Ordained
     Punishment's two kills (no pull showed its debuff carried into it, nor anyone near its target).
   - The clear also reaches P2's Super Jump part, and on the five logs P2's 180 values read 131 matches, 24 DIFFERS, 16
     inconclusive, 2 measured but not in the sim and 7 not in these logs, and P1's 173 read 133 matches, 8 DIFFERS, 19
-    inconclusive, 8 measured but not in the sim and 5 not in these logs. Besides the six the user kept, P2's DIFFERS are
-    left for a P2 retune, unreviewed. The clear's own: Photon 2 cast at K 138.24 (n 21, 138.11 to 138.42), 0.26 s
+    inconclusive, 8 measured but not in the sim and 5 not in these logs. Besides the six the user kept, P2's DIFFERS
+    were left for a P2 retune, made since (this file's last bullet). The clear's own: Photon 2 cast at K 138.24 (n 21,
+    138.11 to 138.42), 0.26 s
     before the sim's 138.50, its hits with it; Super Jump's landing, which none of the 10 hits seen killed whom it hit;
     and the ray, which went toward the farthest player (0.9 degrees off its bearing on average, n 33) rather than his
-    target (17.2). The others read so on the logs added since P2 was measured: the bosses' walk, hold and Provoke,
+    target (17.2), as the sim's does since that retune.
+    The others read so on the logs added since P2 was measured: the bosses' walk, hold and Provoke,
     the stacks' counts and moves, Photon's hits on the living, Missile Command's markers and Ice Missile, Heavy's
     count, the shield's front, Whirlwind 2 and Flarethrower's pick.
 - The first run on both folders (`guide/pull-logs.md`; December 2026, 401 TEA pulls, 23 to 26 of them through Super Jump) retuned

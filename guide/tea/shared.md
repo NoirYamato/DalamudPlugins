@@ -47,7 +47,7 @@
     shot is the cone's to give: P3's instant cones, fired at two players at once or three times in a row, each set it
     anew to their action's own, and an action left at the engine's default 0.6 s would free him 0.6 s after every shot.
     P2 fires Brute Justice's Flarethrower with it (the Verdict part, `guide/tea/p2-verdict.md`).
-  - `TeaTankShare` (a tank buster shared round one point) and `TeaPlaints` (the Plaints, which P3 is to use too), both
+  - `TeaTankShare` (a tank buster shared round one point) and `TeaPlaints` (the Plaints, which P3 uses too), both
     built for P4 and described there (TEA P4); P2's Double Rocket Punch is decided through `TeaTankShare`
     (`TeaTankShareTests`).
   - Their owner ticks them only while its fight plays, through one `Played` (until P1's Liquid falls; until P2's
