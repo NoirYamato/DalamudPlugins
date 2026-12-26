@@ -1,6 +1,6 @@
 # Pull-log report: UCoB
 
-- UCoB's report is `Reports/UcobPullLogs/UcobPullLogReport.cs` (`UcobUnverifiedValues`, run the same way with
+- UCoB's report is `Reports/UcobPullLogs/UcobPullLogReport.cs` (`UcobUnverifiedValues`, run the same way (`guide/pull-logs.md`) with
   `--filter Name=UcobUnverifiedValues`, writing `pull-logs/ucob-unverified.txt`); `UcobPullLogsTests` is its companion.
   Its measures (`UcobPullLogReport.Measures`) are each phase's timeline and the bosses' auto-attacks. A timeline row
   holds an event's time into its part against the sim's, on the part's own clock as the scenario counts it (the

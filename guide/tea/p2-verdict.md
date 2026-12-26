@@ -78,7 +78,7 @@
   until then the Nisi still pass and clash. From the clearing nothing is carried, so a death sets nothing off. It is scheduled as the bar
   starts, never from the reading: a miss under godmode is reported and the run plays on, and a clearing skipped there
   left the Nisi on to clash in the Super Jump part. UNVERIFIED: that a miss wipes (the guides', never seen).
-- The third pass and the line-up are the Nisi's own rule (above), nothing added: each of group A holds its own colour
+- The third pass and the line-up are the Nisi's own rule (`guide/tea/p2.md`), nothing added: each of group A holds its own colour
   from the second pass until that copy runs out (26.75 s into the part with the bots' timing, and later for the tanks'
   pairs); in the third pass each of group B takes its Final Judgment's colour from the seat of A that holds it (the Nisi
   on the supports), or each of A gives the colour it holds to the seat of B judged it (on the damage dealers), so that

@@ -1,6 +1,6 @@
 # Pull-log report: TEA
 
-- TEA's report is `Reports/TeaPullLogs/TeaPullLogReport.cs` (`TeaUnverifiedValues`, run the same way with
+- TEA's report is `Reports/TeaPullLogs/TeaPullLogReport.cs` (`TeaUnverifiedValues`, run the same way (`guide/pull-logs.md`) with
   `--filter Name=TeaUnverifiedValues`, writing `pull-logs/tea-unverified.txt`). Its measure classes
   (`TeaPullLogReport.Measures`) cover P1: the timeline, the actors, the Protean Waves, the Liquid Hand and the cleaves,
   the dolls and Emboli, Drainage and Throttle, Limit Cut and the deaths; P2; P3; and P4 (P2's, P3's and P4's bullets
@@ -209,8 +209,8 @@
     32.88 s into the part on three pulls), kept UNVERIFIED with its bounds, the user's to take. Measured but not in the
     sim: whom an order judges (the sim judges the player's seat alone), the projections' walk (no projection walks, the
     user's answer) and his clones from the phase's start. Not in these logs: the projections' colour status (in alpha, where
-    the report looks for it in status-gain lines; beta's comes in status-list lines, below) and Ordained Punishment's two
-    kills (no pull showed its debuff carried into it, nor anyone near its target).
+    the report looks for it in status-gain lines; beta's comes in status-list lines, `guide/tea/p4-beta.md`) and Ordained
+    Punishment's two kills (no pull showed its debuff carried into it, nor anyone near its target).
   - The clear also reaches P2's Super Jump part, and on the five logs P2's 180 values read 131 matches, 24 DIFFERS, 16
     inconclusive, 2 measured but not in the sim and 7 not in these logs, and P1's 173 read 133 matches, 8 DIFFERS, 19
     inconclusive, 8 measured but not in the sim and 5 not in these logs. Besides the six the user kept, P2's DIFFERS are
@@ -220,8 +220,8 @@
     target (17.2). The others read so on the logs added since P2 was measured: the bosses' walk, hold and Provoke,
     the stacks' counts and moves, Photon's hits on the living, Missile Command's markers and Ice Missile, Heavy's
     count, the shield's front, Whirlwind 2 and Flarethrower's pick.
-- The first run on both folders (December 2026, 401 TEA pulls, 23 to 26 of them through Super Jump) retuned what
-  differed: the Super Jump part (landing 4.31 s after its cast, the ray at the living player farthest from Brute
+- The first run on both folders (`guide/pull-logs.md`; December 2026, 401 TEA pulls, 23 to 26 of them through Super Jump) retuned
+  what differed: the Super Jump part (landing 4.31 s after its cast, the ray at the living player farthest from Brute
   Justice, its hits 0.62 s in and 1.07 s apart), the tornado's 7 y reach (the bots still keep out of 7.6 y) and P1's
   Hand slams (palm 6.4 y, fist 16 y). Left as they were, each with its reason by its value: Photon and Divine Ray
   Punishment 0.2 s early in the logs (within the 0.25 s tolerance), the Hand forms' misfits and the dolls fed past

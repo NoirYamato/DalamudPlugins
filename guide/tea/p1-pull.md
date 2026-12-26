@@ -15,8 +15,8 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   2.97, held while it keeps its facing through a Protean sequence (`HoldWhile`) and swung as it turns back; the
   Hand's 4.65 s after it appears; a doll's 6.05 s after it turns targetable, at its tether's holder (UNVERIFIED).
 - Rolls and settings: the pull plays the first tornadoes' layout, which Protean 1 goes on with (the Tornadoes row
-  under "The pull" in the settings), and rolls its own Emboli from the fork (above): the tornado without one and
-  which orb heads for which boss, six rolls. No setting forces them; tests pin them with the internal `FirstEmboli`.
+  under "The pull" in the settings), and rolls its own Emboli from the fork (`guide/tea/p1-living-liquid.md`):
+  the tornado without one and which orb heads for which boss, six rolls. No setting forces them; tests pin them with the internal `FirstEmboli`.
   The dolls' spots are no roll.
 - The Hand and the dolls are spawned from an event, and the client has a spawned actor only some frames later and
   drops what is written to it before: a boss turned to its target that early is shown it again once it is there, a

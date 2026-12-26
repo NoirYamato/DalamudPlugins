@@ -7,7 +7,7 @@ reach them. Every phase has the EU strat `[LPDU] Light PF`, from LPDU's Strats p
 post is silent, then where the public clears stand; P3 has upstream's NA Westhogg (NAUR) beside it and is the only one
 that is multiplayer. The rest are party-only, no solo.
 - Times, here and in the code, are the medians of the public clears' pulls, on each phase's own clock (`PhaseClock`,
-  whose zero its section names): a bar's start or a hit's ActionEffect. A barred action's `ImpactDelay` counts from
+  whose zero its `guide/dsr/` file names): a bar's start or a hit's ActionEffect. A barred action's `ImpactDelay` counts from
   its bar's end, 0.3 s before its ActionEffect, so it is the lag seen after the ActionEffect plus 0.3. The strats'
   groups are G1 MT, H1, M1, R1 and G2 OT, H2, M2, R2 (`DsrLpdu`).
 - `DsrZone`: every floor is in the one layout and the weather picks it. P1, P3, P4, the Rewind and P6 are on the
@@ -43,7 +43,7 @@ that is multiplayer. The rest are party-only, no solo.
 - Tests: for each phase `Dsr<phase>ScenarioTests` (every cast, hit, status, marker and tether at its time, one mistake
   at a time, each later start against the whole run of its seed), some with a `StateTests` for the rolls, and the
   human suite `Dsr<phase>LpduHumanTests`: a human in every seat, up to half a second late, on its spots or a yalm off,
-  with the choices its section names. Change bot movement only with that one green. `HumanSeeds` asks for more seeds
+  with the choices its `guide/dsr/` file names. Change bot movement only with that one green. `HumanSeeds` asks for more seeds
   than the 4 it plays (6 in P4 and P5). The shared pieces have `DsrBrightwingsTests`, `DsrBurningChainsTests`,
   `DsrKnightsTests`, `DsrZoneTests`, `DsrActionsTests` and `DsrSettingsTests`; `SpokenLinesTests` holds every line.
 - Soak: `ScenarioCatalogTests` with `Name~Reprise` is the whole fight; one phase by `Name~Adelphel` (P1), `~Nidhogg`
@@ -62,4 +62,4 @@ that is multiplayer. The rest are party-only, no solo.
   - The 22.5 degree half-angle of Holy Shield Bash's second hit (P1, P2): the client's cones.
 - Owed in game for every phase: one run from its start and one from each later start, for the actors' looks, warps and
   first frames, the minimap switching between square and round, the lines' speakers and boxes, the music's start and
-  the settings rows. Each section adds its own.
+  the settings rows. Each phase's file adds its own.

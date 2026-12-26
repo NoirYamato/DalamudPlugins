@@ -26,7 +26,7 @@
     what that does), the bots walk round it 0.2 y wider, and leaving ends it, once. With none (P2's, which stands on no
     water object and gave nobody Dropsy in 837 public pulls, Dec 2026), it spawns no water and holds nobody, and the bots
     walk round the circle its owner gives, 0.2 y wider. P1's tornadoes are three with water; P2's are `TeaP2Tornado`s
-    on none (the Chakrams part, below).
+    on none (`guide/tea/p2.md`).
   - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `Invulnerable` (a tank's four invulnerability statuses), the distribution `SparesTheInvulnerable`, `Thrown`,
     a `Push`'s distance, or a throw's a piece deals itself: the whole distance for a human, none for one whose own
     anti-knockback is up (`TeaPresses.AntiKnockbackUp`) and none for a bot, which is taken to have pressed its own,
@@ -46,7 +46,7 @@
     sets the boss's animation lock to the cone's own `Cast.AnimationLock`, whatever he had left, so the hold after a
     shot is the cone's to give: P3's instant cones, fired at two players at once or three times in a row, each set it
     anew to their action's own, and an action left at the engine's default 0.6 s would free him 0.6 s after every shot.
-    P2 fires Brute Justice's Flarethrower with it (the Verdict part, below).
+    P2 fires Brute Justice's Flarethrower with it (the Verdict part, `guide/tea/p2-verdict.md`).
   - `TeaTankShare` (a tank buster shared round one point) and `TeaPlaints` (the Plaints, which P3 is to use too), both
     built for P4 and described there (TEA P4); P2's Double Rocket Punch is decided through `TeaTankShare`
     (`TeaTankShareTests`).

@@ -1,13 +1,13 @@
 # TEA P1
 
 `Scenarios/Tea/`: upstream's `TeaZone` (The Epic of Alexander, territory 887) with NoirMech's `P1` phase beside
-upstream's `I1` and `P3`, `P1LivingLiquid/`, the phase's fight from the pull to the kill (next section), and
+upstream's `I1` and `P3`, `P1LivingLiquid/`, the phase's fight from the pull to the kill (`guide/tea/p1-living-liquid.md`), and
 `P1LimitCut/`, the intermission that ends the phase, which the rest of this section is about: `TeaP1LimitCut`, the piece
 that plays it, which Living Liquid plays as its last part (Living Liquid's section), and its own scenario, off the menu
 since then, whose tests play the piece alone. Ids and tunables are in
 `TeaP1Constants.cs`, beside upstream's `TeaConstants.cs`: NoirMech's nested classes are all `P1`-prefixed and its
-fields always qualified, so the two don't collide. Both scenarios were retuned to the pull-log report (above): what
-it could not settle keeps an UNVERIFIED mark there, in `TeaP1Actions.cs` and in the scenarios, with the bounds the
+fields always qualified, so the two don't collide. Both scenarios were retuned to the pull-log report (`guide/pull-logs-tea.md`):
+what it could not settle keeps an UNVERIFIED mark there, in `TeaP1Actions.cs` and in the scenarios, with the bounds the
 pulls leave it.
 - The arena has no wall, and whoever goes past its rim (r 20, the zone's `TeaConstants.Geometry.ArenaRadius`, which
   `P1Geometry.ArenaRadius` names) dies at once: `TeaZone.Run` asks the world for the boundary, with NoirMech's reason

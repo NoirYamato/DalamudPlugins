@@ -6,7 +6,8 @@
 the merge base of HEAD and the ref, v0.5.3.0 (`75bbf5e`) for any ref that contains it, which is also the newest tag
 HEAD contains (`-Base v0.5.3.0` says so outright). It greps, so also build and test a trial merge in a throwaway
 detached worktree.
-- Conflicts come wherever upstream edits, after v0.5.3.0, the NoirMech lines in its files (the list above). The
+- Conflicts come wherever upstream edits, after v0.5.3.0, the NoirMech lines in its files (the list in `guide/upstream-changes.md`).
+  The
   v0.5.3.0 merge settled its twenty so, the record for the next:
   - `Configuration.cs`, `EnemyActionEffect.cs`, `ScenarioSession.cs`, `SimStatus.cs`, `MainWindow.cs` and
     `FakeCharacter.cs`: both sides. NoirMech's `PushFromTarget` and `PushAwayFromLine` beside upstream's `Gaze` with an
@@ -74,7 +75,7 @@ detached worktree.
   - a helper's name and a line's speaker follow the caster's form (`SimEnemy.FormName`), so another speaker is named
     outright through `world.Map.BattleTalk`;
   - every cast raises `ActionResolved`, one without effects too.
-- What merged clean but needed NoirMech's hand, each in its section. In v0.5.3.0: FRU P2's chains, which link from where
+- What merged clean but needed NoirMech's hand, each in its topic's file. In v0.5.3.0: FRU P2's chains, which link from where
   the players stand as upstream's Light Rampant now does, and its line-up; UWU's Searing Wind and Thermal High, now
   upstream's own actions' (`InfernoHowlUnwoken` for the 18 s before he is woken); Omega's changes of form in Sigma, now
   its own actions', and the pull-log reports' lines for them; and DMU P3's Kefka, who takes his resting pose from

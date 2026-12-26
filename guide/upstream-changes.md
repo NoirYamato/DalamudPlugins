@@ -1,14 +1,14 @@
 # What NoirMech changes in upstream
 
-NoirMech is a fork of [AnoMech](https://github.com/anomek/AnoMech). `AGENTS.md` above is upstream's guide and stays
-byte-identical to upstream but for one bullet of NoirMech's, on cloud sessions; this file adds only what NoirMech
+NoirMech is a fork of [AnoMech](https://github.com/anomek/AnoMech). `AGENTS.md` is upstream's guide and stays
+byte-identical to upstream but for one bullet of NoirMech's, on cloud sessions; `CLAUDE.md` and `guide/` add only what NoirMech
 changes. NoirMech stands on upstream's release v0.5.3.0 (`75bbf5e`), so `git diff v0.5.3.0` shows every NoirMech
 change:
-- the rename (below);
-- TOP P1 (below): the Omega scenario (`Scenarios/Top/P1Omega/`) with an `[LPDU] Light PF` strat and Start from, the
+- the rename (`guide/beside-anomech.md`);
+- TOP P1 (`guide/top/p1.md`): the Omega scenario (`Scenarios/Top/P1Omega/`) with an `[LPDU] Light PF` strat and Start from, the
   `TopZone.P1` phase, `TopP1Constants.cs` and `TopP1Actions.cs` (P1 ids and actions, kept out of upstream's
   `TopConstants.cs` and `TopActions.cs`); in upstream's `ScenarioCatalog.cs`, a `using` and its entry ahead of P2;
-- TOP P2 (below): "Omega-M and Omega-F" (`Scenarios/Top/P2OmegaMF/`), the whole phase as one scenario in upstream's
+- TOP P2 (`guide/top/p2.md`): "Omega-M and Omega-F" (`Scenarios/Top/P2OmegaMF/`), the whole phase as one scenario in upstream's
   `TopZone.P2` phase, upstream's Party Synergy entry off the menu, its files and tests kept; `TopP2Constants.cs` and
   `TopP2Actions.cs` (P2 ids and actions beyond Party Synergy's, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`); in upstream's `TopP2PartySynergyScenario.cs`, `Run` split into an internal `Play` that takes up the
@@ -20,32 +20,32 @@ change:
   Alninio's: on Remote Glitch the corners stand on the diagonal shurikens (45° and 135° from the eye) and the
   middle rows 15° either side of the side shuriken, all 19.4y out; on Mid Glitch the corners are 35° off the
   eye line at the rim and the middle rows sit halfway between waymarks;
-- the user pause (below), with its `ActionsBlocked` in upstream's test fake `FakeLocalPlayerInput.cs` too;
-- TOP P3 (below): the Intermission, Hello World and Monitors scenarios with `[LPDU] Light PF` strats, played as one,
+- the user pause (`guide/pause-retry-drill.md`), with its `ActionsBlocked` in upstream's test fake `FakeLocalPlayerInput.cs` too;
+- TOP P3 (`guide/top/p3.md`): the Intermission, Hello World and Monitors scenarios with `[LPDU] Light PF` strats, played as one,
   "Omega Reconfigured" (`Scenarios/Top/P3OmegaReconfigured/`), the three off the menu, the `TopZone.P3` phase,
   `TopP3Constants.cs` and `TopP3Actions.cs` (P3 ids and actions, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`);
-- TOP P4 (below): the whole phase as one scenario, Blue Screen, with an `[LPDU] Light PF` strat, the `TopZone.P4` phase,
+- TOP P4 (`guide/top/p4.md`): the whole phase as one scenario, Blue Screen, with an `[LPDU] Light PF` strat, the `TopZone.P4` phase,
   `TopP4Constants.cs` and `TopP4Actions.cs` (P4 ids and actions, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`);
-- TOP P5 Delta (below):
+- TOP P5 Delta (`guide/top/p5.md`):
   - the EU `[LPDU] Light PF` strat (`TopP5DeltaLpduAi`), listed first in `AiStrats` so EU and it are the default
     pick; upstream's strat is index 1 and gains `Group => "NA"`, the automarkers and a turn by the eye's `Turn` in
     `AdjustEyePosition`, all of which upstream's Tuufless strat, its subclass at index 2, inherits;
-  - `TopP5DeltaCloseJobs.cs` (below), called once each from upstream's `SeatTethers` and `Validate`;
+  - `TopP5DeltaCloseJobs.cs` (`guide/top/p5.md`), called once each from upstream's `SeatTethers` and `Validate`;
   - small edits to upstream's Delta State, overrides, settings window and scenario and to
     `Multiplayer/Protocol.cs`: the Automarkers setting, the State's forced-band flags and their replay fields, the
     tether seating order, and the eye on all four cardinals. For the eye, `NorthSouth` gains `Turn`, `East`,
     `West`, `Cardinals` and `WithEffectIndex`; the State rolls one of the four; the scenario turns the beetle, the
     Final, the eye unit and the arm units by `Turn` and, for eye S, mirrors the arms' facing with their spots; and
     the replay's `EyeSpawnIsNorth` became `EyeSpawnEffectIndex`;
-- TOP P5 Omega (below): the EU `[LPDU] Light PF` strat (`TopP5OmegaLpduAi`), listed first in `AiStrats` so EU and
+- TOP P5 Omega (`guide/top/p5.md`): the EU `[LPDU] Light PF` strat (`TopP5OmegaLpduAi`), listed first in `AiStrats` so EU and
   it are the default pick; upstream's strat is index 1 and gains `Group => "NA"`, and its scenario tests pass
   `NaStrat = 1`;
-- TOP P5 Sigma (below, played only in Run: Dynamis): the EU `[LPDU] Light PF` strat (`TopP5SigmaLpduAi`), upstream's
+- TOP P5 Sigma (`guide/top/p5.md`, played only in Run: Dynamis): the EU `[LPDU] Light PF` strat (`TopP5SigmaLpduAi`), upstream's
   strat under LPDU's name and group, listed first in `AiStrats`; upstream's strat is index 1 and gains
   `Group => "NA"`, which its Tuufless strat, a subclass at index 2, inherits;
-- TOP P5 Run: Dynamis (below): upstream's Delta, Sigma and Omega played as one, "Run: Dynamis"
+- TOP P5 Run: Dynamis (`guide/top/p5.md`): upstream's Delta, Sigma and Omega played as one, "Run: Dynamis"
   (`Scenarios/Top/P5RunDynamis/`), with Omega's Solar Rays and swings between them and Blind Faith after them (`TopP5Actions.cs` and
   `TopP5Constants.cs`, kept out of upstream's `TopActions.cs` and `TopConstants.cs`); in upstream's three scenarios a `Play` that takes up the Omega the part before left and
   rolls from a fork of the run's stream, in Omega's the second Hello World's order dealt as the first goes off, a hook in
@@ -54,19 +54,19 @@ change:
   kept; in Core, `Core/Game/Party/HeardInvulnerabilities.cs` (a human tank's own invulnerability heard with "Resolve
   your own actions" off) and, in `TankPresses`, a debug-driven player's invulnerability status put on as a bot's is,
   `HasAnInvulnerability`, and a stand-in tank job whose status is put on a seat whose own job has none;
-- TOP P6 (below), in upstream's `TopZone.P6` phase:
+- TOP P6 (`guide/top/p6.md`), in upstream's `TopZone.P6` phase:
   - the P6 Gauntlet (`Scenarios/Top/P6Gauntlet/`, shown as "Alpha Omega"), all of P6 as one scenario with an
     `[LPDU] Light PF` strat. It
     takes the place of every P6 entry in `ScenarioCatalog`, upstream's Exasquares/WC2 included: upstream's
     `P6WaveCannon2/` files are as v0.5.3.0 has them, off the menu, and their tests still run because
     `tests/AnoMech.Tests/Support/ScenarioRun.cs` constructs a scenario the catalog lacks;
   - in upstream's `TopActions.WaveCannonProtean`, `atImpact` on the lasers' Magic Vulnerability Up, so a laser of the
-    next set still finds it (below);
+    next set still finds it (`guide/top/p6.md`);
   - `TopP6Constants.cs` and `TopP6Actions.cs` (P6 ids and actions, kept out of upstream's `TopConstants.cs` and
     `TopActions.cs`), `TopP6Mechanics.cs` (Alpha Omega and the attacks it plays), `TopP6LimitBreaks.cs` (a run's
     limit breaks and their gauge), `TopP6LpduAi.cs` (strat pieces) and `TopP6UnlimitedWaveCannonRows.cs` (settings
     rows);
-  - a human tank's own mitigation at Cosmo Dive and Wild Charge, asked only of a tank's job (below): Cosmo Dive calls
+  - a human tank's own mitigation at Cosmo Dive and Wild Charge, asked only of a tank's job (`guide/top/p6.md`): Cosmo Dive calls
     upstream's `DamageCheck.LethalCause`, and `TopP6Actions.WildCharge` copies upstream's Wild Charge effects (and
     `TopActions`' private `MagicVulns`) with a `MinMit` on its front hit, wrapping upstream's Wild Charge split in a
     `Distribution` of its own that drops the `MinMit` for a player on another job;
@@ -81,7 +81,8 @@ change:
     `PacketRecorder`, `PeerNatives`, `FakeBattleChara` and `FakeCharacter`;
   - a test harness for timelines no catalog scenario plays: `tests/AnoMech.Tests/Support/TimelineRun.cs` and
     `tests/AnoMech.Tests/Scenarios/Fakes/TimelineScenario.cs`;
-- TEA P1 (below): in upstream's `TeaZone.cs`, NoirMech's `P1` phase (Fair Skies, BGM 706) beside upstream's `I1`
+- TEA P1 (`guide/tea/p1-pull.md`, `guide/tea/p1-living-liquid.md`,
+  `guide/tea/p1-limit-cut.md`): in upstream's `TeaZone.cs`, NoirMech's `P1` phase (Fair Skies, BGM 706) beside upstream's `I1`
   and `P3`, its EU waymark preset ahead of upstream's PF Trines, and its reason for a death past the rim
   (`WentPastTheRim`); `TeaP1Constants.cs`, `TeaP1Actions.cs`, `TeaP1Mechanics.cs` (the Living Liquid, the Liquid
   Hand, the tornadoes and the attacks they play), `TeaP1JagdDolls.cs` (the pull's four dolls), the pieces later phases
@@ -96,7 +97,7 @@ change:
   scenario off the menu. In upstream's `ScenarioCatalog.cs` TEA comes after DSR and ahead of UWU and UCoB: Living
   Liquid, then P2's, then NoirMech's P3 Alexander Prime, then P4's; NoirMech's Limit Cut and upstream's I1 Limit Cut and
   P3 Wormhole are left off the menu, their files and tests kept (they run through the catalog-less `ScenarioRun`);
-- TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
+- TEA P2 (`guide/tea/p2.md`), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
   `TeaP2Tornado.cs` (the Final Decree Nisi, the compressed debuffs and the phase's tornadoes), `TeaP2Sludge.cs`,
@@ -105,7 +106,7 @@ change:
   (a boss's cone fired at a player, the Verdict part's Flarethrower, a piece TEA's later phases are to share) and one
   scenario, `P2Bjcc/`, "P2 BJCC", with an `[LPDU] Light PF` strat, which plays the phase from J Kick to both bosses'
   fall in four parts; in upstream's `ScenarioCatalog.cs`, a `using` and one entry, after Living Liquid;
-- the bots' contact planner (below, in TEA P2), `Core/Game/Ai/ContactTraffic.cs` with `.Human.cs` and `.Path.cs`: it
+- the bots' contact planner (`guide/contact-planner.md`), `Core/Game/Ai/ContactTraffic.cs` with `.Human.cs` and `.Path.cs`: it
   walks the bots between their spots so that no two that a touch would hand something on between come near each other,
   beside a human it guesses. It is in Core because more than one scenario needs one, and is written generic: its user
   hands it the rule of who must not meet whom, the clearances, the hazards (each with the seats it spares) and each
@@ -113,11 +114,11 @@ change:
   first user; TOP P3 Hello World's own planner, of the same shape, is to move onto it in a job of its own;
 - `Core/EnemyActions/OnlyThose.cs`, an `ITargetAdjustment` for an area that hits only whom the scenario knows (UCoB's
   Tempest Wing on its tethers' holders, TEA P4's Surety on one pair of several);
-- TEA P3 Wormhole (below), off the menu since Alexander Prime plays it: the EU `[LPDU] Light PF` strat
+- TEA P3 Wormhole (`guide/tea/p3.md`), off the menu since Alexander Prime plays it: the EU `[LPDU] Light PF` strat
   (`TeaP3WormholeLpduAi`), listed first in upstream's `AiStrats`; upstream's NAUR strat is index 1 and gains
   `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1` and read the run's scenario off
   `Game.ActiveScenario` rather than the catalog;
-- TEA P3 Alexander Prime (below), in upstream's `TeaZone.P3` phase: `TeaP3Constants.cs`, `TeaP3Actions.cs`,
+- TEA P3 Alexander Prime (`guide/tea/p3.md`), in upstream's `TeaZone.P3` phase: `TeaP3Constants.cs`, `TeaP3Actions.cs`,
   `TeaP3Mechanics.cs` (Alexander Prime, Brute Justice, Cruise Chaser and their comings and goings), `TeaP3Stasis.cs`,
   `TeaP3Busters.cs`, `TeaP3AutoAttacks.cs`, `TeaP3Plasmaspheres.cs`, `TeaP3TrueHeart.cs`, `TeaP3Inception.cs`,
   `TeaP3Wormhole.cs` (upstream's Wormhole on the run's own bosses, through upstream's `TeaActions` and `LimitCut`) and
@@ -126,7 +127,7 @@ change:
   plays the phase from Temporal Stasis to Divine Judgment's last blow in four parts; in upstream's `ScenarioCatalog.cs`,
   a `using` and one entry, after BJCC, in place of upstream's Wormhole; in upstream's `README.md`, its line under TEA;
   and in `tools/test.ps1`, `-Phase TeaP3` and its buckets;
-- TEA P4 (below), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on weather 108 (UNVERIFIED
+- TEA P4 (`guide/tea/p4.md`), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on weather 108 (UNVERIFIED
   against 132), BGM 726, the floor P3's thaw leaves and the arena's clocks started: `TeaP4Constants.cs`,
   `TeaP4Actions.cs`,
   `TeaP4Mechanics.cs` (Perfect Alexander and the attacks he plays), `TeaP4AutoAttacks.cs`, `TeaP4FinalWord.cs`, `TeaP4Ordained.cs` and
@@ -142,26 +143,26 @@ change:
   to P3's have theirs; in `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
   TEA phase on every TEA bucket; and in the test support, `TimelineRun`'s `LongFrames` and `EachFrame` and
   `tests/AnoMech.Tests/Core/Native/Fakes/FakePlayerPresses.cs`;
-- UWU P1 Garuda (below), in a `Garuda` phase of NoirMech's in upstream's `UwuZone.cs` ("P1", ahead of `Titan`), with its
+- UWU P1 Garuda (`guide/uwu/p1.md`), in a `Garuda` phase of NoirMech's in upstream's `UwuZone.cs` ("P1", ahead of `Titan`), with its
   "LPDU v2.0" waymark preset first: `UwuLight.cs` (a fallen primal's light), a primal's swings (now
   `Core/Game/BossAutoAttacks.cs`, which FRU's bosses share) and one scenario, `P1Garuda/`, "Garuda", with an `[LPDU] Light PF` strat, from the pull to her fall; in upstream's
   `UwuConstants.cs` the LPDU waymarks, two status ids, the bubble's and the light's EObj ids, Garuda's auto-attack and
   her lines; in `UwuActions.cs` Garuda's P1 attacks and Gigastorm's bar; in `UwuUtils.cs` `IsWoken`,
   `ChargeOrAwaken` and `ChargesToAwaken`; in `ScenarioCatalog.cs`, a `using` and one entry ahead of upstream's Titan
   Gaols; in upstream's `README.md`, its line under UWU;
-- UWU P2 Ifrit (below), in NoirMech's `Ifrit` phase of upstream's `UwuZone.cs` ("P2", after Garuda's): one scenario,
+- UWU P2 Ifrit (`guide/uwu/p2.md`), in NoirMech's `Ifrit` phase of upstream's `UwuZone.cs` ("P2", after Garuda's): one scenario,
   `P2Ifrit/`, "Ifrit", with an `[LPDU] Light PF` strat, from his first dash to his fall; in upstream's
   `UwuConstants.cs` his lines, auto-attack and nail summon; in `UwuActions.cs` his P2 attacks, his swing and nail
   summon, Incinerate's impact delay, Inferno Howl's lock and its form before he is woken; in `ScenarioCatalog.cs`, a `using` and one entry after
   Garuda's; in upstream's `README.md`, its line under UWU;
-- UWU P3 Titan (below), in upstream's `Titan` phase of `UwuZone.cs` ("P3"), with `ArenasSwitchedAfterTitan` there (the
+- UWU P3 Titan (`guide/uwu/p3.md`), in upstream's `Titan` phase of `UwuZone.cs` ("P3"), with `ArenasSwitchedAfterTitan` there (the
   arenas his fall switches): one scenario, `P3Titan/`, "Titan", with an `[LPDU] Light PF` strat, from his landing to
   his fall; in upstream's `UwuConstants.cs` a helper's BNpcBase and his four lines; in `UwuActions.cs` his P3 attacks
   (the landing Geocrush, Earthen Fury, the busters, his Weight of the Land and Landslide bars, P3's Tumult) and Rock
   Throw's lock (2.1 to 0.9 s, as his swings show); in `ScenarioCatalog.cs` its entry in place of upstream's Titan
   Gaols, whose files and tests stay, off the menu; in upstream's `README.md`, its line under UWU in place of Titan
   Gaols';
-- UWU P4 Ultima (below), in NoirMech's `UltimaWeapon` phase of upstream's `UwuZone.cs` ("P4", after Titan's): one
+- UWU P4 Ultima (`guide/uwu/p4.md`), in NoirMech's `UltimaWeapon` phase of upstream's `UwuZone.cs` ("P4", after Titan's): one
   scenario, `P4Ultima/`, "Ultima Weapon", with an `[LPDU] Light PF` strat, from Titan's fall to Ultima's in five parts
   and a "Start from" row; in upstream's `UwuConstants.cs` Lahabrea's and the bits' rows, his lines, P4's action and
   status ids and the Ultima Aether gauge's; in `UwuZone.cs`'s `Run`, what takes P4's gold and gauge off before every UWU
@@ -169,7 +170,7 @@ change:
   upstream's Ultimate Predation, Annihilation and Suppression, whose files and tests stay, off the menu (upstream's
   `UltimatePredationScenarioTests` reads `ActiveScenario` for it); in upstream's `README.md`, its line under UWU in
   place of those three;
-- FRU P1 Fatebreaker (below), in a `P1` phase of NoirMech's in upstream's `FruZone.cs` (ahead of upstream's `P2`), with
+- FRU P1 Fatebreaker (`guide/fru/p1.md`), in a `P1` phase of NoirMech's in upstream's `FruZone.cs` (ahead of upstream's `P2`), with
   NoirMech's "LPDU" waymark preset first: `FruLpdu.cs` (the LPDU strat's preset, spread clock, colour pairs and light
   parties, which every FRU phase of NoirMech's reads), and one scenario, `P1Fatebreaker/`, "Fatebreaker", with an
   `[LPDU] Light PF` strat, from the pull to his fall in four parts and a "Start from" row, its ids and actions in
@@ -177,32 +178,32 @@ change:
   `using` and one entry ahead of upstream's Diamond Dust; in upstream's Core, a knockback away from a line
   (`EnemyActionEffects.PushAwayFromLine`, through a `source` on `KnockbackEffect` and `EnemyActionContext.Knockback`);
   in upstream's `README.md`, its line under FRU;
-- FRU P2 Usurper (below), in upstream's `FruZone.P2` phase: one scenario, `P2Usurper/`, "Usurper of Frost", with an
+- FRU P2 Usurper (`guide/fru/p2.md`), in upstream's `FruZone.P2` phase: one scenario, `P2Usurper/`, "Usurper of Frost", with an
   `[LPDU] Light PF` strat, from her arrival to the ice veil's fall in five parts and a "Start from" row, playing
   upstream's Diamond Dust and Light Rampant on its own clock through their States, actions and puddles, its own ids
   and actions in `FruP2Constants.cs` and `FruP2Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's
   Diamond Dust and Light Rampant, whose files and tests stay, off the menu; `Scenarios/NpcYells.cs` (a boss's line
   printed in chat from the NpcYell sheet), which UCoB's `UcobQuotes.cs` now calls too; in upstream's
   `README.md`, its line under FRU in place of those two;
-- FRU P3 Oracle (below), in upstream's `FruZone.P3` phase: one scenario, `P3Oracle/`, "Oracle of Darkness", with an
+- FRU P3 Oracle (`guide/fru/p3.md`), in upstream's `FruZone.P3` phase: one scenario, `P3Oracle/`, "Oracle of Darkness", with an
   `[LPDU] Light PF` strat, from Junction to Memory's End in three parts and a "Start from" row, playing upstream's
   Ultimate Relativity and Apocalypse on its own clock through their States, its own ids and actions in
   `FruP3Constants.cs` and `FruP3Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's Ultimate
   Relativity and Apocalypse, whose files and tests stay, off the menu; in upstream's `README.md`, its line under FRU in
   place of those two;
-- FRU P4 Usurper and Oracle (below), in upstream's `FruZone.P4` phase: one scenario, `P4UsurperOracle/`, "Usurper
+- FRU P4 Usurper and Oracle (`guide/fru/p4.md`), in upstream's `FruZone.P4` phase: one scenario, `P4UsurperOracle/`, "Usurper
   and Oracle", with an `[LPDU] Light PF` strat, from Materialization to their fall in three parts and a "Start from"
   row, playing upstream's Darklit Dragonsong and Crystallize Time on its own clock through their States, its own ids
   and actions in `FruP4Constants.cs` and `FruP4Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's
   Darklit Dragonsong and Crystallize Time, whose files and tests stay, off the menu; in upstream's `README.md`, its
   line under FRU in place of those two;
-- FRU P5 Pandora (below), in upstream's `FruZone.P5` phase: one scenario, `P5Pandora/`, "Pandora", with an
+- FRU P5 Pandora (`guide/fru/p5.md`), in upstream's `FruZone.P5` phase: one scenario, `P5Pandora/`, "Pandora", with an
   `[LPDU] Light PF` strat, from her turning targetable to her fall, all three cycles, in six parts and a "Start from"
   row, playing upstream's Fulgent Blade and Paradise Regained on its own clock through their States, with TOP P6's
   `TopP6LimitBreaks` for the gauge and the limit breaks, its own ids and actions in `FruP5Constants.cs` and
   `FruP5Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's Fulgent Blade and Paradise Regained,
   whose files and tests stay, off the menu; in upstream's `README.md`, its line under FRU in place of those two;
-- DSR (below), `Scenarios/Dsr/`: seven whole-phase scenarios of NoirMech's, each with an `[LPDU] Light PF` strat
+- DSR (`guide/dsr/`), `Scenarios/Dsr/`: seven whole-phase scenarios of NoirMech's, each with an `[LPDU] Light PF` strat
   (`P1TheVault/`, `P2KingThordan/`, `P4Eyes/`, `IntermissionRewind/`, `P5KingThordan/`, `P6NidhoggHraesvelgr/` and
   `P7DragonKing/`), with the pieces they share beside upstream's files, and in upstream's:
   - `P3Nidhogg/`: the phase carried on to his fall and Start from; its Easthogg, now the LPDU strat, listed first in
@@ -236,19 +237,20 @@ change:
   - in `PacketRules.DirectorCategories`, 0x8000001F, the minimap's row;
   - in the tests, `NegativeRun`'s `Because` and `ShouldFail(why)`, `TimelineRun`'s `Listener`, and the BNpcCustomize
     and NpcEquip sheets in `DataminingGameData`;
-- the four-player duties (below): a zone's kind, room and seats on upstream's `IZone`, the party's seats
+- the four-player duties (`guide/four-player.md`): a zone's kind, room and seats on upstream's `IZone`, the party's seats
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`, Another Aloalo Island's Ketuduke, Lala and Statice (below), in `Scenarios/Aai/`, Another
-  Merchant's Tale's Darya, Lone Swordmaster and Pari (below), in `Scenarios/Amt/`, and The Final Verse at forty offerings
-  (below), in `Scenarios/Tfv/`;
-- the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
+  Zeless Gah (`guide/ass/`), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko (`guide/amr/`),
+  in `Scenarios/Amr/`, Another Aloalo Island's Ketuduke, Lala and Statice (`guide/aai/`), in `Scenarios/Aai/`, Another
+  Merchant's Tale's Darya, Lone Swordmaster and Pari (`guide/amt/`), in `Scenarios/Amt/`, and The Final Verse at forty offerings
+  (`guide/tfv/quantum-40.md`), in `Scenarios/Tfv/`;
+- the spoken lines (`guide/spoken-lines.md`):
+  in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
   `NpcYellPacket` (`GamePackets.cs`, `PacketRecorder.cs`, `PacketReplay.cs`, `PeerNatives.cs`);
-- UCoB (below), in upstream's `UcobZone` and its `P5` phase: NoirMech's "Neurolinks + Dives" waymark preset ahead of
+- UCoB (`guide/ucob/`), in upstream's `UcobZone` and its `P5` phase: NoirMech's "Neurolinks + Dives" waymark preset ahead of
   upstream's Aether Markers, the seats every UCoB strat places by (`UcobSeats.cs`), P5's ids and actions added to
   upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
   limit break 3, pressed for a seat as a player presses them), P1's fight-wide pieces (`UcobNeurolinks.cs`,
@@ -257,7 +259,7 @@ change:
   `P3BahamutPrime/` "Bahamut Prime", `P4TwintaniaNael/` "Twintania and Nael" and `P5GoldenBahamut/` "Golden Bahamut",
   each with an `[LPDU] Light PF` strat, and `UcobZone.P1`, `UcobZone.P2`, `UcobZone.P3` and `UcobZone.P4`, each on its
   own weather (`UcobZone.TwintaniasWeather` and the rest, with `UcobZone.TurnTo` and the arena objects' beats each phase
-  plays, UCoB below), and in upstream's `UcobConstants.cs` the helper's model the unseen casters take
+  plays, `guide/ucob/shared.md`), and in upstream's `UcobConstants.cs` the helper's model the unseen casters take
   (`ModelCharaId.Unseen`) and the bosses' own timelines (`TimelineId`: Twintania's armour breaking, the dragons
   leaving, Bahamut Prime's arrival, rise and Golden Bahamut's show), played with the warps through
   `Core/Game/Warps.cs`, which waits for a spawn to land before it plays one. In upstream's `ScenarioCatalog.cs` they take the place of
@@ -268,43 +270,47 @@ change:
   `ScenarioSession.cs`'s two chat lines name `Plugin.DisplayName`. Its two others are upstream's own
   since v0.5.2.0: `SpawnNpcPacket` carries the spawn's `AnimationState`, and `ProtocolTests`' peer types drop
   `peerDispelled` (`RelayWire.PeerMessageTypes` still lists it, harmlessly);
-- Start from (below), every whole-phase scenario's first row: `Scenarios/StartFromSetting.cs` and
+- Start from (`guide/start-from.md`), every whole-phase scenario's first row: `Scenarios/StartFromSetting.cs` and
   `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`; for the setup's row and the run bar's picker, each such scenario is an
   `IStartsFromAPart` and its settings window hands out a `StartFromPick` on its own row's labels (a line each);
-- the signs of a raid's automarker (`Core/Game/Ai/Automarks.cs`, below), and
+- the signs of a raid's automarker (`Core/Game/Ai/Automarks.cs`, `guide/top/p3.md`), and
   the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
-- the limit breaks' lock (below): `Core/UserActions/LimitBreakLock.cs`, a hold in upstream's `SimCharacter`
+- the limit breaks' lock (`guide/limit-breaks.md`): `Core/UserActions/LimitBreakLock.cs`, a hold in upstream's `SimCharacter`
   (`HeldByLimitBreak`, `HoldForLimitBreak`) that `SimPartyNpc`, `SimPlayer`, `ScenarioSession` and multiplayer's
   `PacketRecorder` and `MultiplayerManager.Acted.cs` read, and the lock in what `LimitBreakHandler` and
   `ActionEffectHandler` send;
-- the pull-log reports (below): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
+- the pull-log reports (`guide/pull-logs.md`, `guide/pull-logs-tea.md`,
+  `guide/pull-logs-ucob.md`): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
   UCoB, that check their values, UNVERIFIED or settled, against the user's ACT logs, and the ACT log parser they read
   them with;
-- Retry and Drill (below): `Core/Game/RollReplay.cs`, which upstream's `PracticeLoop` owns and reports every run to
+- Retry and Drill (`guide/pause-retry-drill.md`):
+  `Core/Game/RollReplay.cs`, which upstream's `PracticeLoop` owns and reports every run to
   (it keeps a replayed roll off the streak and lets Drill make the restart); upstream's `RunController` is `partial`,
   with Retry in `RunController.Retry.cs` and a `checkSettings` flag on its `StartRefusal`; in upstream's `Plugin`,
   `/noirmech retry` and the Drill tick in `OnFrameworkUpdate`;
-- the refusal to run while AnoMech is loaded (below): `AnoMechPresence.cs` and `AnoMechWatch.cs`; upstream's `Plugin`
+- the refusal to run while AnoMech is loaded (`guide/beside-anomech.md`):
+  `AnoMechPresence.cs` and `AnoMechWatch.cs`; upstream's `Plugin`
   holds the presence (`Plugin.AnoMechPresence`) and the watch, which it starts and disposes with one line each; and a
   first check in `RunController.StartRefusal` and in `ZoneControl`'s `StartBlockedReason` and `HoldBlockedReason`;
-- the refusal to run an install from anywhere but NoirMech's repository at its current address (below):
+- the refusal to run an install from anywhere but NoirMech's repository at its current address (`guide/beside-anomech.md`):
   `InstallSource.cs`; upstream's `Plugin` holds it (`Plugin.InstallSource`) and reads it as it loads, with one line
   each; and AnoMech's first check asks it too, after AnoMech, in the same line (`??`);
-- the setup kept across game restarts and the Role pick Rotate (below): `SetupMemory.cs`,
+- the setup kept across game restarts and the Role pick Rotate (`guide/setup-memory.md`): `SetupMemory.cs`,
   `Core/Game/Party/SeatRotation.cs`, `ScenarioSelection.RotateSeats`, and `RunController.Rotate.cs`, whose `PartyFor`
   upstream's `RunController.Start` takes its party from. In `MainWindow`: "Rotate" is `RoleLabels[1]`, which moves
   every seat's label up one (index 2 is MT; `RolePick` maps both ways), `ReconcileSetup` clears Rotate in a session, and
   `SelectScenario` and `Dispose` keep the setup;
 - the menu's renames (Setup memory and Rotate): `Scenarios/ScenarioRenames.cs`, which `SetupMemory.Load` and
   `Configuration.Upgrade` ask, so a setup kept under an entry's old name, and the last pick, follow it to its new one;
-- the interface (below), NoirMech's own from top to bottom since 2026-12-24: the kit in `Look/`, every file in `Windows/` but
+- the interface (`guide/interface.md`),
+  NoirMech's own from top to bottom since 2026-12-24: the kit in `Look/`, every file in `Windows/` but
   the debug windows, `Scenarios/SettingsGrid.cs` on the kit's rows and every `*SettingsWindow.cs` drawn through it;
   upstream's `ScenarioPanelWindow` and `PartyPanelWindow` are gone (`MainWindow.Sidebar.cs`, `PartyCard.cs`). A
   release that changes upstream's windows is ported by hand: keep NoirMech's file and carry the behaviour over. In
   `IGameData`, `ContentFinderConditionRow.Image` and `DutyImage`; in `Plugin`, `Fonts.Load` and `Dispose`; and in
   the csproj, the fonts as resources;
-- the run bar (below), the compact run view of 2026-12-18: `MainWindow.Compact.cs` (with `CompactRunView` and
+- the run bar (`guide/interface.md`), the compact run view of 2026-12-18: `MainWindow.Compact.cs` (with `CompactRunView` and
   `RunBarWindow`), upstream's `AutoCollapseWhileRunning` on by default, `Configuration.CompactRunViewSpot`, and
   `Configuration.NoirMechVersion` with its `Upgrade`, which `Plugin` runs as the config loads;
 - the fight's BGM on by default (the user's ask, 2026-12-18): upstream's `SuppressBgm` defaults to off, and
@@ -318,23 +324,27 @@ change:
 - upstream's `ScenarioSettingsSync` leaves out only the rows it can't read, not the whole scenario's settings (Setup
   memory and Rotate);
 - in upstream's `SimEventObject`, `FadeAway`, a fade that also takes the object off (What a hit shows before it lands);
-- in upstream's `SimNpc`, a spawn is waited for 90 frames rather than 20 (Sent before a spawn lands, below); in its
+- in upstream's `SimNpc`, a spawn is waited for 90 frames rather than 20 (Sent before a spawn lands,
+  `guide/what-the-client-needs.md`); in its
   `SimWorld`, `LiftArenaBoundary` and `StopBotKnockbacksAt`, and a start offset on its change of track (TOP P5 Run: Dynamis
-  and P3, below);
+  and P3, `guide/top/p5.md` and `guide/top/p3.md`);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
-  once it does (Sent before a spawn lands, below), and an enemy spawned without an `Appearance` or a model of the
-  scenario's wears its own row's (An enemy's gear and body, below);
-- an enemy spawned as a part of a boss, which the client then places on it (Cruise Chaser's Plasma Shield, TEA P2 below,
+  once it does (Sent before a spawn lands, `guide/what-the-client-needs.md`),
+  and an enemy spawned without an `Appearance` or a model of the
+  scenario's wears its own row's (An enemy's gear and body, `guide/what-the-client-needs.md`);
+- an enemy spawned as a part of a boss, which the client then places on it (Cruise Chaser's Plasma Shield,
+  TEA P2, `guide/tea/p2-verdict.md`,
   and TFV's Devoured Eater): in upstream's `EnemySpawnConfig`, `PartOf` and `PartSlot`, which `BattleCharas.WritePart`
   puts in the spawn packet and `SpawnNpcPacket` carries to peers; and in upstream's `BattleCharas`, the line that wiped a
   captured packet's owner gone, since it would wipe the boss's id;
-- `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
+- `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far,
+  `guide/fight-so-far.md`), what a later phase's start
   shows of the phases before it;
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
-- `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (below);
+- `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (`guide/merging.md`);
 - tests for all of these;
-- the test gate (below): `tools/test.ps1`, `tools/cloud-gate.sh` (the gate in a cloud container), `StratLintTests`,
+- the test gate (`guide/testing.md`): `tools/test.ps1`, `tools/cloud-gate.sh` (the gate in a cloud container), `StratLintTests`,
   and a `PauseSeeds` run parameter in upstream's `test.runsettings` for `GamePauseTests`' sweep;
 - in upstream's test support, what every run spends its time on: `FakeCharacter` counts its timeline slots' time
   several at once, `DataminingGameData` builds a status row once, and `SimTimeline` sizes a row's dictionary for its

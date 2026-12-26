@@ -78,8 +78,8 @@
     (-7.5, 0), across the middle from their bosses, which walk onto the centre once they take them (5.0); 6.0 everyone to
     the clock, 3.9 y out (MT 0, M1 45, H2 90, R2 135, OT 180, R1 225, H1 270, M2 315; `TeaP2BjccPlan.ClockBearing`):
     plain AiManager moves, before the Nisi land, jitter 0.15.
-  - From the Nisi's landing every move goes through the planner (below), a single seat's too, and the watch looks at the
-    human every 0.1 s from 18.0. From then the human's seat is expected on its clock spot, passing with its partner
+  - From the Nisi's landing every move goes through the planner (`guide/contact-planner.md`), a single seat's too, and the watch
+    looks at the human every 0.1 s from 18.0. From then the human's seat is expected on its clock spot, passing with its partner
     (`PassesWith`, which its orders carry until the pass), so that its partner's bot never steps aside from it, nor makes
     way for a pass it makes early; and next at its spot at the edge for the rolled axis, so that one leaving the clock
     before the bars is guessed heading there. 26.2, as the chakrams' bars show: each seat to the edge, 17.5 y out on its
@@ -207,8 +207,8 @@
     a next part's rules going on with a walk already planned, which keeps its route, and keeping apart two the new rule
     names; and the watch telling whether the human has stood still a second.
   - `TeaP2BjccChakramsLpduHumanTests` seats a human from the part's start on the scripted human the Super Jump suite
-    plays (below), which sees what a player sees: J Kick, its boss on the centre, the chakrams appearing with the
-    debuffs, their bars, Optical Sight's bar, their hit, Photon's hits, the colours in the party list, Spin Crusher's
+    plays (`guide/tea/p2-super-jump.md`), which sees what a player sees: J Kick, its boss on the centre, the chakrams appearing
+    with the debuffs, their bars, Optical Sight's bar, their hit, Photon's hits, the colours in the party list, Spin Crusher's
     bar, the stacks going off and the tornado rising. A tank crosses the middle as J Kick lands and takes the clock
     once its boss stands on the centre, the others 4 s after J Kick; out to its spot at the edge as the bars
     show and back once the chakrams have gone off (the north-south M2 by (1, 1) out, and back round the north

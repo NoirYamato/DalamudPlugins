@@ -75,7 +75,7 @@
   plays the same row (UNVERIFIED: nobody under one was seen in a circle; four were seen to die of one; and that fewer
   than three die, since of eight circles seen holding one or two by the client's positions only one, a pair, was hit:
   lone marked players never were). A marked player dead by then has no circle.
-- The second pass is the Nisi's own rule (above): group B carries the first-pass copies to 19.7, and each colour copies
+- The second pass is the Nisi's own rule (`guide/tea/p2.md`): group B carries the first-pass copies to 19.7, and each colour copies
   back to group A at the 1.0 y touch. From 19.7 group B holds none, and a touch with a carrier, its own partner
   included, would hand it a fresh copy too early for the third pass, so each pair parts once it carries one colour. A
   colour left with no holder kills nobody here and is said nowhere: Gavel, in the Verdict part, is where it costs, so a

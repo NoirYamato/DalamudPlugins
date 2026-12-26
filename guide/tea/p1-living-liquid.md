@@ -7,18 +7,18 @@ Protean 1) and Limit Cut (121.7, its clock as the TEA P1 section has it, so the 
 from Start from (Start from), the pull by default, through the kill, 124.5 s from the pull, to J Kick, 155.75 s from
 it, its track from where the fight's clock stands as it starts. A headless run can pin both ends with the internal `Parts`, as the P6 Gauntlet's: never
 shown, never serialized and never kept by `SetupMemory`. One strat, EU `[LPDU] Light PF`; party-only, no solo or
-multiplayer. The pull has its own section below; this one is about the two later parts and what all three share.
+multiplayer. The pull has its own section, `guide/tea/p1-pull.md`; this one is about the two later parts and what all three share.
 - Script and check: no enmity and no health are played. The raidwides (Cascade, Splash, both Hands) hurt nobody,
   Hand of Pain never fails, and the Living Liquid falls on the timeline, 39.7 s into Cascade 2, where Limit Cut takes
   over (below); the enrage isn't played. Positions are played for real and the human's own presses are heard. A mistake kills by
   the fight's own rule, with the reason, never a strat spot. No run talks the player through the fight: nothing in
   chat names a seat's duties, and a run with nobody dead prints nothing but the session's start line, as
   `TeaP1LivingLiquidChatTests` holds with bots alone and with a human from the first frame, a damage dealer that feeds
-  its Jagd Doll by the doll's bar among them (the pull, below).
+  its Jagd Doll by the doll's bar among them (the pull, `guide/tea/p1-pull.md`).
 - `TeaP1LivingLiquid` (`TeaP1Mechanics.cs`) is the one piece that plays both bosses and every attack, as
   `TopP6AlphaOmega` does for P6, each boss a `TeaBoss` and each tornado a `TeaLiquidRage`; it ticks them, as it decides
   everything else, only while its `Played` holds (until the Liquid falls). The scenario's three methods read as the
-  timeline (the pull's is below):
+  timeline (the pull's is in `guide/tea/p1-pull.md`):
   - Protean 1: the telegraphed Protean Wave's cast 4.8 (lands 7.8), Hand of Pain 5.0, the first unseen set and the
     Sluices 9.9 (the Sluices land 12.9), the second set 13.0, the Drainage tethers 17.5, six Splashes from 19.1,
     1.12 s apart, Drainage 24.7, with which the first tornadoes leave;
@@ -58,7 +58,7 @@ multiplayer. The pull has its own section below; this one is about the two later
   4.1 y): `TeaBoss`, on a `TeaBossWalk` of `P1Rules`' three values, from the scenario's `Tick`, since the engine's
   `Follow` walks up to the hitboxes whatever the distance. The Hand's stop and the walk speed were measured; the
   Liquid's stop was seen twice and both set-off distances are taken for an auto-attack's reach (UNVERIFIED). A
-  Provoke on either boss gives it to whoever pressed it (the pull, below); nothing else changes a target.
+  Provoke on either boss gives it to whoever pressed it (the pull, `guide/tea/p1-pull.md`); nothing else changes a target.
   - A main tank that steps more than 7 y from the Liquid drags it, and its tether fetch does: the bot's by up to
     2.7 y, most where its own tether is the second to come free (the west one starts on the main tank itself, or its
     own starts on the off tank). Protean 2's spots, round the Liquid and beside the tornadoes, are spaced for a
@@ -76,7 +76,7 @@ multiplayer. The pull has its own section below; this one is about the two later
   which kills whoever it hits, carrier or not (UNVERIFIED that a tank's cooldowns don't take one through it). Two
   waves that catch one player in one frame are a first and a second. That a telegraphed row leaves the debuff at all
   is UNVERIFIED, since none was seen to hit anyone: the rows seen to leave it are the unseen ones, the Liquid's own
-  cone, both cleaves and a Sluice that does not kill. A death in the pull hangs on it (below).
+  cone, both cleaves and a Sluice that does not kill. A death in the pull hangs on it (`guide/tea/p1-pull.md`).
   In the fight the tornadoes' telegraphed waves land 3.88 to 3.98 s after Protean 2's first unseen set, either side
   of the debuff's 3.96 s, and none ever hit anyone: whether one kills a carrier of that set's wave there is a coin's
   toss nobody saw. Here a bar decides as it ends, 3.65 s after the set (24.2 + 2.7 against 23.25), so it always

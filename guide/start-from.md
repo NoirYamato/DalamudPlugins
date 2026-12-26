@@ -3,7 +3,7 @@
 Every scenario that plays a whole phase offers "Start from", the first row of the window's Setup, or of the settings in a session (the user's ask,
 2026-12-15): the phase's parts in the fight's order, each a named mechanic, the first playing the whole phase. A later
 start puts the bosses, the party (the player too, teleported as a bot is), the arena and what the phase so far carries
-(statuses, adds, puddles, the gauge) where that part begins, and plays on to the phase's end; each scenario's section
+(statuses, adds, puddles, the gauge) where that part begins, and plays on to the phase's end; each scenario's file in `guide/`
 says what it puts in place.
 - Each scenario's overrides hold a public `StartFrom`, its part enum made nullable: null, the first part, plays the
   whole phase. It travels to peers, shows in the summary and is kept by `SetupMemory` as any setting is; a kept or sent

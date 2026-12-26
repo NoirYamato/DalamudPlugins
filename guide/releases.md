@@ -19,7 +19,7 @@
   a commit in `plugins/noirmech-stable` as last fetched (`-Fetch` fetches it). Don't bump `<Version>` by hand;
   it tracks the upstream base.
 - `publish.ps1` also refuses without `-Changelog`, without `TestResults\green-stamp.txt` saying
-  `green <HEAD> full` (below; since the PC runs no gate, it is the cloud gate's stamp, copied there), and unless its
+  `green <HEAD> full` (`guide/testing.md`; since the PC runs no gate, it is the cloud gate's stamp, copied there), and unless its
   identity scan comes back clean. The scan reads the built plugin zip
   and the source zip, entry names, DLL strings and each DLL's embedded PDB included, as ASCII, UTF-8 and UTF-16,
   for the terms in `%APPDATA%\NoirMech\identity-terms.txt` in any case (a missing or empty file refuses too), and
@@ -28,6 +28,6 @@
   outside both repos; never write them into either. `-DryRun` runs every gate, the build and the scan, and stops
   before copying anything. It also refuses unless its own checkout is on `main` with nothing uncommitted or
   untracked, and its commit takes only `plugins/NoirMech` and `repo.json`.
-- `publish.ps1` is gentle the way `tools\test.ps1` is (below): before it starts any process it drops itself to
+- `publish.ps1` is gentle the way `tools\test.ps1` is (`guide/testing.md`): before it starts any process it drops itself to
   Idle priority on its `-Affinity` CPUs (`0xF0`), and its build skips the build servers, so all of it runs there.
   Run it plainly: `cmd /c start /wait` hands back `start`'s exit code, 0, so a refusal there reads as a pass.
