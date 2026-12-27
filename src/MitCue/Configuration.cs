@@ -55,7 +55,7 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Seconds before the press time a reminder appears.</summary>
     public float Lookahead { get; set; } = 15f;
 
-    /// <summary>Seconds before the press time a reminder becomes due (NOW); at most <see cref="Lookahead"/>.</summary>
+    /// <summary>Seconds before the press time a reminder becomes due ("Now"); at most <see cref="Lookahead"/>.</summary>
     public float DueLead { get; set; } = 1.5f;
 
     // ---- Sound / behaviour --------------------------------------------------------------
@@ -73,7 +73,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool ShowSkipped { get; set; }
 
     /// <summary>
-    /// Track done/missed: done and missed reminders stay listed with a check or a cross for a moment, and the pull
+    /// Track done/missed: done and missed reminders stay listed as "Done" or "Missed" for a moment, and the pull
     /// summary can be printed. When off, a reminder simply disappears once it is used or its time has passed.
     /// </summary>
     public bool TrackDoneMissed { get; set; } = true;
@@ -137,6 +137,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Saved overlay Y position, relative to the main viewport.</summary>
     public float OverlayY { get; set; } = 300f;
 
+    /// <summary>True once a position saved with the lower rows of 0.1.0.10 and earlier was checked against today's height.</summary>
+    public bool OverlayPositionFitted { get; set; }
+
     // ---- Plans --------------------------------------------------------------------------
 
     /// <summary>
@@ -194,7 +197,7 @@ public sealed class Configuration : IPluginConfiguration
 
     /// <summary>
     /// Clamps the numeric settings into their ranges (used after loading and after every edit, since ImGui accepts any
-    /// typed value). The due lead never exceeds the lookahead: a reminder must not turn NOW before uses count for it.
+    /// typed value). The due lead never exceeds the lookahead: a reminder must not turn due before uses count for it.
     /// </summary>
     public void ClampValues()
     {

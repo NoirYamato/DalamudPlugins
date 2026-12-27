@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Components;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using MitCue.Core;
@@ -14,6 +12,7 @@ using MitCue.Core.Plans;
 using MitCue.Import;
 using MitCue.Plans;
 using MitCue.Runtime;
+using MitCue.UI.Kit;
 using MitCue.Util;
 
 namespace MitCue.UI;
@@ -28,7 +27,8 @@ namespace MitCue.UI;
 ///    flags and what to press can be edited (a fixed note can be remembered as a personal alias) and entries deleted;
 /// 4. Save: stored with <see cref="PlanStore.Save"/>, optionally made the active plan for the current job, with the
 ///    column choice that shows every call of the player's columns (<see cref="ImportColumns"/>).
-/// Downloads, workbook parsing and imports run on background tasks (<see cref="BackgroundJobs"/>); results come back on
+/// The steps stand above the page as a breadcrumb and its actions below it in a bar, so both stay while it scrolls
+/// (docs/UI.md). Downloads, workbook parsing and imports run on background tasks (<see cref="BackgroundJobs"/>); results come back on
 /// the framework thread, and the options cannot change while a job runs. Nothing here throws out of <see cref="Draw"/>.
 /// </summary>
 internal sealed partial class ImportWindow : Window, IDisposable
@@ -36,19 +36,20 @@ internal sealed partial class ImportWindow : Window, IDisposable
     /// <summary>Byte capacity of the paste boxes (the ImGui default of 512 bytes is far too small for a sheet).</summary>
     private const int PasteBoxBytes = 1024 * 1024;
 
+    /// <summary>Height of the paste boxes.</summary>
+    private const float PasteBoxHeight = 160;
+
     /// <summary>Label of the trial import job (the Options step's tab check).</summary>
     private const string AnalysisLabel = "Looking at the tabs...";
 
-    /// <summary>ID of the "replace the review?" confirmation.</summary>
-    private const string ReplacePopupId = "Replace the review?###mitcueReplaceReview";
+    /// <summary>ID of the "replace the review?" dialog.</summary>
+    private const string ReplaceDialog = "##replaceReview";
 
-    private static readonly Vector4 ColorError = new(1f, 0.45f, 0.40f, 1f);
-    private static readonly Vector4 ColorWarning = new(1f, 0.75f, 0.30f, 1f);
-    private static readonly Vector4 ColorOk = new(0.50f, 0.88f, 0.50f, 1f);
-    private static readonly Vector4 ColorInfo = new(0.62f, 0.78f, 1f, 1f);
-    private static readonly Vector4 ColorAccent = new(1f, 0.85f, 0.40f, 1f);
+    private static readonly string[] StepNames = ["Source", "Options", "Review", "Save"];
+    private static readonly string[] SourceModes = ["Google Sheets or Docs link", "Paste cells", "AI route"];
 
     private readonly Plugin plugin;
+    private readonly Ui ui;
     private readonly BackgroundJobs jobs;
     private readonly SheetFetcher fetcher = new();
     private readonly TextBox pasteBox = new(PasteBoxBytes);
@@ -57,9 +58,11 @@ internal sealed partial class ImportWindow : Window, IDisposable
     private Step step = Step.Source;
     private SourceMode mode = SourceMode.Link;
     private string? drawError;
+    private WindowClass windowClass;
+    private Step? shownStep;
+    private bool stepChanged;
     private string status = string.Empty;
-    private bool statusIsError;
-    private bool statusIsWarning;
+    private Tone statusTone;
 
     // "Replace the review?" confirmation.
     private Action? pendingReplace;
@@ -96,7 +99,6 @@ internal sealed partial class ImportWindow : Window, IDisposable
     // Save step.
     private bool setActive = true;
     private string? replaceId;
-    private string saveMessage = string.Empty;
     private ColumnChoice? columnChoice;
     private (ReviewModel? Model, int Revision, Job Job, string? ReplaceId, int StoreRevision, string? Slot, ulong Party) columnChoiceKey;
 
@@ -105,6 +107,7 @@ internal sealed partial class ImportWindow : Window, IDisposable
         : base("MitCue: import a plan###MitCueImport")
     {
         this.plugin = plugin;
+        this.ui = plugin.Ui;
         this.jobs = new BackgroundJobs(this.PostToFramework, ex => plugin.Errors.Report("import.callback", "Finishing an import step", ex));
         this.Size = new Vector2(980, 700);
         this.SizeCondition = ImGuiCond.FirstUseEver;
@@ -164,6 +167,12 @@ internal sealed partial class ImportWindow : Window, IDisposable
     }
 
     /// <inheritdoc/>
+    public override void PreDraw() => this.ui.PushTheme(this.WindowName);
+
+    /// <inheritdoc/>
+    public override void PostDraw() => this.ui.PopTheme();
+
+    /// <inheritdoc/>
     public override void Draw()
     {
         try
@@ -181,7 +190,8 @@ internal sealed partial class ImportWindow : Window, IDisposable
         }
 
         if (this.drawError != null)
-            ImGui.TextColoredWrapped(ColorError, "Something went wrong in this window: " + this.drawError);
+            this.ui.Banner(Tone.Danger, "Something went wrong in this window", this.drawError).Dispose();
+        this.ui.EndTheme();
     }
 
     /// <inheritdoc/>
@@ -191,23 +201,8 @@ internal sealed partial class ImportWindow : Window, IDisposable
         this.fetcher.Dispose();
     }
 
-    private static float Scale(float value) => value * ImGuiHelpers.GlobalScale;
-
     private static string Plural(int count, string singular, string? plural = null) =>
         count.ToString(CultureInfo.InvariantCulture) + " " + (count == 1 ? singular : plural ?? singular + "s");
-
-    private static Vector4 SeverityColor(DiagnosticSeverity severity) => severity switch
-    {
-        DiagnosticSeverity.Error => ColorError,
-        DiagnosticSeverity.Warning => ColorWarning,
-        _ => ColorInfo,
-    };
-
-    private static void HelpMarker(string text)
-    {
-        ImGui.SameLine();
-        ImGuiComponents.HelpMarker(text);
-    }
 
     private void PostToFramework(Action action)
     {
@@ -230,15 +225,13 @@ internal sealed partial class ImportWindow : Window, IDisposable
     private void SetStatus(string message, bool isError)
     {
         this.status = message;
-        this.statusIsError = isError;
-        this.statusIsWarning = false;
+        this.statusTone = isError ? Tone.Danger : Tone.Info;
     }
 
     private void SetWarning(string message)
     {
         this.status = message;
-        this.statusIsError = false;
-        this.statusIsWarning = true;
+        this.statusTone = Tone.Warning;
     }
 
     /// <summary>Cancels the running job; a cancelled tab check runs again (see <see cref="TrialImportTracker"/>).</summary>
@@ -265,75 +258,88 @@ internal sealed partial class ImportWindow : Window, IDisposable
         this.openReplacePopup = true;
     }
 
-    private void DrawReplacePopup()
+    private void DrawReplaceDialog()
     {
-        // Opened here, at the window's top level, so OpenPopup and BeginPopupModal share one ID stack.
+        // Opened here, at the window's top level: a popup belongs to the ids it is opened under.
         if (this.openReplacePopup)
         {
             this.openReplacePopup = false;
-            ImGui.OpenPopup(ReplacePopupId);
+            ImGui.OpenPopup(ReplaceDialog);
         }
 
-        if (!ImGui.BeginPopupModal(ReplacePopupId, ImGuiWindowFlags.AlwaysAutoResize))
+        using var dialog = this.ui.Dialog(ReplaceDialog, "Replace the review?");
+        if (!dialog)
             return;
-        try
+
+        var edits = this.review?.EditCount ?? 0;
+        this.ui.Text($"{this.pendingReplaceWhat} starts a new review. Your changes to {Plural(edits, "entry", "entries")} in the current review would be lost.");
+        switch (this.ui.DialogActions("Keep my review", "Replace the review", ButtonKind.Danger))
         {
-            var edits = this.review?.EditCount ?? 0;
-            ImGui.TextUnformatted($"{this.pendingReplaceWhat} starts a new review.");
-            ImGui.TextUnformatted($"Your changes to {Plural(edits, "entry", "entries")} in the current review would be lost.");
-            ImGui.Spacing();
-            if (ImGui.Button("Continue and lose the changes"))
-            {
+            case true:
                 var action = this.pendingReplace;
                 this.pendingReplace = null;
-                ImGui.CloseCurrentPopup();
                 action?.Invoke();
-            }
-
-            ImGui.SameLine();
-            if (ImGui.Button("Keep my review"))
-            {
+                break;
+            case false:
                 this.pendingReplace = null;
-                ImGui.CloseCurrentPopup();
                 if (this.review != null)
                     this.step = Step.Review;
-            }
-        }
-        finally
-        {
-            ImGui.EndPopup();
+                break;
         }
     }
+
+    // ---- The window: steps, page, actions --------------------------------------------------
 
     private void DrawContent()
     {
-        this.DrawStepBar();
-        this.DrawStatusLine();
-        ImGui.Separator();
+        this.windowClass = WindowClasses.Of(ImGui.GetWindowWidth() / this.ui.Scale);
+        if (!this.CanGoTo(this.step))
+            this.step = Step.Source;
 
-        switch (this.step)
+        // A button of the page or the bar changes the step for the next frame.
+        var shown = this.step;
+        this.stepChanged = shown != this.shownStep;
+        if (this.stepChanged && this.shownStep == Step.Save)
+            this.SetStatus(string.Empty, false); // why the plan was not saved: only of interest there
+        this.shownStep = shown;
+        var origin = ImGui.GetCursorScreenPos();
+        var area = ImGui.GetContentRegionAvail();
+        this.DrawHeader(shown, area.X);
+
+        var bar = this.HasActions(shown) ? this.ui.ActionBarHeight : 0;
+        ImGui.SetCursorScreenPos(new Vector2(origin.X, ImGui.GetCursorScreenPos().Y));
+        var size = new Vector2(area.X, Math.Max(1, origin.Y + area.Y - bar - ImGui.GetCursorScreenPos().Y));
+        if (this.status.Length > 0 && this.ui.PinnedBanner("##dismissStatus", this.statusTone, this.status, this.windowClass, ref size))
+            this.status = string.Empty;
+
+        switch (shown)
         {
             case Step.Source:
-                this.DrawSource();
+                this.DrawSource(size);
                 break;
-            case Step.Options when this.source != null:
-                this.DrawOptions();
+            case Step.Options:
+                this.DrawOptions(size);
                 break;
-            case Step.Review when this.review != null:
-                this.DrawReview();
-                break;
-            case Step.Save when this.review != null:
-                this.DrawSave();
+            case Step.Review:
+                this.DrawReview(size);
                 break;
             default:
-                this.step = Step.Source;
+                this.DrawSave(size);
                 break;
         }
 
-        this.DrawReplacePopup();
+        if (bar > 0)
+        {
+            ImGui.SetCursorScreenPos(new Vector2(origin.X, origin.Y + area.Y - bar));
+            using (this.ui.ActionBar(this.windowClass))
+                this.DrawActions(shown);
+        }
+
+        this.DrawReplaceDialog();
     }
 
-    // ---- Step bar and status ---------------------------------------------------------------
+    /// <summary>Space above a page: its first line belongs to the title, unless a banner stands between them.</summary>
+    private float PageTop => this.status.Length > 0 ? Space.X200 : Space.X050;
 
     private bool CanGoTo(Step target) => target switch
     {
@@ -343,225 +349,290 @@ internal sealed partial class ImportWindow : Window, IDisposable
         _ => false,
     };
 
-    private void DrawStepBar()
+    /// <summary>The path through the steps with the running job at its end, and the step's title.</summary>
+    private void DrawHeader(Step shown, float available)
     {
-        string[] labels = ["1. Source", "2. Options", "3. Review", "4. Save"];
-        for (var i = 0; i < labels.Length; i++)
+        var (start, width) = this.ui.Content(available, this.windowClass);
+        ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vector2(start, this.ui.S(Space.X200)));
+        using (this.ui.Region(width))
         {
-            var target = (Step)i;
-            if (i > 0)
+            var line = ImGui.GetCursorScreenPos();
+            Span<bool> open = stackalloc bool[StepNames.Length];
+            for (var i = 0; i < open.Length; i++)
+                open[i] = !this.jobs.Busy && this.CanGoTo((Step)i);
+            var next = this.ui.Steps(StepNames, (int)shown, open);
+            if (next != (int)shown)
+                this.step = (Step)next;
+            this.DrawJob(line + new Vector2(width, 0));
+            this.ui.Gap(Space.X050);
+            if (shown == Step.Review)
             {
-                ImGui.SameLine();
-                ImGui.TextDisabled(">");
-                ImGui.SameLine();
-            }
-
-            if (target == this.step)
-            {
-                ImGui.TextColored(ColorAccent, labels[i]);
-            }
-            else if (this.CanGoTo(target) && !this.jobs.Busy)
-            {
-                if (ImGui.SmallButton(labels[i] + "##stepbar"))
-                    this.step = target;
+                this.DrawReviewTitle(this.review!);
             }
             else
             {
-                ImGui.TextDisabled(labels[i]);
+                this.ui.Text(
+                    shown switch
+                    {
+                        Step.Source => "Import a plan",
+                        Step.Options => "Choose what to import",
+                        _ => "Save the plan",
+                    },
+                    TextStyle.Title1);
             }
         }
-
-        ImGui.SameLine(ImGui.GetContentRegionAvail().X + ImGui.GetCursorPosX() - Scale(24));
-        ImGuiComponents.HelpMarker(
-            "Import your raid's mitigation plan.\n\n" +
-            "Link: paste the link of a Google Sheet or Doc that is shared as \"Anyone with the link\" and press Fetch. " +
-            "MitCue downloads it only when you press Fetch.\n" +
-            "Paste cells: select the plan's cells in Google Sheets, copy them, and paste.\n" +
-            "AI route: if MitCue cannot read the layout, copy the AI prompt into any AI chat with your plan, and paste the YAML answer back.\n\n" +
-            "You check every entry before saving, and you can fix the mechanic, the timing and the flags.");
     }
 
-    private void DrawStatusLine()
+    /// <summary>What runs in the background, with a way to stop it. Short jobs are over before anyone could read it.</summary>
+    /// <param name="end">The top right corner of its place.</param>
+    private void DrawJob(Vector2 end)
     {
-        if (this.jobs.Busy)
+        var elapsed = this.jobs.Busy ? (DateTime.UtcNow - this.jobs.StartedUtc).TotalSeconds : 0;
+        if (elapsed < 0.3)
+            return;
+
+        const string cancel = "Cancel";
+        var text = $"{this.jobs.Current} ({elapsed.ToString("0", CultureInfo.InvariantCulture)} s)";
+        var gap = this.ui.S(Space.X200);
+        var button = this.ui.ButtonWidth(cancel);
+        var inset = this.ui.S(Space.X200); // the button's own room, so that its word ends at the page's edge
+        var after = ImGui.GetCursorScreenPos();
+        this.ui.TextAt(end - new Vector2(button - (2 * inset) + gap + this.ui.Measure(text, TextStyle.Subhead).X, 0), text, TextStyle.Subhead, this.ui.Colors.InkSecondary);
+        ImGui.SetCursorScreenPos(end + new Vector2(inset - button, -this.ui.S((Sizes.ControlCompact - 20) / 2)));
+        bool pressed;
+        using (this.ui.Region(button))
+            pressed = this.ui.Button(cancel, ButtonKind.Plain, compact: true);
+        if (pressed)
         {
-            var elapsed = (DateTime.UtcNow - this.jobs.StartedUtc).TotalSeconds;
-            ImGui.TextColored(ColorAccent, $"{this.jobs.Current} ({elapsed.ToString("0", CultureInfo.InvariantCulture)} s)");
-            ImGui.SameLine();
-            if (ImGui.SmallButton("Cancel##job"))
-            {
-                var wasTabCheck = this.trial.Running;
-                this.CancelJob(byPlayer: true);
-                if (wasTabCheck)
-                    this.SetWarning("The tab check was cancelled, so your tabs and columns were not chosen for you. Press \"Check the tabs\" below to run it.");
-                else
-                    this.SetStatus("Cancelled.", false);
-            }
+            var wasTabCheck = this.trial.Running;
+            this.CancelJob(byPlayer: true);
+            if (wasTabCheck)
+                this.SetWarning("The tab check was cancelled, so your tabs and columns were not chosen for you. Press \"Check the tabs\" below to run it.");
+            else
+                this.SetStatus("Cancelled.", false);
         }
-        else if (this.status.Length > 0)
+
+        ImGui.SetCursorScreenPos(after);
+    }
+
+    private bool HasActions(Step shown) => shown switch
+    {
+        Step.Options => this.plugin.Data.FightList.Count > 0,
+        _ => true,
+    };
+
+    private void DrawActions(Step shown)
+    {
+        switch (shown)
         {
-            ImGui.TextColoredWrapped(this.statusIsError ? ColorError : this.statusIsWarning ? ColorWarning : ColorOk, this.status);
+            case Step.Source:
+                this.DrawSourceActions();
+                break;
+            case Step.Options:
+                this.DrawOptionsActions();
+                break;
+            case Step.Review:
+                this.DrawReviewActions();
+                break;
+            default:
+                this.DrawSaveActions();
+                break;
         }
     }
 
     // ---- Step 1: source ------------------------------------------------------------------
 
-    private void DrawSource()
+    private void DrawSource(Vector2 size)
     {
-        ImGui.TextUnformatted("Where is the plan?");
-        if (ImGui.RadioButton("Google Sheets / Docs link", this.mode == SourceMode.Link))
-            this.mode = SourceMode.Link;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Paste cells", this.mode == SourceMode.Paste))
-            this.mode = SourceMode.Paste;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Paste plan YAML (AI route)", this.mode == SourceMode.Yaml))
-            this.mode = SourceMode.Yaml;
-        ImGui.Spacing();
+        using var page = this.ui.Page("##source", size, this.windowClass, this.PageTop, this.stepChanged);
+        if (!page)
+            return;
 
-        var footer = this.source != null && this.mode != SourceMode.Yaml ? ImGui.GetFrameHeightWithSpacing() + Scale(8) : 0;
-        using (var body = ImRaii.Child("##sourceBody", new Vector2(-1, -footer), false))
+        using var form = this.ui.Region(Math.Min(this.ui.Width, this.ui.S(Sizes.Measure)));
+        this.ui.Muted(this.source == null || this.mode == SourceMode.Yaml
+            ? "Import your raid's mitigation plan. You check every entry before it is saved, and can fix its mechanic, its timing and what to press."
+            : $"Loaded: {this.source.Describe()}. Continue to its options, or load another source.");
+        this.ui.Gap(Space.X300);
+        this.mode = (SourceMode)this.ui.Tabs("##sourceMode", SourceModes, (int)this.mode);
+        this.ui.Gap(Space.X300);
+        switch (this.mode)
         {
-            if (body)
-            {
-                switch (this.mode)
-                {
-                    case SourceMode.Link:
-                        this.DrawLinkSource();
-                        break;
-                    case SourceMode.Paste:
-                        this.DrawPasteSource();
-                        break;
-                    default:
-                        this.DrawYamlSource();
-                        break;
-                }
-            }
+            case SourceMode.Link:
+                this.DrawLinkSource();
+                break;
+            case SourceMode.Paste:
+                this.DrawPasteSource();
+                break;
+            default:
+                this.DrawYamlSource();
+                break;
         }
+    }
 
-        if (footer > 0 && this.source != null)
+    private void DrawSourceActions()
+    {
+        // What was loaded before is one press away; loading something else is then the second choice.
+        var load = ButtonKind.Primary;
+        if (this.source != null && this.mode != SourceMode.Yaml)
         {
-            ImGui.Separator();
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextColored(ColorOk, "Loaded: " + this.source.Describe());
-            ImGui.SameLine();
-            using (ImRaii.Disabled(this.jobs.Busy))
+            load = ButtonKind.Secondary;
+            using (this.ui.Disabled(this.jobs.Busy))
             {
-                if (ImGui.Button("Next: options >"))
+                if (this.ui.Button("Continue to options", ButtonKind.Primary))
                     this.step = Step.Options;
             }
         }
+
+        switch (this.mode)
+        {
+            case SourceMode.Link:
+                using (this.ui.Disabled(this.jobs.Busy || !GoogleLinks.TryParse(this.linkText, out _, out _)))
+                {
+                    if (this.ui.Button("Fetch", load))
+                        this.Fetch();
+                }
+
+                break;
+            case SourceMode.Paste:
+                using (this.ui.Disabled(this.pasteBox.IsBlank || this.jobs.Busy))
+                {
+                    if (this.ui.Button("Read the cells", load))
+                        this.ConfirmReplaceReview("Reading the cells", () => this.StartReadPaste(null));
+                    if (this.source is { Kind: "paste" } pasted && this.ui.Button("Add as another tab"))
+                        this.ConfirmReplaceReview("Adding a tab", () => this.StartReadPaste(pasted));
+                }
+
+                break;
+            default:
+                using (this.ui.Disabled(this.yamlBox.IsBlank || this.jobs.Busy))
+                {
+                    if (this.ui.Button("Check the YAML and review", load))
+                        this.ConfirmReplaceReview("Reading the YAML", this.StartParseYaml);
+                }
+
+                break;
+        }
+    }
+
+    private void Fetch()
+    {
+        if (!this.jobs.Busy && GoogleLinks.TryParse(this.linkText, out var link, out _) && link != null)
+            this.ConfirmReplaceReview("Loading the link", () => this.StartFetch(link));
     }
 
     private void DrawLinkSource()
     {
-        ImGui.TextWrapped(
-            "Paste the link of the plan: from the browser's address bar, or Share > Copy link. The sheet or doc must be shared as " +
-            "\"Anyone with the link\" (Viewer). MitCue downloads it only when you press Fetch, and only from docs.google.com.");
-        ImGui.Spacing();
-
+        var blank = string.IsNullOrWhiteSpace(this.linkText);
         var parsed = GoogleLinks.TryParse(this.linkText, out var link, out var linkError);
-        ImGui.SetNextItemWidth(-Scale(190));
-        var enter = ImGui.InputTextWithHint("##link", "https://docs.google.com/spreadsheets/d/...", ref this.linkText, 4096, ImGuiInputTextFlags.EnterReturnsTrue);
-        ImGui.SameLine();
-        using (ImRaii.Disabled(!parsed || this.jobs.Busy))
-        {
-            if ((ImGui.Button("Fetch") || enter) && parsed && !this.jobs.Busy)
-            {
-                var target = link!;
-                this.ConfirmReplaceReview("Loading the link", () => this.StartFetch(target));
-            }
-        }
-
-        ImGui.SameLine();
-        if (ImGui.Button("Paste link"))
-            this.linkText = (ImGui.GetClipboardText() ?? string.Empty).Trim();
+        this.ui.Label("Link");
+        if (this.ui.Input("##link", ref this.linkText, 4096, "https://docs.google.com/spreadsheets/d/…", invalid: !blank && !parsed, flags: ImGuiInputTextFlags.EnterReturnsTrue))
+            this.Fetch();
         if (parsed && link != null)
         {
-            ImGui.SameLine();
-            if (ImGui.Button("Open in browser"))
-                Dalamud.Utility.Util.OpenLink(link.BrowserUrl);
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Check the sharing settings or which tabs hold the plan.");
+            var what = link.IsSheet
+                ? "The whole workbook is downloaded as .xlsx, with its colours (grey = optional is kept)."
+                : "The document is downloaded as a web page: its tables become tabs, the rest a \"Text\" tab (its plain text when the page is too large).";
+            this.ui.Hint(GoogleLinks.Describe(link) + ". " + what);
+        }
+        else if (blank)
+        {
+            this.ui.Hint("From the browser's address bar, or Share > Copy link. The sheet or doc must be shared as \"Anyone with the link\" (Viewer).");
+        }
+        else
+        {
+            this.ui.Error(linkError ?? "This is not a Google Sheets or Docs link.");
         }
 
-        if (!string.IsNullOrWhiteSpace(this.linkText))
+        this.ui.Gap(Space.X200);
+        using (this.ui.Row())
         {
+            if (this.ui.Button("Paste link"))
+                this.linkText = (ImGui.GetClipboardText() ?? string.Empty).Trim();
             if (parsed && link != null)
             {
-                var what = link.IsSheet
-                    ? "The whole workbook is downloaded as .xlsx, with its colours (grey = optional is kept)."
-                    : "The document is downloaded as a web page: its tables become tabs, the rest a \"Text\" tab (its plain text when the page is too large).";
-                ImGui.TextDisabled(GoogleLinks.Describe(link) + ". " + what);
-            }
-            else
-            {
-                ImGui.TextColoredWrapped(ColorWarning, linkError);
+                if (this.ui.Button("Open in browser", ButtonKind.Plain))
+                    Dalamud.Utility.Util.OpenLink(link.BrowserUrl);
+                if (ImGui.IsItemHovered())
+                    this.ui.Tooltip("Check the sharing settings or which tabs hold the plan.");
             }
         }
 
-        ImGui.Spacing();
-        ImGui.TextDisabled("Not shared publicly? Copy the cells in Google Sheets and use \"Paste cells\" instead.");
+        this.ui.Gap(Space.X300);
+        this.ui.Muted("MitCue downloads it only when you press Fetch, and only from docs.google.com.");
+        this.ui.Gap(Space.X050);
+        this.ui.Muted("Not shared publicly? Copy the cells in Google Sheets and use \"Paste cells\" instead.");
     }
 
     private void DrawPasteSource()
     {
-        ImGui.TextWrapped(
+        this.ui.Text(
             "In Google Sheets, select the plan's cells including the header row (the row with the column names, e.g. MT, OT, H1 WHM) " +
-            "and copy them (Ctrl+C). Then press \"Paste from clipboard\", or click into the box and press Ctrl+V. " +
-            "A plan over several tabs: paste one tab at a time, \"Read the cells\" for the first and \"Add as another tab\" for the others.");
-        ImGui.Spacing();
-
-        if (ImGui.Button("Paste from clipboard"))
+            "and copy them (Ctrl+C). Then press \"Paste from clipboard\", or click into the box and press Ctrl+V.",
+            TextStyle.Subhead);
+        this.ui.Gap(Space.X200);
+        using (this.ui.Row())
         {
-            var text = (ImGui.GetClipboardText() ?? string.Empty).ReplaceLineEndings("\n");
-            this.pasteBox.Set(text);
-            this.separator = ImportPipeline.GuessSeparator(text);
-        }
-
-        ImGui.SameLine();
-        if (ImGui.Button("Clear##paste"))
-            this.pasteBox.Set(string.Empty);
-        ImGui.SameLine();
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextDisabled($"{Plural(this.pasteBox.Lines, "line")}, {(this.pasteBox.Bytes / 1024.0).ToString("0.0", CultureInfo.InvariantCulture)} KB");
-        if (this.pasteBox.Truncated)
-        {
-            ImGui.SameLine();
-            ImGui.TextColored(ColorWarning, "(cut: too long for the box)");
-        }
-
-        var boxHeight = Math.Max(Scale(120), ImGui.GetContentRegionAvail().Y - ImGui.GetFrameHeightWithSpacing() * 2 - Scale(8));
-        if (this.pasteBox.Draw("##pasteBox", new Vector2(-1, boxHeight), ImGuiInputTextFlags.AllowTabInput))
-            this.separator = ImportPipeline.GuessSeparator(this.pasteBox.Text);
-
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted("Columns separated by:");
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Tab (copied from Google Sheets)", this.separator == '\t'))
-            this.separator = '\t';
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Comma (CSV)", this.separator == ','))
-            this.separator = ',';
-
-        ImGui.SetNextItemWidth(Scale(140));
-        ImGui.InputTextWithHint("Tab name##pasteTab", "optional, e.g. P3", ref this.pasteTabName, 64);
-        HelpMarker("The name of the tab these cells come from. It shows in the review's Source column; a phase name such as P3 also helps to find the phase.");
-        ImGui.SameLine();
-        var pasted = this.source is { Kind: "paste" } ? this.source : null;
-        using (ImRaii.Disabled(this.pasteBox.IsBlank || this.jobs.Busy))
-        {
-            if (ImGui.Button("Read the cells"))
-                this.ConfirmReplaceReview("Reading the cells", () => this.StartReadPaste(null));
-            if (pasted != null)
+            if (this.ui.Button("Paste from clipboard"))
             {
-                ImGui.SameLine();
-                if (ImGui.Button("Add as another tab"))
-                    this.ConfirmReplaceReview("Adding a tab", () => this.StartReadPaste(pasted));
-                if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip($"Adds these cells to the {Plural(pasted.Document.Tabs.Count, "tab")} read before ({string.Join(", ", pasted.Document.Tabs.Select(t => t.Name))}).");
+                var text = (ImGui.GetClipboardText() ?? string.Empty).ReplaceLineEndings("\n");
+                this.pasteBox.Set(text);
+                this.separator = ImportPipeline.GuessSeparator(text);
             }
+
+            if (this.ui.Button("Clear##paste", ButtonKind.Plain))
+                this.pasteBox.Set(string.Empty);
         }
+
+        this.ui.Gap(Space.X200);
+        this.ui.Label("Cells");
+        if (this.ui.TextArea(this.ui.S(PasteBoxHeight), size => this.pasteBox.Draw("##pasteBox", size, ImGuiInputTextFlags.AllowTabInput), this.pasteBox.Truncated))
+            this.separator = ImportPipeline.GuessSeparator(this.pasteBox.Text);
+        if (this.pasteBox.Truncated)
+            this.ui.Error("The text is cut: it is too long for the box.");
+        else if (this.pasteBox.Lines > 0)
+            this.ui.Hint($"{Plural(this.pasteBox.Lines, "line")}, {(this.pasteBox.Bytes / 1024.0).ToString("0.0", CultureInfo.InvariantCulture)} KB");
+
+        this.ui.Gap(Space.X300);
+        this.Pair(
+            () =>
+            {
+                this.ui.Label("Columns separated by");
+                using var menu = this.ui.Select("##separator", this.separator == ',' ? "Comma (CSV)" : "Tab (copied from Google Sheets)");
+                if (!menu)
+                    return;
+                if (this.ui.Option("Tab (copied from Google Sheets)", this.separator == '\t'))
+                    this.separator = '\t';
+                if (this.ui.Option("Comma (CSV)", this.separator == ','))
+                    this.separator = ',';
+            },
+            () =>
+            {
+                this.ui.Label("Tab name (optional)", "The name of the tab these cells come from. The review shows it with each entry's cell; a phase name such as P3 also helps to find the phase.");
+                this.ui.Input("##pasteTab", ref this.pasteTabName, 64, "P3");
+            });
+
+        this.ui.Gap(Space.X200);
+        this.ui.Muted(
+            this.source is { Kind: "paste" } pasted
+                ? $"\"Add as another tab\" adds these cells to the {Plural(pasted.Document.Tabs.Count, "tab")} read before ({string.Join(", ", pasted.Document.Tabs.Select(t => t.Name))}). \"Read the cells\" starts over."
+                : "A plan over several tabs: paste one tab at a time, \"Read the cells\" for the first and \"Add as another tab\" for the others.",
+            TextStyle.Caption);
+    }
+
+    /// <summary>Two short fields side by side.</summary>
+    private void Pair(Action first, Action second)
+    {
+        var gap = this.ui.S(Space.X200);
+        var width = MathF.Floor((this.ui.Width - gap) / 2f);
+        var origin = ImGui.GetCursorScreenPos();
+        using (this.ui.Region(width))
+            first();
+        var bottom = ImGui.GetItemRectMax().Y;
+        ImGui.SetCursorScreenPos(origin + new Vector2(width + gap, 0));
+        using (this.ui.Region(width))
+            second();
+        ImGui.SetCursorScreenPos(new Vector2(origin.X, Math.Max(bottom, ImGui.GetItemRectMax().Y)));
+        ImGui.Dummy(Vector2.Zero);
     }
 
     private void StartFetch(GoogleLink link)
@@ -606,7 +677,6 @@ internal sealed partial class ImportWindow : Window, IDisposable
         this.planName = DefaultPlanName(loaded, null);
         this.review = null;
         this.replaceId = null;
-        this.saveMessage = string.Empty;
 
         var data = this.plugin.Data;
         var fight = data.FightForTerritory(this.plugin.Frame.Territory) ?? data.GetFight(this.fightKey) ?? data.GetFight("top") ?? data.FightList.FirstOrDefault();
@@ -622,7 +692,7 @@ internal sealed partial class ImportWindow : Window, IDisposable
         if (loaded.Warning != null)
             this.SetWarning(message + " " + loaded.Warning);
         else
-            this.SetStatus(message, false);
+            this.SetStatus(string.Empty, false); // the Options step says what was loaded
         this.step = Step.Options;
     }
 
@@ -639,11 +709,13 @@ internal sealed partial class ImportWindow : Window, IDisposable
     private void DrawYamlSource()
     {
         var data = this.plugin.Data;
-        ImGui.TextWrapped(
-            "For layouts MitCue cannot read: let any AI chat (ChatGPT, Claude, Gemini, ...) convert the plan, then paste its answer here. " +
-            "The answer is checked like an import: unknown mechanics or actions, and actions your job cannot use at the fight's level, are flagged in the review.");
-        ImGui.Spacing();
-        ImGui.TextColored(ColorAccent, "Step 1: copy the prompt");
+        this.ui.Text(
+            "For layouts MitCue cannot read: let any AI chat (ChatGPT, Claude, Gemini, …) convert the plan, then paste its answer here. " +
+            "The answer is checked like an import: unknown mechanics or actions, and actions your job cannot use at the fight's level, are flagged in the review.",
+            TextStyle.Subhead);
+        this.ui.Gap(Space.X400);
+        this.ui.SectionTitle("1. Copy the prompt");
+        this.ui.Gap(Space.X200);
 
         if (this.promptFightKey.Length == 0 || data.GetFight(this.promptFightKey) == null)
         {
@@ -652,80 +724,82 @@ internal sealed partial class ImportWindow : Window, IDisposable
             this.promptFightKey = fight?.Key ?? string.Empty;
         }
 
-        ImGui.SetNextItemWidth(Scale(260));
-        this.DrawFightCombo("Fight##promptFight", ref this.promptFightKey);
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(Scale(240));
-        this.DrawJobPicker();
+        this.Pair(
+            () =>
+            {
+                this.ui.Label("Fight");
+                this.DrawFightMenu("##promptFight", ref this.promptFightKey);
+            },
+            () =>
+            {
+                this.ui.Label("Jobs");
+                this.DrawJobPicker();
+            });
 
+        this.ui.Gap(Space.X100);
         if (this.source != null)
         {
-            ImGui.Checkbox($"Include the text of {this.source.Describe()}##promptSource", ref this.promptIncludeSource);
-            HelpMarker("The prompt then contains the plan itself (the tabs chosen in Options), so you only paste one thing into the chat. Otherwise paste the plan into the chat after the prompt.");
+            this.ui.Checkbox(
+                $"Include the text of {this.source.Describe()}##promptSource",
+                ref this.promptIncludeSource,
+                "The prompt then contains the plan itself (the tabs chosen in Options), so you only paste one thing into the chat. Otherwise paste the plan into the chat after the prompt.");
         }
         else
         {
-            ImGui.TextDisabled("Tip: load the sheet first (link or paste) to include its text in the prompt; otherwise paste the plan into the chat after the prompt.");
+            this.ui.Muted("Tip: load the sheet first (link or paste) to include its text in the prompt. Otherwise paste the plan into the chat after the prompt.", TextStyle.Caption);
         }
 
+        this.ui.Gap(Space.X200);
         var promptFight = data.GetFight(this.promptFightKey);
-        using (ImRaii.Disabled(promptFight == null || this.promptJobs.Count == 0))
+        using (this.ui.Disabled(promptFight == null || this.promptJobs.Count == 0))
         {
-            if (ImGui.Button("Copy AI prompt") && promptFight != null && this.promptJobs.Count > 0)
+            if (this.ui.Button("Copy AI prompt") && promptFight != null && this.promptJobs.Count > 0)
                 this.CopyPrompt(promptFight);
         }
 
         if (promptFight == null)
         {
-            ImGui.SameLine();
-            ImGui.TextColored(ColorWarning, data.FightList.Count == 0 ? "Fight data is not available in this build." : "Choose a fight.");
+            this.ui.Error(data.FightList.Count == 0 ? "Fight data is not available in this build." : "Choose a fight.");
         }
         else if (this.promptJobs.Count == 0)
         {
-            ImGui.SameLine();
-            ImGui.TextColored(ColorWarning, "Choose at least one job.");
+            this.ui.Error("Choose at least one job.");
         }
         else if (this.promptMessage.Length > 0)
         {
-            ImGui.SameLine();
-            ImGui.TextColoredWrapped(ColorOk, this.promptMessage);
+            this.ui.Gap(Space.X100);
+            this.ui.Notice(Icon.Check, this.promptMessage, this.ui.Colors.Success);
         }
 
-        ImGui.Spacing();
-        ImGui.TextColored(ColorAccent, "Step 2: paste the AI's answer");
-        if (ImGui.Button("Paste from clipboard##yaml"))
-            this.yamlBox.Set((ImGui.GetClipboardText() ?? string.Empty).ReplaceLineEndings("\n"));
-        ImGui.SameLine();
-        if (ImGui.Button("Clear##yaml"))
-            this.yamlBox.Set(string.Empty);
+        this.ui.Gap(Space.X600);
+        this.ui.SectionTitle("2. Paste the answer");
+        this.ui.Gap(Space.X200);
+        using (this.ui.Row())
+        {
+            if (this.ui.Button("Paste from clipboard##yaml"))
+                this.yamlBox.Set((ImGui.GetClipboardText() ?? string.Empty).ReplaceLineEndings("\n"));
+            if (this.ui.Button("Clear##yaml", ButtonKind.Plain))
+                this.yamlBox.Set(string.Empty);
+        }
+
+        this.ui.Gap(Space.X200);
+        this.ui.Label("The AI's answer");
+        this.ui.TextArea(this.ui.S(PasteBoxHeight), size => this.yamlBox.Draw("##yamlBox", size, ImGuiInputTextFlags.AllowTabInput), this.yamlBox.Truncated);
         if (this.yamlBox.Truncated)
-        {
-            ImGui.SameLine();
-            ImGui.TextColored(ColorWarning, "(cut: too long for the box)");
-        }
-
-        var boxHeight = Math.Max(Scale(100), ImGui.GetContentRegionAvail().Y - ImGui.GetFrameHeightWithSpacing() - Scale(6));
-        this.yamlBox.Draw("##yamlBox", new Vector2(-1, boxHeight), ImGuiInputTextFlags.AllowTabInput);
-        using (ImRaii.Disabled(this.yamlBox.IsBlank || this.jobs.Busy))
-        {
-            if (ImGui.Button("Check the YAML and review"))
-                this.ConfirmReplaceReview("Reading the YAML", this.StartParseYaml);
-        }
-
-        ImGui.SameLine();
-        ImGui.TextDisabled("Text around the ```yaml block of the answer is ignored. MitCue plan files (YAML or JSON) can be pasted here too.");
+            this.ui.Error("The text is cut: it is too long for the box.");
+        this.ui.Hint("Text around the ```yaml block of the answer is ignored. MitCue plan files (YAML or JSON) can be pasted here too.");
     }
 
     private void DrawJobPicker()
     {
-        var label = this.promptJobs.Count == 0 ? "(choose jobs)" : string.Join(", ", this.promptJobs);
-        using var combo = ImRaii.Combo("Jobs##promptJobs", label, ImGuiComboFlags.HeightLarge);
-        if (!combo)
+        var label = this.promptJobs.Count == 0 ? "Choose jobs" : string.Join(", ", this.promptJobs);
+        using var menu = this.ui.Select("##promptJobs", label);
+        if (!menu)
             return;
 
         foreach (var role in new[] { Role.Healer, Role.Tank, Role.Melee, Role.PhysicalRanged, Role.Caster })
         {
-            ImGui.TextDisabled(role switch
+            this.ui.OptionGroup(role switch
             {
                 Role.PhysicalRanged => "Physical ranged",
                 Role.Caster => "Caster",
@@ -734,7 +808,7 @@ internal sealed partial class ImportWindow : Window, IDisposable
             foreach (var job in Jobs.All.Where(j => Jobs.RoleOf(j) == role && j is not (Job.BLU or Job.BST)).OrderBy(j => j.ToString(), StringComparer.Ordinal))
             {
                 var on = this.promptJobs.Contains(job);
-                if (ImGui.Checkbox($"{job} ({Jobs.FullName(job)})##pj{(int)job}", ref on))
+                if (this.ui.OptionCheck($"{job} ({Jobs.FullName(job)})##pj{(int)job}", ref on))
                 {
                     if (on)
                         this.promptJobs.Add(job);
@@ -855,7 +929,7 @@ internal sealed partial class ImportWindow : Window, IDisposable
             this.SetStatus(
                 data.FightList.Count == 0
                     ? "Fight data is not available in this build, so the plan cannot be checked."
-                    : $"The plan is for an unknown fight \"{plan.Fight}\". Choose the fight above and try again.",
+                    : $"The plan is for an unknown fight \"{plan.Fight}\". Choose the fight under \"1. Copy the prompt\" and try again.",
                 true);
             return;
         }
@@ -871,153 +945,160 @@ internal sealed partial class ImportWindow : Window, IDisposable
         plan.Source.Imported ??= DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         this.StartReview(model, plan.Name);
-        var errors = model.CountWorst(DiagnosticSeverity.Error);
-        this.SetStatus(
-            $"Read {Plural(plan.Entries.Count, "entry", "entries")} for {fight.Name}" +
-            (errors > 0 ? $"; {Plural(errors, "entry has", "entries have")} errors to fix." : "."),
-            errors > 0);
+        this.SetStatus(string.Empty, false); // the review's title has the counts
     }
 
     // ---- Step 2: options -----------------------------------------------------------------
 
-    private void DrawOptions()
+    private void DrawOptions(Vector2 size)
     {
         var src = this.source!;
         var data = this.plugin.Data;
         var doc = src.Document;
+        using var page = this.ui.Page("##options", size, this.windowClass, this.PageTop, this.stepChanged);
+        if (!page)
+            return;
 
-        // While a job runs (the tab check or the import), the options stay as they are: an import uses the options it
-        // started with, and its result would not match changed ones.
-        var busy = this.jobs.Busy;
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted("Source: " + src.Describe());
-        ImGui.SameLine();
-        using (ImRaii.Disabled(busy))
-        {
-            if (ImGui.SmallButton("Change source"))
-                this.step = Step.Source;
-        }
-
+        this.ui.Muted("Source: " + src.Describe());
         if (src.Note != null)
-            ImGui.TextDisabled(src.Note);
+            this.ui.Muted(src.Note, TextStyle.Caption);
 
         if (data.FightList.Count == 0)
         {
-            ImGui.Spacing();
-            ImGui.TextColoredWrapped(ColorError, "Fight data (data/fights) is not available in this build, so plans cannot be imported yet. See Problems in /mitcue.");
+            this.ui.Gap(Space.X300);
+            this.ui.Banner(Tone.Danger, null, "Fight data (data/fights) is not available in this build, so plans cannot be imported yet. See Problems in /mitcue.").Dispose();
             return;
         }
 
         if (data.GetFight(this.fightKey) == null)
             this.fightKey = (data.GetFight("top") ?? data.FightList[0]).Key;
-        var fight = data.GetFight(this.fightKey)!;
 
-        using (ImRaii.Disabled(busy))
+        // While a job runs (the tab check or the import), the options stay as they are: an import uses the options it
+        // started with, and its result would not match changed ones.
+        var busy = this.jobs.Busy;
+        var key = string.Empty;
+        this.ui.Section(this.windowClass, "Fight", null, () =>
         {
-            ImGui.SetNextItemWidth(Scale(280));
-            if (this.DrawFightCombo("Fight", ref this.fightKey))
+            var fight = data.GetFight(this.fightKey)!;
+            using (this.ui.Disabled(busy))
             {
-                fight = data.GetFight(this.fightKey)!;
-                this.calibrationKey = ImportPipeline.GuessCalibration(fight, doc.Title) ?? string.Empty;
-            }
-        }
-
-        ImGui.SameLine();
-        ImGui.TextDisabled($"level {fight.SyncLevel.ToString(CultureInfo.InvariantCulture)}, {Plural(fight.Mechanics.Count, "mechanic")}");
-
-        // Trial import of everything, for the tab and column lists (again when the fight changes).
-        var key = fight.Key + "|" + this.sourceVersion.ToString(CultureInfo.InvariantCulture);
-        if (this.trial.ShouldStart(key, busy))
-            this.StartAnalysis(src, fight, key);
-
-        ImGui.Spacing();
-        var bottom = ImGui.GetFrameHeightWithSpacing() * 5 + Scale(16);
-        using (var lists = ImRaii.Child("##optionLists", new Vector2(-1, -bottom), false))
-        {
-            if (lists)
-            {
-                using (ImRaii.Disabled(this.jobs.Busy))
+                this.ui.Label("Fight");
+                if (this.DrawFightMenu("##fight", ref this.fightKey))
                 {
-                    this.DrawTabChoices(doc, key);
-                    ImGui.Spacing();
-                    this.DrawColumnChoices();
+                    fight = data.GetFight(this.fightKey)!;
+                    this.calibrationKey = ImportPipeline.GuessCalibration(fight, doc.Title) ?? string.Empty;
                 }
             }
+
+            this.ui.Hint($"Level {fight.SyncLevel.ToString(CultureInfo.InvariantCulture)}, {Plural(fight.Mechanics.Count, "mechanic")}");
+
+            // Trial import of everything, for the tab and column lists (again when the fight changes).
+            key = fight.Key + "|" + this.sourceVersion.ToString(CultureInfo.InvariantCulture);
+            if (this.trial.ShouldStart(key, busy))
+                this.StartAnalysis(src, fight, key);
+        });
+
+        this.ui.Section(this.windowClass, "Tabs", "The tabs of the source that hold your plan.", () =>
+        {
+            using (this.ui.Disabled(this.jobs.Busy))
+                this.DrawTabChoices(doc, key);
+        });
+
+        this.ui.Section(this.windowClass, "Columns", "Whose calls to import. In game you pick which column is yours.", () =>
+        {
+            using (this.ui.Disabled(this.jobs.Busy))
+                this.DrawColumnChoices();
+        });
+
+        this.ui.Section(this.windowClass, "Plan", null, () =>
+        {
+            using (this.ui.Disabled(this.jobs.Busy))
+                this.DrawPlanOptions(data.GetFight(this.fightKey)!);
+        });
+
+        this.ui.Section(this.windowClass, "Not reading it right?", null, () =>
+        {
+            this.ui.Text("An AI chat can convert layouts that MitCue cannot read. The prompt it needs is ready to copy.", TextStyle.Subhead);
+            this.ui.Gap(Space.X200);
+            using (this.ui.Disabled(this.jobs.Busy))
+            {
+                if (this.ui.Button("Use the AI route"))
+                {
+                    this.mode = SourceMode.Yaml;
+                    this.promptFightKey = this.fightKey;
+                    this.promptIncludeSource = true;
+                    this.step = Step.Source;
+                }
+            }
+        });
+    }
+
+    private void DrawOptionsActions()
+    {
+        var data = this.plugin.Data;
+        if (data.GetFight(this.fightKey) is not { } fight || this.source is not { } src)
+            return;
+
+        var (canImport, why) = this.CanImport(data);
+        using (this.ui.Disabled(!canImport || this.jobs.Busy))
+        {
+            if (this.ui.Button("Import and review", ButtonKind.Primary) && canImport)
+                this.ConfirmReplaceReview("Importing again", () => this.StartImport(src, fight));
         }
 
-        ImGui.Separator();
-        using (ImRaii.Disabled(this.jobs.Busy))
-        {
-            ImGui.SetNextItemWidth(Scale(420));
-            if (ImGui.InputText("Plan name", ref this.planName, 200))
-                this.planNameTouched = true;
+        if (!canImport && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            this.ui.Tooltip(why);
 
-            ImGui.SetNextItemWidth(Scale(260));
-            var calibrationLabel = this.calibrationKey.Length == 0 ? "(automatic)" : this.calibrationKey;
-            using var combo = ImRaii.Combo("Calibration preset", calibrationLabel);
-            if (combo)
+        using (this.ui.Disabled(this.jobs.Busy))
+        {
+            if (this.review is { Origin: ReviewOrigin.Importer } && this.ui.Button("Back to the review"))
+                this.step = Step.Review;
+            if (this.ui.Button("Change source", ButtonKind.Plain))
+                this.step = Step.Source;
+        }
+    }
+
+    private void DrawPlanOptions(FightDefinition fight)
+    {
+        this.ui.Label("Plan name");
+        if (this.ui.Input("##planName", ref this.planName, 200))
+            this.planNameTouched = true;
+
+        this.ui.Gap(Space.X300);
+        this.ui.Label("Calibration preset");
+        using (var menu = this.ui.Select("##calibration", this.calibrationKey.Length == 0 ? "Automatic" : this.calibrationKey))
+        {
+            if (menu)
             {
-                if (ImGui.Selectable("(automatic)", this.calibrationKey.Length == 0))
+                if (this.ui.Option("Automatic", this.calibrationKey.Length == 0))
                     this.calibrationKey = string.Empty;
                 foreach (var preset in fight.Calibration.Keys.OrderBy(k => k, StringComparer.Ordinal))
                 {
-                    if (ImGui.Selectable(preset, this.calibrationKey == preset))
+                    if (this.ui.Option(preset, this.calibrationKey == preset))
                         this.calibrationKey = preset;
                 }
             }
         }
 
-        HelpMarker(
+        this.ui.Hint(
             "Sheets write times from the pull or from each phase's start. MitCue fits each phase's start from the rows it recognises; " +
             "for known sheets (e.g. carry_the_clear) measured start times are used when the fit is not possible. Leave it on automatic unless the review shows odd times.");
 
-        using (ImRaii.Disabled(this.jobs.Busy))
+        this.ui.Gap(Space.X300);
+        this.ui.Label("Slashes", SlashesHelp);
+        using (var menu = this.ui.Select("##slashes", SlashLabel(this.slashes)))
         {
-            ImGui.SetNextItemWidth(Scale(260));
-            using var combo = ImRaii.Combo("Slashes", SlashLabel(this.slashes));
-            if (combo)
+            if (menu)
             {
                 foreach (var reading in new[] { SlashReading.Auto, SlashReading.Either, SlashReading.All })
                 {
-                    if (ImGui.Selectable(SlashLabel(reading), this.slashes == reading))
+                    if (this.ui.Option(SlashLabel(reading), this.slashes == reading))
                         this.slashes = reading;
                 }
             }
         }
 
-        HelpMarker(SlashesHelp);
-
-        var (canImport, why) = this.CanImport(data);
-        using (ImRaii.Disabled(!canImport || this.jobs.Busy))
-        {
-            if (ImGui.Button("Import and review >") && canImport)
-                this.ConfirmReplaceReview("Importing again", () => this.StartImport(src, fight));
-        }
-
-        ImGui.SameLine();
-        if (!canImport)
-        {
-            ImGui.TextColored(ColorWarning, why);
-            ImGui.SameLine();
-        }
-
-        using (ImRaii.Disabled(this.jobs.Busy))
-        {
-            if (this.review is { Origin: ReviewOrigin.Importer })
-            {
-                if (ImGui.Button("Back to the review"))
-                    this.step = Step.Review;
-                ImGui.SameLine();
-            }
-
-            if (ImGui.Button("Not reading it right? Use the AI route"))
-            {
-                this.mode = SourceMode.Yaml;
-                this.promptFightKey = fight.Key;
-                this.promptIncludeSource = true;
-                this.step = Step.Source;
-            }
-        }
+        this.ui.Hint("What \"X/Y\" between two actions of one job means.");
     }
 
     /// <summary>
@@ -1032,12 +1113,12 @@ internal sealed partial class ImportWindow : Window, IDisposable
         "The cells of every tab count, whichever tabs and columns you import. The review's notes about the whole import say " +
         "which reading was used.";
 
-    /// <summary>The Slashes choice as the combo shows it.</summary>
+    /// <summary>The Slashes choice as the menu shows it.</summary>
     internal static string SlashLabel(SlashReading reading) => reading switch
     {
-        SlashReading.Either => "either one (TBN/Oblation)",
-        SlashReading.All => "all of them (Soil/Succor)",
-        _ => "(automatic)",
+        SlashReading.Either => "Either one (TBN/Oblation)",
+        SlashReading.All => "All of them (Soil/Succor)",
+        _ => "Automatic",
     };
 
     private (bool Ok, string Why) CanImport(Data.CoreData data)
@@ -1062,92 +1143,121 @@ internal sealed partial class ImportWindow : Window, IDisposable
 
     private void DrawTabChoices(SheetDocument doc, string key)
     {
-        ImGui.TextColored(ColorAccent, "Tabs to import");
+        var c = this.ui.Colors;
         var a = this.analysis;
-        if (a == null && this.trial.Running)
+        if (a == null)
         {
-            ImGui.TextDisabled(AnalysisLabel);
-        }
-        else if (a == null)
-        {
-            if (this.trial.CancelledByPlayer(key))
-                ImGui.TextColored(ColorWarning, "The tab check was cancelled: your tabs and columns were not chosen for you.");
+            if (this.trial.Running)
+            {
+                this.ui.Muted(AnalysisLabel);
+            }
             else
-                ImGui.TextDisabled("The tabs have not been checked yet.");
-            ImGui.SameLine();
-            if (ImGui.SmallButton("Check the tabs"))
-                this.trial.Retry();
+            {
+                using var notice = this.ui.Banner(
+                    this.trial.CancelledByPlayer(key) ? Tone.Warning : Tone.Info,
+                    null,
+                    this.trial.CancelledByPlayer(key) ? "The tab check was cancelled: your tabs and columns were not chosen for you." : "The tabs have not been checked yet.");
+                this.ui.Gap(Space.X150);
+                if (this.ui.Button("Check the tabs", compact: true))
+                    this.trial.Retry();
+            }
+
+            this.ui.Gap(Space.X200);
         }
         else if (!a.Available)
         {
-            ImGui.TextColoredWrapped(ColorWarning, a.Reason ?? "The tabs could not be analysed.");
+            this.ui.Banner(Tone.Warning, null, a.Reason ?? "The tabs could not be analysed.").Dispose();
+            this.ui.Gap(Space.X200);
             if (!this.tabsTouched)
             {
-                ImGui.TextDisabled(this.defaultTabsBasis != null
+                this.ui.Muted(this.defaultTabsBasis != null
                     ? $"Chosen from the tabs' header rows: {this.defaultTabsBasis}. Tick other tabs if your plan continues there."
                     : "Every tab with content is ticked: untick the tabs that are not part of your plan, so the AI prompt holds each call once.");
+                this.ui.Gap(Space.X200);
             }
         }
 
         var repeated = a is { Available: true } ? a.RepeatedTabs(this.selectedTabs) : new Dictionary<string, string>();
-        using var table = ImRaii.Table("##tabs", 4, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp);
-        if (!table)
-            return;
-
-        ImGui.TableSetupColumn("Tab", ImGuiTableColumnFlags.WidthStretch, 2f);
-        ImGui.TableSetupColumn("Rows", ImGuiTableColumnFlags.WidthFixed, Scale(60));
-        ImGui.TableSetupColumn("Plan entries", ImGuiTableColumnFlags.WidthFixed, Scale(90));
-        ImGui.TableSetupColumn("Columns found", ImGuiTableColumnFlags.WidthStretch, 3f);
-        ImGui.TableHeadersRow();
-
-        for (var i = 0; i < doc.Tabs.Count; i++)
+        using (this.ui.Card(this.windowClass, flush: true))
         {
-            var tab = doc.Tabs[i];
-            var stats = a?.Tabs.FirstOrDefault(t => string.Equals(t.Name, tab.Name, StringComparison.OrdinalIgnoreCase));
-            using var id = ImRaii.PushId(i);
-            ImGui.TableNextRow();
-            ImGui.TableNextColumn();
-            var on = this.selectedTabs.Contains(tab.Name);
-            if (ImGui.Checkbox(tab.Name + "##tab", ref on))
+            // Tab, rows, entries, columns: the numbers end at their column's end.
+            var pad = this.ui.S(Space.X200);
+            var gap = this.ui.S(Space.X200);
+            var inner = this.ui.Width - (2 * pad);
+            var rows = MathF.Ceiling(this.ui.Measure("Rows", TextStyle.Label).X);
+            var entries = MathF.Ceiling(this.ui.Measure("Entries", TextStyle.Label).X);
+            var name = MathF.Floor((inner - rows - entries - (3 * gap)) * 0.48f);
+            var rowsAt = name + gap;
+            var entriesAt = rowsAt + rows + gap;
+            var foundAt = entriesAt + entries + gap;
+            var found = inner - foundAt;
+            this.ui.TableHeader(pad, [("Tab", 0), ("Rows", rowsAt), ("Entries", entriesAt), ("Columns found", foundAt)], first: true);
+            for (var i = 0; i < doc.Tabs.Count; i++)
             {
-                if (on)
-                    this.selectedTabs.Add(tab.Name);
-                else
-                    this.selectedTabs.Remove(tab.Name);
-                this.tabsTouched = true;
-                this.ApplyDefaultColumns();
-            }
+                var tab = doc.Tabs[i];
+                var stats = a?.Tabs.FirstOrDefault(t => string.Equals(t.Name, tab.Name, StringComparison.OrdinalIgnoreCase));
+                using var id = ImRaii.PushId(i);
+                if (i > 0)
+                    this.ui.Hairline();
+                var at = ImGui.GetCursorScreenPos() + new Vector2(pad, this.ui.S(Space.X050));
+                ImGui.SetCursorScreenPos(at);
+                var on = this.selectedTabs.Contains(tab.Name);
+                var linked = this.source?.LinkedTab != null && doc.Tabs.Count > 1 && string.Equals(this.source.LinkedTab, tab.Name, StringComparison.OrdinalIgnoreCase);
+                using (this.ui.Region(name))
+                {
+                    if (this.ui.Checkbox(tab.Name + "##tab", ref on, linked ? "Your link points here" : null))
+                    {
+                        if (on)
+                            this.selectedTabs.Add(tab.Name);
+                        else
+                            this.selectedTabs.Remove(tab.Name);
+                        this.tabsTouched = true;
+                        this.ApplyDefaultColumns();
+                    }
+                }
 
-            if (this.source?.LinkedTab != null && string.Equals(this.source.LinkedTab, tab.Name, StringComparison.OrdinalIgnoreCase) && doc.Tabs.Count > 1)
-            {
-                ImGui.SameLine();
-                ImGui.TextDisabled("(your link)");
-            }
+                // Every cell starts beside the first line of the tab's name, which stands 2 lower with a hint, and 6 higher
+                // when it needs more lines. A list of columns that needs more lines makes the row higher.
+                var bottom = ImGui.GetItemRectMax().Y;
+                var wrapped = !linked && bottom - at.Y > this.ui.S(Sizes.Control) + 1;
+                var first = at.Y + this.ui.S(linked ? Space.X150 + 2 : wrapped ? Space.X050 + 2 : Space.X150);
+                var known = stats != null && a!.Available;
+                Number(rowsAt + rows, (stats?.NonEmptyRows ?? SheetText.NonEmptyRows(tab)).ToString(CultureInfo.InvariantCulture), c.Ink);
+                Number(entriesAt + entries, known ? stats!.Entries.ToString(CultureInfo.InvariantCulture) : "?", known ? c.Ink : c.InkSecondary);
+                var text = stats is { Columns.Count: > 0 } ? string.Join(", ", stats.Columns) : a is { Available: true } ? "No plan rows found" : string.Empty;
+                if (text.Length > 0)
+                {
+                    var height = this.ui.Measure(text, TextStyle.Subhead, found).Y;
+                    this.ui.Block(new Vector2(at.X + foundAt, first), text, TextStyle.Subhead, stats is { Columns.Count: > 0 } ? c.Ink : c.InkSecondary, found);
+                    bottom = Math.Max(bottom, first + height + this.ui.S(Space.X100));
+                }
 
-            ImGui.TableNextColumn();
-            ImGui.TextUnformatted((stats?.NonEmptyRows ?? SheetText.NonEmptyRows(tab)).ToString(CultureInfo.InvariantCulture));
-            ImGui.TableNextColumn();
-            if (stats != null && a!.Available)
-                ImGui.TextUnformatted(stats.Entries.ToString(CultureInfo.InvariantCulture));
-            else
-                ImGui.TextDisabled("?");
-            ImGui.TableNextColumn();
-            if (stats is { Columns.Count: > 0 })
-                ImGui.TextUnformatted(string.Join(", ", stats.Columns));
-            else if (a is { Available: true })
-                ImGui.TextDisabled("no plan rows found");
-            if (on && repeated.TryGetValue(tab.Name, out var other))
-                ImGui.TextColored(ColorWarning, $"Repeats most calls of \"{other}\": choose one of them to avoid duplicates.");
+                ImGui.SetCursorScreenPos(new Vector2(at.X, bottom));
+                if (on && repeated.TryGetValue(tab.Name, out var other))
+                {
+                    using (this.ui.Region(inner))
+                        this.ui.Notice(Icon.Warning, $"Repeats most calls of \"{other}\": choose one of them to avoid duplicates.", c.Warning);
+                    bottom = ImGui.GetItemRectMax().Y + this.ui.S(Space.X100);
+                }
+
+                ImGui.SetCursorScreenPos(new Vector2(at.X - pad, bottom));
+                this.ui.Gap(Space.X050);
+
+                void Number(float end, string value, Vector4 color) =>
+                    this.ui.TextAt(new Vector2(at.X + end - this.ui.Measure(value, TextStyle.Subhead).X, first), value, TextStyle.Subhead, color);
+            }
         }
+
+        if (this.selectedTabs.Count == 0)
+            this.ui.Error("Choose at least one tab.");
     }
 
     private void DrawColumnChoices()
     {
-        ImGui.TextColored(ColorAccent, "Columns to import (whose calls)");
         var a = this.analysis;
         if (a is not { Available: true })
         {
-            ImGui.TextDisabled("Columns are found during the import; every column is imported.");
+            this.ui.Muted("Columns are found during the import; every column is imported.");
             return;
         }
 
@@ -1155,37 +1265,65 @@ internal sealed partial class ImportWindow : Window, IDisposable
         var anyone = a.AnyoneColumnsIn(this.selectedTabs);
         if (columns.Count == 0 && anyone.Count == 0)
         {
-            ImGui.TextDisabled("No columns with calls in the chosen tabs.");
+            this.ui.Muted("No columns with calls in the chosen tabs.");
             return;
         }
 
+        this.ui.Muted("The number is how many entries a column has. Tip: also import your co-healer's column to see their calls, dimmed.", TextStyle.Caption);
+        this.ui.Gap(Space.X100);
         var job = this.plugin.Frame.Job;
         var mine = ImportAnalysis.PlayerColumns(columns, job, this.plugin.Config.DefaultSlot).Select(c => c.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        ImGui.TextDisabled("A plan can hold every player's calls; in game you pick which column is yours. Tip: also import your co-healer's column to see their calls (dimmed).");
-        foreach (var column in columns)
+
+        // Side by side when there are many: LPDU's sheet for TOP has 26.
+        var gap = this.ui.S(Space.X400);
+        var origin = ImGui.GetCursorScreenPos();
+        var across = columns.Count > 4 && this.ui.Width >= this.ui.S(520) ? 2 : 1;
+        var cell = MathF.Floor((this.ui.Width - ((across - 1) * gap)) / across);
+        var bottom = origin.Y;
+        var top = origin.Y;
+        for (var i = 0; i < columns.Count; i++)
         {
+            var column = columns[i];
+            if (i % across == 0)
+                top = bottom;
+            var at = new Vector2(origin.X + ((i % across) * (cell + gap)), top);
+            var count = a.EntriesOf(column.Key, this.selectedTabs).ToString(CultureInfo.InvariantCulture);
+            var countWidth = this.ui.Measure(count, TextStyle.Subhead).X;
+            var isMine = mine.Contains(column.Key);
+            var end = countWidth + this.ui.S(Space.X150) + (isMine ? this.ui.StatusWidth("You", null) + this.ui.S(Space.X100) : 0);
             var on = this.selectedColumns.Contains(column.Key);
-            var label = AssigneeLabel(column) + " - " + Plural(a.EntriesOf(column.Key, this.selectedTabs), "entry", "entries");
-            if (ImGui.Checkbox(label + "##col" + column.Key, ref on))
+            ImGui.SetCursorScreenPos(at);
+            using (this.ui.Region(cell - end))
             {
-                if (on)
-                    this.selectedColumns.Add(column.Key);
-                else
-                    this.selectedColumns.Remove(column.Key);
-                this.columnsTouched = true;
-                this.UpdateDefaultPlanName();
+                if (this.ui.Checkbox(AssigneeLabel(column) + "##col" + column.Key, ref on))
+                {
+                    if (on)
+                        this.selectedColumns.Add(column.Key);
+                    else
+                        this.selectedColumns.Remove(column.Key);
+                    this.columnsTouched = true;
+                    this.UpdateDefaultPlanName();
+                }
             }
 
-            if (mine.Contains(column.Key))
-            {
-                ImGui.SameLine();
-                ImGui.TextColored(ColorOk, job != Job.None ? $"(you: {job})" : "(your slot)");
-            }
+            bottom = Math.Max(bottom, ImGui.GetItemRectMax().Y);
+            var middle = MathF.Floor((ImGui.GetItemRectMin().Y + ImGui.GetItemRectMax().Y - this.ui.S(20)) / 2f);
+            this.ui.TextAt(new Vector2(at.X + cell - countWidth, middle), count, TextStyle.Subhead, this.ui.Colors.InkSecondary);
+            if (isMine)
+                this.ui.StatusAt(new Vector2(at.X + cell - end + this.ui.S(Space.X150), middle), Tone.Info, "You");
         }
+
+        ImGui.SetCursorScreenPos(new Vector2(origin.X, bottom));
+        ImGui.Dummy(Vector2.Zero);
+        if (columns.Count > 0 && this.ChosenColumns().Count == 0)
+            this.ui.Error("Choose at least one column.");
 
         // A column for anyone ("Extras") is no player's: its calls are for the jobs they name, always imported.
         foreach (var (header, entries) in anyone)
-            ImGui.TextDisabled($"Always imported: {header} - {Plural(entries, "call")} for the jobs they name");
+        {
+            this.ui.Gap(Space.X100);
+            this.ui.Muted($"Always imported: {header}, {Plural(entries, "call")} for the jobs they name");
+        }
     }
 
     private static string AssigneeLabel(Assignee a)
@@ -1307,12 +1445,6 @@ internal sealed partial class ImportWindow : Window, IDisposable
 
                 var model = new ReviewModel(plan, fight, data.Actions, data.ActionsLoaded, ReviewOrigin.Importer, result.Diagnostics, result.PhaseZeros, result.PhaseSpread);
                 this.StartReview(model, plan.Name);
-                var errors = model.CountWorst(DiagnosticSeverity.Error);
-                var warnings = model.CountWorst(DiagnosticSeverity.Warning);
-                this.SetStatus(
-                    $"Imported {Plural(plan.Entries.Count, "entry", "entries")}" +
-                    (errors + warnings > 0 ? $": {errors.ToString(CultureInfo.InvariantCulture)} with errors, {warnings.ToString(CultureInfo.InvariantCulture)} with warnings. Check them below." : ". Check them below."),
-                    false);
             },
             ex => this.SetStatus(ImportPipeline.Explain(ex, "The sheet importer"), true));
     }
@@ -1358,20 +1490,20 @@ internal sealed partial class ImportWindow : Window, IDisposable
         string.Join('\u0002', tabs.Order(StringComparer.OrdinalIgnoreCase)),
         string.Join('\u0002', columns.Order(StringComparer.OrdinalIgnoreCase)));
 
-    private bool DrawFightCombo(string label, ref string key)
+    private bool DrawFightMenu(string id, ref string key)
     {
         var fights = this.plugin.Data.FightList;
         var currentKey = key;
         var current = fights.FirstOrDefault(f => string.Equals(f.Key, currentKey, StringComparison.OrdinalIgnoreCase));
         var changed = false;
-        using var combo = ImRaii.Combo(label, current?.Name ?? "(choose a fight)");
-        if (!combo)
+        using var menu = this.ui.Select(id, current?.Name ?? "Choose a fight");
+        if (!menu)
             return false;
         var here = this.plugin.Data.FightForTerritory(this.plugin.Frame.Territory);
         foreach (var fight in fights)
         {
             var text = fight == here ? $"{fight.Name} (this zone)" : fight.Name;
-            if (ImGui.Selectable($"{text}##{fight.Key}", fight == current) && fight != current)
+            if (this.ui.Option($"{text}##{fight.Key}", fight == current) && fight != current)
             {
                 key = fight.Key;
                 changed = true;
@@ -1383,101 +1515,127 @@ internal sealed partial class ImportWindow : Window, IDisposable
 
     // ---- Step 4: save --------------------------------------------------------------------
 
-    private void DrawSave()
+    private void DrawSave(Vector2 size)
     {
         var model = this.review!;
         var plan = model.Plan;
         var fight = model.Fight;
-        var store = this.plugin.Plans;
-        var job = this.plugin.Frame.Job;
+        using var page = this.ui.Page("##save", size, this.windowClass, this.PageTop, this.stepChanged);
+        if (!page)
+            return;
 
-        ImGui.SetNextItemWidth(Scale(420));
-        var name = plan.Name;
-        if (ImGui.InputText("Plan name##save", ref name, 200))
-            plan.Name = name;
-
-        var columns = plan.Assignees.Count > 0 ? string.Join(", ", plan.Assignees.Select(AssigneeLabel)) : "none (by job/slot only)";
-        ImGui.TextWrapped($"{Plural(plan.Entries.Count, "entry", "entries")} for {fight.Name}. Columns: {columns}.");
-        if (job != Job.None)
-        {
-            // Counted the way the overlay selects them, with the column choice the plan is saved with.
-            var choice = this.ColumnChoiceFor(model);
-            var (applies, warning) = AppliesLine(choice, job);
-            ImGui.TextColored(warning ? ColorWarning : ColorOk, applies);
-            if (choice.Save)
-            {
-                ImGui.TextDisabled(
-                    $"Your calls are in the columns {string.Join(", ", choice.Columns)}, so the plan is saved with \"{ImportColumns.Describe(choice.Mapping, job)}\" as your column " +
-                    "(change it in /mitcue > Plans).");
-            }
-            else if (choice.Missed > 0)
-            {
-                // A kept choice, or the job's column when no single choice has every call without another column's (a
-                // general column of the job next to several tank-pair columns: the pair's calls are left out rather than
-                // showing every pair's calls).
-                var whose = choice.Kept ? "Your column choice for the plan this replaces" : "The column the plan gets for you";
-                ImGui.TextColoredWrapped(
-                    ColorWarning,
-                    $"{whose} ({ImportColumns.Describe(choice.Mapping, job)}) leaves out {Plural(choice.Missed, "of your calls", "of your calls")} " +
-                    $"(in {string.Join(", ", choice.MissedIn)}): after saving, check \"My column\" in /mitcue > Plans.");
-            }
-        }
-
+        this.ui.Muted($"{Plural(plan.Entries.Count, "entry", "entries")} for {fight.Name}");
         var errors = model.CountWorst(DiagnosticSeverity.Error);
         if (errors > 0)
         {
-            ImGui.TextColoredWrapped(
-                ColorWarning,
+            this.ui.Gap(Space.X300);
+            this.ui.Banner(
+                Tone.Warning,
+                null,
                 $"{Plural(errors, "entry has", "entries have")} errors: entries with an unknown mechanic are skipped and unknown actions are not tracked. " +
-                "Fix them in the review, or save anyway.");
+                "Fix them in the review, or save anyway.").Dispose();
         }
 
-        ImGui.Spacing();
+        // The calls first: whether the plan has any for the player should be seen before it is saved.
+        this.ui.Section(this.windowClass, "Your calls", null, () => this.DrawSaveCalls(model));
+        this.ui.Section(this.windowClass, "Plan", null, () => this.DrawSavePlan(model));
+    }
+
+    private void DrawSaveActions()
+    {
+        var model = this.review!;
+        using (this.ui.Disabled(this.jobs.Busy || model.Plan.Entries.Count == 0))
+        {
+            if (this.ui.Button("Save plan", ButtonKind.Primary))
+            {
+                this.SavePlan(model, this.plugin.Frame.Job);
+                return;
+            }
+        }
+
+        if (this.ui.Button("Back to the review", ButtonKind.Plain))
+            this.step = Step.Review;
+    }
+
+    private void DrawSavePlan(ReviewModel model)
+    {
+        var plan = model.Plan;
+        this.ui.Label("Plan name");
+        var name = plan.Name;
+        if (this.ui.Input("##saveName", ref name, 200))
+            plan.Name = name;
 
         // Replace an earlier import of the same source, so re-imports keep the active-plan and column settings.
-        var replaceable = store.All
-            .Where(p => !p.IsReadOnly && string.Equals(p.Plan.Fight, fight.Key, StringComparison.OrdinalIgnoreCase) && SameSource(p.Plan.Source, plan.Source))
+        var replaceable = this.plugin.Plans.All
+            .Where(p => !p.IsReadOnly && string.Equals(p.Plan.Fight, model.Fight.Key, StringComparison.OrdinalIgnoreCase) && SameSource(p.Plan.Source, plan.Source))
             .ToList();
         if (this.replaceId != null && replaceable.All(p => p.Id != this.replaceId))
             this.replaceId = null;
         if (replaceable.Count > 0)
         {
             var current = replaceable.FirstOrDefault(p => p.Id == this.replaceId);
-            ImGui.SetNextItemWidth(Scale(420));
-            using (var combo = ImRaii.Combo("Save as", current == null ? "a new plan" : $"replace \"{current.DisplayName}\""))
+            this.ui.Gap(Space.X300);
+            this.ui.Label("Save as");
+            using (var menu = this.ui.Select("##saveAs", current == null ? "A new plan" : $"Replace \"{current.DisplayName}\""))
             {
-                if (combo)
+                if (menu)
                 {
-                    if (ImGui.Selectable("a new plan", current == null))
+                    if (this.ui.Option("A new plan", current == null))
                         this.replaceId = null;
                     foreach (var p in replaceable)
                     {
-                        if (ImGui.Selectable($"replace \"{p.DisplayName}\" ({Plural(p.Plan.Entries.Count, "entry", "entries")})##{p.Id}", current == p))
+                        if (this.ui.Option($"Replace \"{p.DisplayName}\" ({Plural(p.Plan.Entries.Count, "entry", "entries")})##{p.Id}", current == p))
                             this.replaceId = p.Id;
                     }
                 }
             }
 
-            HelpMarker("You imported this sheet before. Replacing that plan keeps its place as your active plan and your column choice.");
+            this.ui.Hint("You imported this sheet before. Replacing that plan keeps its place as your active plan and your column choice.");
         }
 
-        if (job != Job.None)
-            ImGui.Checkbox($"Make it my active plan for {fight.Name} as {job}", ref this.setActive);
-        else
-            ImGui.TextDisabled("Switch to a combat job to make it your active plan right away (or choose it later in /mitcue > Plans).");
+        this.ui.Gap(Space.X300);
+        this.ui.Label("Columns");
+        this.ui.Text(plan.Assignees.Count > 0 ? string.Join(", ", plan.Assignees.Select(AssigneeLabel)) : "None (by job and slot only)", TextStyle.Subhead);
+    }
 
-        ImGui.Spacing();
-        if (ImGui.Button("< Back to the review"))
-            this.step = Step.Review;
-        ImGui.SameLine();
-        using (ImRaii.Disabled(this.jobs.Busy || plan.Entries.Count == 0))
+    private void DrawSaveCalls(ReviewModel model)
+    {
+        var job = this.plugin.Frame.Job;
+        if (job == Job.None)
         {
-            if (ImGui.Button("Save plan"))
-                this.SavePlan(model, job);
+            this.ui.Text("Switch to a combat job to make it your active plan right away (or choose it later in /mitcue > Plans).", TextStyle.Subhead);
+            return;
         }
 
-        if (this.saveMessage.Length > 0)
-            ImGui.TextColoredWrapped(ColorError, this.saveMessage);
+        // Counted the way the overlay selects them, with the column choice the plan is saved with.
+        var c = this.ui.Colors;
+        var choice = this.ColumnChoiceFor(model);
+        var (applies, warning) = AppliesLine(choice, job);
+        this.ui.Notice(warning ? Icon.Warning : Icon.Check, applies, warning ? c.Warning : c.Success, TextStyle.Subhead);
+        if (choice.Save)
+        {
+            this.ui.Gap(Space.X100);
+            this.ui.Muted(
+                $"Your calls are in the columns {string.Join(", ", choice.Columns)}, so the plan is saved with \"{ImportColumns.Describe(choice.Mapping, job)}\" as your column " +
+                "(change it in /mitcue > Plans).");
+        }
+        else if (choice.Missed > 0)
+        {
+            // A kept choice, or the job's column when no single choice has every call without another column's (a
+            // general column of the job next to several tank-pair columns: the pair's calls are left out rather than
+            // showing every pair's calls).
+            var whose = choice.Kept ? "Your column choice for the plan this replaces" : "The column the plan gets for you";
+            this.ui.Gap(Space.X100);
+            this.ui.Notice(
+                Icon.Warning,
+                $"{whose} ({ImportColumns.Describe(choice.Mapping, job)}) leaves out {Plural(choice.Missed, "of your calls", "of your calls")} " +
+                $"(in {string.Join(", ", choice.MissedIn)}): after saving, check \"My column\" in /mitcue > Plans.",
+                c.Warning,
+                TextStyle.Subhead);
+        }
+
+        this.ui.Gap(Space.X200);
+        this.ui.Checkbox($"Make it my active plan for {model.Fight.Name} as {job}", ref this.setActive);
     }
 
     /// <summary>
@@ -1564,8 +1722,10 @@ internal sealed partial class ImportWindow : Window, IDisposable
 
         if (!store.Save(plan, out var error))
         {
-            this.saveMessage = "The plan was not saved: " + (error ?? "unknown error") +
-                               (error != null && error.StartsWith("Not implemented", StringComparison.Ordinal) ? " Saving plans is not available in this build yet." : string.Empty);
+            this.SetStatus(
+                "The plan was not saved: " + (error ?? "unknown error") +
+                (error != null && error.StartsWith("Not implemented", StringComparison.Ordinal) ? " Saving plans is not available in this build yet." : string.Empty),
+                true);
             return;
         }
 
@@ -1604,7 +1764,6 @@ internal sealed partial class ImportWindow : Window, IDisposable
         this.selectedTabs.Clear();
         this.selectedColumns.Clear();
         this.replaceId = null;
-        this.saveMessage = string.Empty;
         this.promptMessage = string.Empty;
         this.columnChoice = null;
         this.defaultTabsBasis = null;

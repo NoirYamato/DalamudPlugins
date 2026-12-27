@@ -200,7 +200,7 @@ internal sealed class EncounterSession
     /// <summary>Other columns' reminders to display, ordered by press time.</summary>
     public IReadOnlyList<Reminder> VisibleOthers { get; private set; } = NoReminders;
 
-    /// <summary>Recent syncs for the Debug tab.</summary>
+    /// <summary>Recent syncs for the Debug page.</summary>
     public RingBuffer<SyncResult> Syncs { get; } = new(20);
 
     /// <summary>Number of timeline jumps forwarded to the scheduler.</summary>

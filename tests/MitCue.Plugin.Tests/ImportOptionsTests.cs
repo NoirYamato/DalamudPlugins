@@ -11,9 +11,9 @@ namespace MitCue.PluginTests;
 public class ImportOptionsTests
 {
     [Theory]
-    [InlineData(SlashReading.Auto, "(automatic)")]
-    [InlineData(SlashReading.Either, "either one (TBN/Oblation)")]
-    [InlineData(SlashReading.All, "all of them (Soil/Succor)")]
+    [InlineData(SlashReading.Auto, "Automatic")]
+    [InlineData(SlashReading.Either, "Either one (TBN/Oblation)")]
+    [InlineData(SlashReading.All, "All of them (Soil/Succor)")]
     public void SlashChoices_AreLabelledWithAnExample(SlashReading reading, string label) => Assert.Equal(label, ImportWindow.SlashLabel(reading));
 
     [Fact]

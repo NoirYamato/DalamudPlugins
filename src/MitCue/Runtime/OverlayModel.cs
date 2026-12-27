@@ -261,8 +261,6 @@ internal sealed class OverlayModel
     private static bool IsShown(Reminder r, bool trackDoneMissed) =>
         trackDoneMissed || r.State is not (ReminderState.Done or ReminderState.Missed);
 
-
-
     private void FillSample(Configuration config, GameData gameData)
     {
         if (this.sample.Count == 0)
@@ -277,9 +275,10 @@ internal sealed class OverlayModel
             this.sample.Add(SampleRow(gameData, 7432, "Wave Cannon", "on MT", ReminderState.Upcoming, 11.0));
         }
 
-        this.FightShort = "SAMPLE";
-        this.PlanName = "Sample plan";
-        this.PhaseName = "drag to position";
+        // The overlay's header says that these are samples.
+        this.FightShort = string.Empty;
+        this.PlanName = string.Empty;
+        this.PhaseName = null;
         this.Mode = SessionMode.Running;
         this.TimelineTime = 0;
         this.Countdown = 0;

@@ -305,10 +305,10 @@ internal sealed class PlanStore
                 var assignees = plan.Assignees;
                 var columns = slots.Select(slot => assignees.FirstOrDefault(a => (a.Job is null or Job.None) && Slots.TryNormalize(a.Slot, out var s) && s == slot)?.Key).ToList();
                 message += slots.Count == 0
-                    ? $" It has no calls for {job}: choose it in the table above for the job it is for."
+                    ? $" It has no calls for {job}: choose it under \"Active plans\" for the job it is for."
                     : this.config.DefaultSlot != null && columns.TrueForAll(c => c != null)
-                        ? $" It has calls for {job} only in slot {string.Join(" or ", slots)}: choose it in the table above for {job}, then its column {string.Join(" or ", columns.Select(c => $"\"{c}\""))} under \"My column\"."
-                        : $" It has calls for {job} only in slot {string.Join(" or ", slots)}: set \"My usual party slot\" in the General tab, then choose it in the table above to use it.";
+                        ? $" It has calls for {job} only in slot {string.Join(" or ", slots)}: choose it under \"Active plans\" for {job}, then its column {string.Join(" or ", columns.Select(c => $"\"{c}\""))} under \"My column\"."
+                        : $" It has calls for {job} only in slot {string.Join(" or ", slots)}: set \"My usual party slot\" in General, then choose it under \"Active plans\" to use it.";
             }
             else
             {
@@ -317,7 +317,7 @@ internal sealed class PlanStore
                 var active = this.ActivePlanFor(plan.Fight, job);
                 message += active?.Id == plan.Id
                     ? $" It is your active plan for {fightName} as {job}."
-                    : $" Your active plan for {fightName} as {job} stays \"{active?.DisplayName ?? "none"}\": choose this one in the table above to use it.";
+                    : $" Your active plan for {fightName} as {job} stays \"{active?.DisplayName ?? "none"}\": choose this one under \"Active plans\" to use it.";
             }
         }
 
@@ -461,7 +461,7 @@ internal sealed class PlanStore
     /// </summary>
     /// <remarks>
     /// A plan the user imports (or receives as a share code) replaces a bundled plan only when they choose it: the import
-    /// window's "Make it my active plan" and the share-code import's checkbox do that, and so does the Plans tab. So a
+    /// window's "Make it my active plan" and the share-code import's checkbox do that, and so does the Plans page. So a
     /// White Mage who imports the co-healer's LPDU share code to look at it keeps NoirMit - WHM. TEA's only bundled plan
     /// (LPDU's TEA sheet) is opt-in (<see cref="OptInBundled"/>): no job gets it unchosen. Where no bundled plan covers the
     /// job (DMU ships none, TEA's is opt-in), the user's own plan is the automatic one. While the settings are still at
@@ -579,7 +579,7 @@ internal sealed class PlanStore
     /// <param name="plan">The plan.</param>
     /// <param name="job">The player's job.</param>
     /// <param name="party">
-    /// The jobs in the player's party when known (the live session, the Plans tab's row of the current job): the
+    /// The jobs in the player's party when known (the live session, the Plans page's row of the current job): the
     /// suggestion then follows the team composition the party plays (<see cref="ColumnSuggestion.JobColumn"/>).
     /// </param>
     public PlayerMapping MappingFor(MitPlan plan, Job job, IReadOnlyCollection<Job>? party = null)
@@ -625,7 +625,7 @@ internal sealed class PlanStore
 
     /// <summary>
     /// The automatic column choice and its unknown slot for a plan and job, cached: they read every entry of the plan a few
-    /// times and the Plans tab asks for them every frame. Kept until the plans change (stored plans are replaced, not edited
+    /// times and the Plans page asks for them every frame. Kept until the plans change (stored plans are replaced, not edited
     /// in place), the configured slot or the party does.
     /// </summary>
     private (MitPlan Plan, PlayerMapping Mapping, UnknownSeat? Seat) Suggested(MitPlan plan, Job job, IReadOnlyCollection<Job>? party)

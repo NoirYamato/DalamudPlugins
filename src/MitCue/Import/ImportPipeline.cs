@@ -300,7 +300,7 @@ internal static class ImportPipeline
         return ex switch
         {
             ImportStepException step => step.Message,
-            NotImplementedException => $"{what} is not available in this build of MitCue yet (that part is still being written). The AI route (\"Paste plan YAML\") works without it.",
+            NotImplementedException => $"{what} is not available in this build of MitCue yet (that part is still being written). The AI route works without it.",
             FormatException format => format.Message,
             OperationCanceledException => "Cancelled.",
             _ => $"{what} failed: {ex.GetType().Name}: {ex.Message}",

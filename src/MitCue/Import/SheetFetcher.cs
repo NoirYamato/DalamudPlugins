@@ -116,7 +116,7 @@ internal sealed class SheetFetcher : IDisposable
     private const string SheetSizeHelp = "Large images in the file count too: remove them, or copy the cells and use \"Paste cells\".";
 
     private const string DocSizeHelp =
-        "Images in the document count too: copy the document's text into the AI route (\"Paste plan YAML\": copy the prompt, then paste the text after it) instead.";
+        "Images in the document count too: copy the document's text into the AI route (copy the prompt, then paste the text after it) instead.";
 
     private static readonly string[] LoginMarkers =
     [

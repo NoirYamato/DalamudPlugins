@@ -3280,7 +3280,7 @@ public sealed partial class PlanImporter
             if (earlierMoved)
                 which.Add("is pressed later too");
             var earlier = $"the {move.EarlierAction.Name} at {move.Earlier.Entry.Mechanic}" + (which.Count > 0 ? ", which " + string.Join(" and ", which) : string.Empty);
-            var when = !move.AtLate ? $"so that its NOW cue comes when {move.Action.Name} is ready again"
+            var when = !move.AtLate ? $"so that its Now cue comes when {move.Action.Name} is ready again"
                 : move.Before is { } last ? $"just before the {last.Action.Name} at {last.Entry.Mechanic}, which is pressed last, once {move.Action.Name} is ready again"
                 : move.Lead is { Lead: { } lead } ? $"as late as the {ImportText.Seconds(lead)} s lead of {move.Lead.Name} allows, once {move.Action.Name} is ready again"
                 : $"as late as \"(Late)\" would press it, once {move.Action.Name} is ready again";

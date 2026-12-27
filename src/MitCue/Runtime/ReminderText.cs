@@ -20,7 +20,7 @@ internal sealed class ReminderLabels
     /// <summary>"on MT · after the 1st stack", or null.</summary>
     public string? TargetAndNote { get; init; }
 
-    /// <summary>Resource the action needs ("Lily"), for the "no …" warning.</summary>
+    /// <summary>Resource the action needs ("Lily"), for the "No Lily" warning.</summary>
     public string? Resource { get; init; }
 
     /// <summary>Column/slot/job tag for other assignees' reminders ("H2"), or null.</summary>

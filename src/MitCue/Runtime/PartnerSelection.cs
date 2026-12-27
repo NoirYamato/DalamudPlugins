@@ -5,7 +5,7 @@ using MitCue.Core.Plans;
 namespace MitCue.Runtime;
 
 /// <summary>
-/// The calls shown dimmed next to the player's own when "Also show my co-healer's calls" is on (DESIGN D5: own calls
+/// The calls shown dimmed next to the player's own when "Show my co-healer's calls" is on (DESIGN D5: own calls
 /// only, the co-healer's calls optional): the entries of the plan's other columns of the player's role, i.e. the
 /// co-healer for a healer, the co-tank for a tank and the other DPS for a DPS. Columns for the player's own seat in
 /// another team composition (LPDU's "H2 SGE" for the H2 Scholar, or the player's job in another tank pair) are not a

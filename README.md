@@ -29,7 +29,7 @@ against real pulls yet, and it moves the fight clock by 1 s at most.
 
 More documentation: [docs/INSTALL.md](docs/INSTALL.md) (installing, updating, files),
 [docs/PLUGIN.md](docs/PLUGIN.md) (how the plugin works, in-game test checklist),
-[docs/DESIGN.md](docs/DESIGN.md) (the design).
+[docs/UI.md](docs/UI.md) (how its windows are drawn), [docs/DESIGN.md](docs/DESIGN.md) (the design).
 
 ## Contents
 
@@ -64,13 +64,13 @@ removed, disabled or changed. Updates, uninstalling, test builds and where MitCu
 
 ## Quick start
 
-1. Type `/mitcue` to open the settings window. The **Status** line at the top tells you what MitCue is doing
-   right now.
-2. **General** tab: set **My usual party slot**, H1 for the White Mage and H2 for the Scholar.
-3. **Plans** tab: in **Active plan per fight and job**, find the row *The Omega Protocol (Ultimate)* with your
-   job. Without a choice of yours, MitCue uses:
-   - White Mage: *(automatic) NoirMit - WHM*, column *(suggested) White Mage (WHM)*;
-   - Scholar: *(automatic) LPDU TOP Mitigation*, column *(suggested) H2 SCH (H2, SCH)*. LPDU writes the
+1. Type `/mitcue` to open the settings window. The status line under the page's title tells you what MitCue is
+   doing right now.
+2. **General** page: set **My usual party slot**, H1 for the White Mage and H2 for the Scholar.
+3. **Plans** page: under **Active plans**, **Job** shows your current job. Find the row *The Omega Protocol
+   (Ultimate)*. Without a choice of yours, MitCue uses:
+   - White Mage: *NoirMit - WHM* (*Automatic*), column *White Mage (WHM)* (*Suggested*);
+   - Scholar: *LPDU TOP Mitigation* (*Automatic*), column *H2 SCH (H2, SCH)* (*Suggested*). LPDU writes the
      Scholar's P1/P2 calls in its "H2" column and the later ones in "H2 SCH"; this column shows both.
 
    To follow Carry the Clear's Scholar tab instead, the Scholar chooses *Carry the Clear - SCH* under
@@ -78,10 +78,10 @@ removed, disabled or changed. Updates, uninstalling, test builds and where MitCu
 4. Type `/mitcue preview top` to watch a simulated pull: a 10-second countdown, then the fight at real speed.
    Drag the overlay to where you want it. `/mitcue preview top p3` starts at phase 3, and `/mitcue preview`
    stops the preview.
-5. **Overlay** tab: tick **Lock position**, and **Click-through** if you like. Adjust **Scale**, **Background
-   opacity** and **Maximum rows**.
-6. In TOP, the Status line says *Ready: NoirMit - WHM (57 of 57 entries are yours).* (or the Scholar's
-   plan) and the overlay shows *TOP - waiting for pull (NoirMit - WHM)*. Start a `/countdown`: the header
+5. **Overlay** page: turn on **Lock the position**, and **Click-through** if you like. Adjust **Size**,
+   **Background opacity** and **Maximum rows**.
+6. In TOP, the status line says *Ready: NoirMit - WHM (57 of 57 entries are yours).* (or the Scholar's
+   plan) and the overlay shows *TOP*, *Waiting for the pull* and the plan's name. Start a `/countdown`: the header
    counts down to the pull. The bundled plans have no pre-pull calls, so no reminder is listed during the
    countdown; on their automatic plans, the White Mage's and the Scholar's first ones appear about 25 seconds
    after the pull (15 seconds before their press time). From the pull on, the reminders follow the boss.
@@ -96,7 +96,7 @@ removed, disabled or changed. Updates, uninstalling, test builds and where MitCu
 | `/mitcue overlay` | Shows or hides the reminder overlay |
 | `/mitcue preview [fight] [phase]` | Starts a simulated pull, e.g. `/mitcue preview`, `/mitcue preview top`, `/mitcue preview top p5`. Fights are `top`, `tea` and `dmu`. If you leave out `fight`, MitCue uses the fight of the zone you are in, else TOP. Phases are `p1`–`p6` for TOP, `p1`–`p4` for TEA and `p1`–`p5` for DMU. `/mitcue preview` on its own stops a running preview |
 | `/mitcue reset` | Resets the live session: ends the current pull without a summary and starts again from a clean state. Use it if reminders get stuck or after an error |
-| `/mitcue debug` | Opens the settings window on the **Debug** tab |
+| `/mitcue debug` | Opens the settings window on the **Debug** page |
 
 ### The preview
 
@@ -111,91 +111,94 @@ real fight. Use it to place the overlay and to read through a plan before raid n
   while you have no TOP plan of your own, that is *Carry the Clear - SCH*; in TEA, before you choose a plan,
   *LPDU TEA Heal/Mit*, so you can try it out before you choose it. DMU has no plan until you import one.
 - **Timing:** a whole-fight preview begins with a simulated 10-second countdown. A phase preview starts
-  2 seconds before a simulated pull and jumps to that phase about 2 seconds after the pull. Tick **Run
-  /mitcue preview at 4x speed** in **General** to run it 4 times as fast.
+  2 seconds before a simulated pull and jumps to that phase about 2 seconds after the pull. Turn on **Run
+  previews at 4x speed** in **General** to run it 4 times as fast.
 - **Like a real pull:** the preview plays only the kinds of event the game gives MitCue (combat start and end,
   boss casts, resolved actions, wipes), so the fight clock follows it the way it follows a real pull.
-- **Your own presses count:** use your actions when they turn **NOW**, for example on a striking dummy. They
-  are marked done. Cooldown and resource warnings are not shown in the preview.
+- **Your own presses count:** use your actions when they turn *Now*, for example on a striking dummy. They
+  are marked *Done*. Cooldown and resource warnings are not shown in the preview.
 - **The end:** the preview stops by itself after the last event and says *Preview finished.* in chat, after
-  a `[Preview]` summary when **Print a done/missed summary after each pull** is on.
+  a `[Preview]` summary when **Print a summary after each pull** is on.
 
 ## What the overlay shows
 
 ```
-TOP - P1: Omega - 1:15
- [icon]  NOW   Temperance           Pantokrator
- [icon]  4.3s  Divine Benison       Pantokrator     on MT
- [icon]  12s   Plenary Indulgence   Pantokrator                 ready in 6s
+TOP · P1: Omega                            1:15
+ [icon]  Temperance                         Now
+         Pantokrator
+ [icon]  Divine Benison                   4.3 s
+         Pantokrator · on MT
+ [icon]  Plenary Indulgence                12 s
+         Pantokrator               Ready in 6 s
 ```
 
-- **Header:** the fight, then *pull in 12.3s* during a countdown, or the phase and fight clock during a pull,
-  or *waiting for pull (plan name)* while you wait in the zone. A preview adds `PREVIEW 1x` or `PREVIEW 4x`
-  at the front.
+- **Header:** the fight, then *Pull in 12.3 s* during a countdown, or the phase and fight clock during a pull,
+  or *Waiting for the pull* with the plan's name below while you wait in the zone. A preview adds *Preview 1x* or
+  *Preview 4x* at the front.
 - **Rows:** up to **Maximum rows** of your next reminders, earliest first; calls for the same moment are in the
   plan's order, done or not (Passage of Arms after the other actions of its call). Each row has the action icon,
-  the time left, the action name (in your client's language), the mechanic, and the target or note from the plan.
-  If more of your calls are coming than fit, the last line says `+N more`.
+  the action name (in your client's language) and the time left, and under the name the mechanic and the target
+  or note from the plan. If more of your calls are coming than fit, the last line says `+N more`.
 - **Time and state:**
-  - a countdown (`12s`, `3.1s`): coming up;
-  - **NOW** on a pulsing orange row: press it now. A sound plays once when a row turns NOW;
-  - a green check mark: done. If you pressed it before its useful window, the name shows *(early)*;
-  - a red cross: missed;
-  - `skip`: a phase push skipped it (only shown if you ask for it).
+  - a countdown (`12 s`, `3.1 s`): coming up;
+  - *Now* on a blue row: press it now. A sound plays once when a row turns *Now*;
+  - *Done*, green with a check mark. If you pressed it before its useful window, it says *Done early*;
+  - *Missed*, red with an exclamation mark;
+  - *Skipped*: a phase push skipped it (only shown if you ask for it).
 
-  Finished rows stay for 3 seconds, then disappear. With **Track done/missed** off, a call disappears as soon
-  as you use it or its time has passed.
-- **Warnings (orange):** *ready in 6s* when the action will still be on cooldown at its planned time, and
-  *no Lily*, *no Aetherflow* and so on when a job resource is missing (Lily, Blood Lily, Aetherflow,
+  Finished rows stay for 3 seconds, then disappear. With **Track done and missed calls** off, a call disappears as
+  soon as you use it or its time has passed.
+- **Warnings (yellow, with a clock):** *Ready in 6 s* when the action will still be on cooldown at its planned
+  time, and *No Lily*, *No Aetherflow* and so on when a job resource is missing (Lily, Blood Lily, Aetherflow,
   Addersgall, Addersting).
-- **Your co-healer's calls:** with **Also show my co-healer's calls** ticked, they are listed dimmed with
-  their column as a tag, e.g. `[H1 WHM] Temperance`. Your own rows are never pushed out by theirs, and come
-  before theirs for the same moment. This needs a plan with your co-healer's column: on LPDU the Scholar sees
-  the White Mage's H1 calls. *NoirMit - WHM* and *Carry the Clear - SCH* have only their own job's column, so
-  they show none. A White Mage who chooses LPDU under **Active plan** to see the Scholar's calls also gets
-  LPDU's calls instead of their own (see [Which plan and column MitCue
-  uses](#which-plan-and-column-mitcue-uses)).
+- **Your co-healer's calls:** with **Show my co-healer's calls** on, they are listed dimmed with their column as a
+  tag, e.g. *H1 WHM · Temperance*. Your own rows are never pushed out by theirs, and come before theirs for the
+  same moment. This needs a plan with your co-healer's column: on LPDU the Scholar sees the White Mage's H1
+  calls. *NoirMit - WHM* and *Carry the Clear - SCH* have only their own job's column, so they show none. A White
+  Mage who chooses LPDU under **Active plan** to see the Scholar's calls also gets LPDU's calls instead of their
+  own (see [Which plan and column MitCue uses](#which-plan-and-column-mitcue-uses)).
 
-When reminders appear and turn NOW: a reminder appears **Show reminders this early** (15 s) before its planned
-press time. It turns NOW **Turn "NOW" this early** (1.5 s) before. When its effect, used 1.5 s before the
-planned time, would end less than 1 s after the hit, it turns NOW instead once a use lasts that long, or at its
-planned time if that comes first, so that a press on NOW is not *(early)*. *The Blackest Night* (7 s) planned
-with *Rampart* 6 s before a tank buster turns NOW 6 s before it, not 7.5 s, and an 8 s *Heart of Corundum*
-beside it 7 s before; the White Mage's *Temperance* for Sigma, 18 s before it in NoirMit's sheet, turns NOW 19 s
-before Sigma. A time in the sheet that is earlier than that keeps the full lead. A longer **Turn "NOW" this
-early** of yours still turns the other calls NOW that much earlier, even when a use then would be *(early)*. A
-step of a sequence (`→`) never turns NOW before the step before it. A reminder stays NOW until just before the
-hit for mitigation, shields and heals placed ahead of the damage (Liturgy of the Bell, Excogitation, Earthly
-Star, Horoscope, Macrocosmos), or until 5 s after the planned time for heals and anything else planned after
-the damage, and then counts as missed. An entry marked *on cooldown* in the plan stays NOW until the action is
-ready. A call for the end of a phase (*as P1 dies*) turns NOW when a push ends that phase early.
+When reminders appear and turn *Now*: a reminder appears **Show reminders this early** (15 s) before its planned
+press time. It turns *Now* **Turn "Now" this early** (1.5 s) before. When its effect, used 1.5 s before the
+planned time, would end less than 1 s after the hit, it turns *Now* instead once a use lasts that long, or at its
+planned time if that comes first, so that a press on *Now* is not marked *Done early*. *The Blackest Night* (7 s)
+planned with *Rampart* 6 s before a tank buster turns *Now* 6 s before it, not 7.5 s, and an 8 s *Heart of
+Corundum* beside it 7 s before; the White Mage's *Temperance* for Sigma, 18 s before it in NoirMit's sheet, turns
+*Now* 19 s before Sigma. A time in the sheet that is earlier than that keeps the full lead. A longer **Turn "Now"
+this early** of yours still turns the other calls *Now* that much earlier, even when a use then would be marked
+*Done early*. A step of a sequence (`→`) never turns *Now* before the step before it. A reminder stays *Now* until
+just before the hit for mitigation, shields and heals placed ahead of the damage (Liturgy of the Bell,
+Excogitation, Earthly Star, Horoscope, Macrocosmos), or until 5 s after the planned time for heals and anything
+else planned after the damage, and then counts as missed. An entry marked *on cooldown* in the plan stays *Now*
+until the action is ready. A call for the end of a phase (*as P1 dies*) turns *Now* when a push ends that phase
+early.
 
 Plan entries without a time get an automatic press time (details in [docs/DESIGN.md](docs/DESIGN.md) §5.1):
 
 - **From the action:** mitigation, regens and shields before the hit, by their duration and cast time; heals
   1 s after it. Neutral Sect 4.5 s before, so that its Aspected Helios lands in time, also in a call that lists
   it after another action (*CU + Neutral Sect*). Passage of Arms comes last, since any other action ends it:
-  2 s before the hit, or with the last of the other actions of its call, and it turns NOW no earlier than they
+  2 s before the hit, or with the last of the other actions of its call, and it turns *Now* no earlier than they
   do and is listed after them.
 - **From the call:** a call with several actions that starts with a heal or a buff is pressed early enough for
   the others: *Bless/Whisper/Succor* with Whispering Dawn's lead, so that the Succor lands before the hit.
 - **From the mechanic:** mitigation for a mechanic with several hits is pressed late enough to last through the
   later hits it can reach (TEA's Optical Sight: a 10 s Reprisal 1.9 s before the first hit). An action that
   reaches a later hit only when pressed at the last moment is pressed on its own, 0.5 s before the first hit,
-  and turns NOW only 1 to 2 s before it (TOP's P6 Wave Cannon: a 10 s Reprisal, Feint or invuln then lasts
+  and turns *Now* only 1 to 2 s before it (TOP's P6 Wave Cannon: a 10 s Reprisal, Feint or invuln then lasts
   through the Wild Charge), while the other actions of its call keep their time, except the later steps of a
   sequence (`→`), which wait for it. Hits that the fight's timeline shows as one count too: a tank's invuln for
-  TOP's Diffuse Wave Cannon Kyrios, five cleaves over 8.3 s, is pressed 0.5 s before the first and turns NOW
+  TOP's Diffuse Wave Cannon Kyrios, five cleaves over 8.3 s, is pressed 0.5 s before the first and turns *Now*
   1.2 s before it, so that it lasts through the fifth, and a 10 s Reprisal, Feint or Addle on TEA's first
   Splash, six hits over 5.5 s, 2.5 s before the first. In TEA:
-  - the calls on Photon, which drops HP to 1, are its heal-up, 1 s after it. They still turn NOW 1.5 s before
+  - the calls on Photon, which drops HP to 1, are its heal-up, 1 s after it. They still turn *Now* 1.5 s before
     that, just before Photon lands: wait for the HP drop before an instant heal;
   - heals on Double Rocket Punch (the White Mage's Benediction) go out 4 s before it, once the second Photon
     has dropped the tanks to 1 HP; a heal placed ahead of the damage keeps its own lead (the Scholar's
     Excogitation, 8 s);
-  - a call for a later J Wave waits for the wave before it, so it turns NOW with less of a lead, or none. A
+  - a call for a later J Wave waits for the wave before it, so it turns *Now* with less of a lead, or none. A
     call timed by its Succor (a 2 s cast), one that starts with the Succor or with a buff, a note or a heal
-    used after the damage before it, turns NOW 1.7 s before that wave, so that the Succor lands just after
+    used after the damage before it, turns *Now* 1.7 s before that wave, so that the Succor lands just after
     it. Its buffs and notes come with the Succor (*Reci → Succor*), and so does such a heal as a step before
     it (*Indom → Succor*), while its other instant actions still wait for the wave (the Scholar's Sacred Soil
     and Consolation). So does Summon Seraph, so that Seraph (22 s) is still out for a Consolation seven waves
@@ -205,7 +208,7 @@ Plan entries without a time get an automatic press time (details in [docs/DESIGN
     Neutral Sect*). In a sequence (`→`), the steps after one that waits for the wave wait too (*Seraph →
     Consolation → Succor*, *Intersection → Neutral Sect*); in a sheet that numbers its Seraph calls, such as
     LPDU's, a plain *Seraph* is *Summon Seraph → Consolation*, so *Seraph/Succor/Soil* on J Wave 5 waits for the
-    wave with all its actions. Neutral Sect turns NOW 1.2 s before the wave, so that
+    wave with all its actions. Neutral Sect turns *Now* 1.2 s before the wave, so that
     its Helios lands just after it; *Play II*, *Play III* or *Minor Arcana* beside it waits for the wave, and so
     does *the Arrow* with the *Play II* it comes from.
 - **From your earlier calls:** when a sheet is imported (from a link or pasted cells; not a plan pasted on the
@@ -229,39 +232,47 @@ they apply at once until the first reminder (yours or your co-healer's) appears;
 they wait through the pull that follows (they apply at once if you cancel the countdown, or 20 s after "0"
 if no pull starts).
 
+The settings window has five pages; the buttons at its left edge, or at the bottom of a narrow window, switch
+between them. Under its title, every page shows the status line, the running preview, and **Problems** when
+something has gone wrong: **Show problems** lists them.
+
 **General**
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | *Timing* | | |
 | Show reminders this early | 15 s | How long before the planned press time a reminder appears (3–60 s) |
-| Turn "NOW" this early | 1.5 s | How long before the planned press time a reminder turns NOW (0–10 s, and never more than the setting above) |
+| Turn "Now" this early | 1.5 s | How long before the planned press time a reminder turns *Now* (0–10 s, and never more than the setting above) |
 | *Sound* | | |
-| Play a sound when a reminder turns NOW | on | Plays one of the game's chat sound effects |
-| Sound effect &lt;se.N&gt; | 6 | Which effect, 1–16, the same sounds as `<se.1>`–`<se.16>` in chat. **Test** plays it |
+| Play a sound when a reminder turns "Now" | on | Plays one of the game's chat sound effects |
+| Sound effect | `<se.6>` | Which effect, 1–16, the same sounds as `<se.1>`–`<se.16>` in chat. **Test sound** plays it |
 | *Reminders* | | |
-| Track done/missed (keep used and missed calls listed with a check or a cross) | on | Off: a call disappears once used or once its time has passed, and no summary is printed |
-| Print a done/missed summary after each pull | on | One chat line per pull, listing up to five missed calls. Greyed out while **Track done/missed** is off |
-| Also show my co-healer's calls (the plan's other columns for my role), dimmed | off | Your co-healer's calls (a tank's co-tank, a DPS's other DPS), never your own seat's other columns, nor LPDU's *CM LB Tank* and *CM Rep Tank* (unless you follow one of them in **My column**: then the other one is your co-tank's). A role column's calls for a job without a column of its own are that job's: on the TEA plan a DPS sees the other ranged jobs' *Phys Range* and *Caster* calls. In a party, not the columns of jobs nobody in the party plays, nor a job's calls in a slot that the party gives another job (on LPDU next to a Bard, whose calls are all in R1, the Red Mage's R2 calls but not its R1 ones). Shows nothing on a plan without your co-healer's column, such as *NoirMit - WHM* or *Carry the Clear - SCH* (see [What the overlay shows](#what-the-overlay-shows)) |
-| Show reminders skipped by a phase push | off | Keeps skipped calls listed for 3 seconds, marked `skip` |
-| My usual party slot | (not set) | MT, OT, H1, H2, M1, M2, R1 or R2. Used to suggest your plan column and to show the calls a plan gives your slot (without it, a tank on LPDU's TOP plan misses the calls of its MT or OT slot and on the TEA plan gets the MT's, and a melee job misses those of its M1 or M2 seat on both; the Status line then says so). Only on a job of the slot's role (MT/OT tanks, H1/H2 healers, M1/M2 melee, R1/R2 ranged): on your other jobs your column and calls are chosen as if it were not set |
-| Run /mitcue preview at 4x speed | off | Preview speed |
+| Track done and missed calls | on | Keeps used and missed calls listed for 3 seconds, marked *Done* or *Missed*. Off: a call disappears once used or once its time has passed, and no summary is printed |
+| Print a summary after each pull | on | One chat line per pull, listing up to five missed calls. Greyed out while **Track done and missed calls** is off |
+| Show my co-healer's calls | off | Your co-healer's calls (a tank's co-tank, a DPS's other DPS), dimmed: the plan's other columns for your role, but never your own seat's other columns, nor LPDU's *CM LB Tank* and *CM Rep Tank* (unless you follow one of them in **My column**: then the other one is your co-tank's). A role column's calls for a job without a column of its own are that job's: on the TEA plan a DPS sees the other ranged jobs' *Phys Range* and *Caster* calls. In a party, not the columns of jobs nobody in the party plays, nor a job's calls in a slot that the party gives another job (on LPDU next to a Bard, whose calls are all in R1, the Red Mage's R2 calls but not its R1 ones). Shows nothing on a plan without your co-healer's column, such as *NoirMit - WHM* or *Carry the Clear - SCH* (see [What the overlay shows](#what-the-overlay-shows)) |
+| Show skipped calls | off | Keeps calls that a phase push skipped listed for 3 seconds, marked *Skipped* |
+| Run previews at 4x speed | off | Preview speed, for `/mitcue preview` |
+| My usual party slot | Not set | MT, OT, H1, H2, M1, M2, R1 or R2. Used to suggest your plan column and to show the calls a plan gives your slot (without it, a tank on LPDU's TOP plan misses the calls of its MT or OT slot and on the TEA plan gets the MT's, and a melee job misses those of its M1 or M2 seat on both; the status line then says so). Only on a job of the slot's role (MT/OT tanks, H1/H2 healers, M1/M2 melee, R1/R2 ranged): on your other jobs your column and calls are chosen as if it were not set |
 | *Recording* | | |
-| Record pulls (event log for tuning the sync; no player names) | off | Writes a log of each duty or fight-zone visit (see [Recording pulls](#recording-pulls)). The folder is shown under the checkbox |
+| Record pulls | off | Writes a log of each duty or fight-zone visit, for tuning the sync, without player names (see [Recording pulls](#recording-pulls)). The folder is shown under the switch |
 
 **Overlay**
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
-| Show the overlay (/mitcue overlay) | on | Same as `/mitcue overlay` |
-| Lock position | off | The overlay can't be dragged |
-| Click-through (mouse clicks pass through; implies locked) | off | Mouse clicks go through the overlay to the game |
-| Always show (sample rows when idle, to position it) | off | Keeps the overlay visible with sample rows when nothing is happening, so you can place it. While it is on, the overlay also shows the sample rows instead of *waiting for pull* in the fight's zone, until a countdown or pull starts, so untick it once the overlay is placed |
-| Scale | 1.00x | Text and icon size (0.5–3) |
+| *Window* | | |
+| Show the overlay | on | Same as `/mitcue overlay` |
+| Lock the position | off | The overlay can't be dragged |
+| Click-through | off | Mouse clicks go through the overlay to the game. It is then locked too |
+| Always show | off | Keeps the overlay visible with sample rows when nothing is happening, so you can place it. While it is on, the overlay also shows the sample rows instead of *Waiting for the pull* in the fight's zone, until a countdown or pull starts, so turn it off once the overlay is placed |
+| Reset position | | Moves the overlay back to the default position. After an update from 0.1.0.10 or older, whose rows were lower, MitCue moves an overlay that would now run off the bottom of the screen up, once |
+| *Size and look* | | |
+| Size | 1.00x | Text and icon size (0.5–3) |
 | Background opacity | 0.85 | 0 = transparent |
 | Maximum rows | 5 | 1–15 |
-| Columns | all on | Action icons, Mechanic name, Target and notes, Cooldown / resource warnings, Header line. With **Header line** off, the overlay is hidden in the fight whenever it has no reminder to list: while you wait for the pull, during a countdown without pre-pull calls, and between calls |
-| Reset position | | Moves the overlay back to the default position |
+| *Shown in the overlay* | | |
+| Action icons, Mechanic name, Target and notes, Cooldown and resource warnings | all on | The parts of a row |
+| Header line | on | The fight, phase and clock. Off: the overlay is hidden in the fight whenever it has no reminder to list: while you wait for the pull, during a countdown without pre-pull calls, and between calls |
 
 **Plans:** the active plan and your column for each fight and job, the list of plans, and the import controls
 (see [Plans and importing](#plans-and-importing)).
@@ -270,9 +281,6 @@ if no pull starts).
 **Reload data** and **Clear problems**. See [Troubleshooting](#troubleshooting).
 
 **About:** a short description, the commands, credits and the version number.
-
-Above the tabs, every tab shows the **Status** line, the running preview, and a **Problems** list when
-something has gone wrong.
 
 ## Plans and importing
 
@@ -284,7 +292,7 @@ column**, so the whole static can share one plan. The format is described in [do
 
 ### Plans that come with MitCue
 
-Four plans, converted from the original sheets, are listed as *bundled* in the Plans tab: three for TOP and
+Four plans, converted from the original sheets, are listed as *bundled* on the Plans page: three for TOP and
 one for TEA. They can't be changed or deleted.
 
 | Plan | From |
@@ -299,23 +307,23 @@ to the automatic plan. Plans you import are listed as *user* plans.
 
 ### Which plan and column MitCue uses
 
-The table **Active plan per fight and job** has a row for every job the fight's plans name, plus your current
-job (in green).
+The table under **Active plans** has a row for every fight and shows one job at a time. **Job** above it starts on
+your current job and lists every job the plans name.
 
-- **Active plan:** the plan you choose. On *(automatic: the bundled plan for this job, else my own plan for
-  it)*, MitCue takes the bundled plan meant for the job (TOP: White Mage → *NoirMit - WHM*, Scholar →
+- **Active plan:** the plan you choose. On *Automatic (the bundled plan for this job, else my own)*, MitCue
+  takes the bundled plan meant for the job (TOP: White Mage → *NoirMit - WHM*, Scholar →
   *LPDU TOP Mitigation*, never *Carry the Clear - SCH*), else the first bundled plan by name that names the
   job in a column or entry, else the first of your own plans by name that names it. *Carry the Clear - SCH*
   and *LPDU TEA Heal/Mit* are never automatic: choose them here.
   A plan whose calls for your seat are only in slot columns without a job (LPDU's M1 and M2 for melee jobs,
   and the TEA plan's *Melee 1* and *Melee 2* for melee jobs other than the Monk) is not chosen automatically:
-  choose it here. *(no plan: no reminders for this job)* switches MitCue off for that job.
+  choose it here. *No plan (no reminders for this job)* switches MitCue off for that job.
 
   A plan you import or receive as a share code replaces the bundled one only when you choose it: here, with
-  **Make it my active plan for … as …** in the import window, or with **Make an imported share code my active
-  plan as …** when you import a code (see [Share codes and plan files](#share-codes-and-plan-files)). So a
-  White Mage who imports the Scholar's LPDU code with that box unticked (the default), to look at it, keeps
-  *NoirMit - WHM*. In DMU and TEA no bundled plan is automatic, so there your own plan is the automatic one.
+  **Make it my active plan for … as …** in the import window, or with **Make it my active plan as …** when you
+  import a code (see [Share codes and plan files](#share-codes-and-plan-files)). So a White Mage who imports
+  the Scholar's LPDU code with that box unticked (the default), to look at it, keeps *NoirMit - WHM*. In DMU and
+  TEA no bundled plan is automatic, so there your own plan is the automatic one.
   The share code of a bundled TOP plan takes that plan's place until it is deleted, also as the automatic
   plan. A copy of *LPDU TEA Heal/Mit* (its share code, or the sheet imported in game) counts as one of your
   own TEA plans.
@@ -324,32 +332,32 @@ job (in green).
   job you didn't choose a TEA plan for gets your own TEA plan, or none: choose *LPDU TEA Heal/Mit* here to
   keep following it. An update from 0.1.0.6 or older keeps the plan each job had: where the new rules would
   give a job another plan without a choice of yours, MitCue chooses the old plan for that job, once: this
-  table then shows it without *(automatic)*. Your choices, *(no plan)* included, stay. If a plan file of yours cannot be read when MitCue
-  starts (another program holds it, or its cloud folder is offline), MitCue waits with this: **Problems** lists
-  the file, and MitCue tries again at every start and on **Reload plans**. Until then each job keeps the plan
-  it had, of the plans MitCue can read.
-- **My column:** the column you choose, or *(any column for my job)*. A column also shows other columns'
+  table then shows it without *Automatic* under it. Your choices, *No plan* included, stay. If a plan file of
+  yours cannot be read when MitCue starts (another program holds it, or its cloud folder is offline), MitCue
+  waits with this: **Problems** lists the file, and MitCue tries again at every start and on **Reload plans**.
+  Until then each job keeps the plan it had, of the plans MitCue can read.
+- **My column:** the column you choose, or *Any column for my job*. A column also shows other columns'
   calls for your slot: those for your job, and those for no job when the slot suits your role (a call in a
   column for a job, such as LPDU's *H1 AST*, is that job's even when it names no job). So on LPDU,
   *H2 SCH* includes the Scholar's P1/P2 calls of the job-less "H2" column. A column for a role (the TEA
   plan's *Phys Range* and *Caster*) has calls for each job of the role, and calls in no column (its
   *Extras*, such as *PLD Wings* or *Dismantle*) are for the jobs they name, whatever your column. Without a
-  choice (*suggested*), MitCue takes your job's column (the one in your slot if there are several, else the
+  choice (*Suggested*), MitCue takes your job's column (the one in your slot if there are several, else the
   first), else your slot's column. When your job's calls are in several of its columns (one per phase or
-  tab), it takes the narrowest choice that has them all and no other column's calls, such as *any column
+  tab), it takes the narrowest choice that has them all and no other column's calls, such as *Any column
   for my job in slot H2*. When the plan has no column for your job and **My usual party slot** is not one
   of your role's, you get the first slot whose calls name your job, passing over a slot that your party
   gives another job (one whose calls are all in it): on LPDU, whose ranged jobs have their calls in the R1
-  and R2 columns, a Red Mage gets *any column for my job in slot R1*, or R2 next to a Bard. For the other
-  seat, set **My usual party slot** or choose its column here; *(any column for my job)* shows both. On the
+  and R2 columns, a Red Mage gets *Any column for my job in slot R1*, or R2 next to a Bard. For the other
+  seat, set **My usual party slot** or choose its column here; *Any column for my job* shows both. On the
   TEA plan, whose tank calls are per seat (*Tank 1* = MT, *Tank 2* = OT), a tank without that setting gets
   the MT's: the off-tank sets it to OT. Calls for no job in a slot's column (LPDU's M1 and M2 for melee
   jobs) give no seat: they are yours when **My usual party slot** is that slot, or when you choose that
   column here. MitCue says when it has to guess your seat, or leaves a slot's calls out because it knows none:
-  the Status line ends with *Your slot is a guess: MT (the plan has WAR calls in MT and OT). If you play OT,
+  the status line ends with *Your slot is a guess: MT (the plan has WAR calls in MT and OT). If you play OT,
   …* or *Your slot (M1 or M2) is not known, so its calls are not shown: …*, and the setting that fixes it;
-  chat says it once per plan and job each time MitCue loads, and this column reads *(suggested, a guess)* or
-  *(suggested, no slot)*, with the same text when you hover it. Columns for team compositions (LPDU's tank
+  chat says it once per plan and job each time MitCue loads, and the line under this field reads *Suggested, a
+  guess* or *Suggested, no slot*, with the same text below it. Columns for team compositions (LPDU's tank
   pairs) are alternatives, and one composition's columns in several phase tabs count as one: a tank gets the
   pair with the party's co-tank (a Warrior next to a Paladin: *WAR/PLD WAR*; without a party, the first:
   *WAR/DRK WAR*), plus the calls of their MT or OT slot, also those for any tank (Reprisal, Rampart), when
@@ -359,11 +367,11 @@ job (in green).
 
 ### Importing a plan
 
-Open the import window with `/mitcue import`, or with **Import from sheet...** in the Plans tab. It has four
-steps.
+Open the import window with `/mitcue import`, or with **Import from sheet…** on the Plans page. It has four
+steps, named at the top of the window; the button that takes you to the next one is at the bottom.
 
 1. **Source.** Choose one:
-   - **Google Sheets / Docs link:** paste the link of a sheet or doc shared as "Anyone with the link"
+   - **Google Sheets or Docs link:** paste the link of a sheet or doc shared as "Anyone with the link"
      (Viewer) and click **Fetch**. A sheet keeps its colours, so grey *optional* calls stay optional, and its
      tab names as Google shows them when Google's tab list arrives within 3 seconds of the sheet (otherwise
      the export's names, such as `P1P2` for `P1/P2`). A doc's tables become tabs.
@@ -371,16 +379,16 @@ steps.
      **Paste from clipboard**, then **Read the cells**. A plan over several tabs is pasted one tab at a time:
      **Add as another tab** for each further tab. A tab that repeats its header row above each phase (LPDU's
      TEA tabs) is one tab. Pasted cells carry no colours.
-   - **Paste plan YAML (AI route):** for layouts MitCue can't read. Check the fight and the jobs (yours is
-     ticked), click **Copy AI prompt** and paste the prompt into any AI chat. If you loaded the sheet first,
-     the prompt already holds the plan, and says how MitCue reads `X/Y` between one job's actions in it (your
-     **Slashes** choice, else the sheet's own reading) and, for a sheet that numbers its Seraph calls and a
-     prompt with the Scholar's calls, that a plain `Seraph` is `Seraph1` (or `Seraph2` while Seraph is still
-     out); otherwise paste the plan after it. Paste the AI's answer back and click **Check the YAML and
-     review**. A MitCue plan file (YAML or JSON) can be pasted here too.
+   - **AI route:** for layouts MitCue can't read. Check the fight and the jobs (yours is ticked), click **Copy
+     AI prompt** and paste the prompt into any AI chat. If you loaded the sheet first, the prompt already holds
+     the plan, and says how MitCue reads `X/Y` between one job's actions in it (your **Slashes** choice, else the
+     sheet's own reading) and, for a sheet that numbers its Seraph calls and a prompt with the Scholar's calls,
+     that a plain `Seraph` is `Seraph1` (or `Seraph2` while Seraph is still out); otherwise paste the plan after
+     it. Paste the AI's answer back and click **Check the YAML and review**. A MitCue plan file (YAML or JSON)
+     can be pasted here too.
 2. **Options:** the fight, the tabs and columns to import (MitCue ticks yours after looking at the tabs), the
    plan name, the calibration preset and **Slashes**. A column of calls for anyone (*Extras*, *Other*, *Misc*
-   or *Utility*) is no choice: it is always imported, and the window says so (*Always imported: Extras - N
+   or *Utility*) is no choice: it is always imported, and the window says so (*Always imported: Extras, N
    calls for the jobs they name*). Its cells are read call by call: a call of a job's own action is that job's
    (*PLD Wings* is the Paladin's), and the rest of the cell, a note or an action several jobs share (*Feint*),
    is one note for everyone; a remark in brackets after the cell, or below it after a caret, goes with each of
@@ -389,8 +397,8 @@ steps.
    the Dismantle is on BJ only); a remark below the cell after a caret still goes with every call. A sequence
    (`→`) with a step several jobs share stays one note for everyone (*PLD Wings → Addle*: no call for the
    Paladin). **Slashes** says what
-   `X/Y` between two actions of one job means: *either one (TBN/Oblation)* or *all of them (Soil/Succor)*. On
-   *(automatic)*, MitCue reads all of them when no cell of the sheet joins actions another way (`+`, `,`, `&`,
+   `X/Y` between two actions of one job means: *Either one (TBN/Oblation)* or *All of them (Soil/Succor)*. On
+   *Automatic*, MitCue reads all of them when no cell of the sheet joins actions another way (`+`, `,`, `&`,
    `;`, `|`, an arrow, a spaced ` / `, a line break or a gap of three or more spaces) and at least two cells
    list several actions of one job with `/`, one of them three or more, as LPDU's TEA sheet does
    (`Soil/Reci/Deploy/Whisper`), else either one. In both readings, slots, jobs, target or mechanic words
@@ -399,19 +407,23 @@ steps.
    gives Kerachole, noted *Kera Left*, and a note *Right* of its own when `/` means all of them, and Kerachole
    noted *Left*, without *Right*, when it means either one, with a warning. *N/A* is one word, also spaced
    (*N / A*), and joins nothing. The cells of every
-   tab count, whichever tabs and columns you import, and the review's notes about the whole import say which
-   reading was used. Click **Import and review**. If the result looks wrong, **Not reading it right? Use the AI
-   route**.
-3. **Review:** every entry with its mechanic, timing (with *Pressed later* for the actions of a call that the
-   overlay presses after the call's own time, such as one that waits for the J Wave before it), actions, who it
-   is for, flags (*optional*, *when ready*, *at phase end*), problems and source cell. You can pick another
-   mechanic, drag the offset (right-click for automatic timing), set the flags, change what to press, and
-   delete entries. When you replace a note with the action it stands for, **Remember ...** saves that
-   shorthand as a personal alias, so later imports read it.
-4. **Save:** the plan name; **Save as** a new plan or in place of an earlier import of the same sheet (which
+   tab count, whichever tabs and columns you import, and the review's **Notes** tab, about the whole import, says
+   which reading was used. Click **Import and review**. If the result looks wrong, **Use the AI route** in this
+   step, under *Not reading it right?*
+3. **Review:** a table of the entries, and beside it (below it in a small window) the one you select, with its
+   problems, who it is for, its mechanic, timing (with *Pressed later* for the actions of a call that the overlay
+   presses after the call's own time, such as one that waits for the J Wave before it), actions, flags
+   (**Optional**, **When ready**, **Phase end**) and source cell. There you can pick another mechanic, set the
+   flags, change what to press, and change **Seconds from the hit**: drag the number, or choose *Automatic* beside
+   it for automatic timing. The bin at the end of a table row deletes the entry, and **Undo delete** under the
+   table brings it back. The counts next to the title say how many entries still have errors or warnings, and how
+   many warnings are in **Notes**. When you replace a note with the action it stands for, **Remember it** saves that
+   shorthand as a personal alias, so later imports read it. **Continue to save** leads to the last step.
+4. **Save:** the plan name, and **Save as** a new plan or in place of an earlier import of the same sheet (which
    keeps that plan's active-plan and column settings; an import that kept the export's tab names, such as
-   `P1P2`, counts as the same sheet); and **Make it my active plan for … as …**, ticked when the plan has
-   calls for your job (this step counts them as the overlay will show them, in your current party). Notes for
+   `P1P2`, counts as the same sheet). Above them, how many entries are yours (counted as the overlay will show
+   them, in your current party) and **Make it my active plan for … as …**, ticked when the plan has calls for
+   your job. Notes for
    everyone, such as LPDU TEA's *Use Personals*, are shown to you too but are no call of your job: when only
    they apply, this step says *Only 1 note for everyone applies to you as NIN: check the columns you imported.*
    and the box starts unticked. Unticked, the plan is only saved: your job keeps the plan it has where a
@@ -432,7 +444,7 @@ unless that would press one of its actions earlier than without it. A second cal
 the party, an area or yourself (one with a single charge: Temperance, Sacred Soil, a tank's Rampart) that
 comes less than the action's own duration after your earlier call (press to press: 20 s for Temperance,
 Neutral Sect and Rampart, 22 s for Summon Seraph) becomes a note if your earlier press keeps the effect up
-through its hit (pressed on its NOW cue, the effect lasts at least 1 s past that hit; for Neutral Sect its
+through its hit (pressed when it turns *Now*, the effect lasts at least 1 s past that hit; for Neutral Sect its
 30 s Helios barrier counts): *Temperance (still active)*. For an action with a follow-up it becomes that
 follow-up, if the earlier press comes before it and still allows it when the follow-up is used (Summon
 Seraph's Consolation; at level 100, Temperance's Divine Caress and Neutral Sect's Sun Sign): a *Seraph* 2 s
@@ -453,7 +465,7 @@ calls. An optional call (grey, in brackets, with a condition, or one choice of a
 
 A call without a time in the sheet that would come before its action is ready again, after your earlier
 presses of it (counted with the action's charges, as `mitcue check` counts them), waits for it: MitCue presses
-it when the action is ready plus 1.5 s, so that with the default **Turn "NOW" this early** (1.5 s) it turns NOW
+it when the action is ready plus 1.5 s, so that with the default **Turn "Now" this early** (1.5 s) it turns *Now*
 as the action comes back (LPDU TEA's Gavel Asylum: 1.5 s before Gavel instead of 7.2 s), but never later than
 `(Late)` would press it, nor than the lead of any action of the call allows (Neutral Sect 4.5 s, Earthly Star
 10 s, Passage of Arms 2 s: *Reprisal + Wings* waits only until 2 s before the hit). Nor does it wait past a
@@ -462,7 +474,7 @@ cell), before that one's hit, since that would end its channel: it is then press
 Arms, if the action is ready by then, else it keeps its time, for every player who has the call (a tank
 column's *Reprisal* next to *PLD Wings* in *Extras* waits only until just before the Paladin's Passage of Arms
 for a Warrior in that slot too). The time a call waits until is written into the plan: the review shows it as
-set, not automatic, with a note that says why (*… so that its NOW cue comes when Asylum is ready again.*),
+set, not automatic, with a note that says why (*… so that its Now cue comes when Asylum is ready again.*),
 which goes once you change the call's offset, mechanic or hit there, and `mitcue plan` shows it without `*`.
 An optional call does not hold its action back from later calls, though it waits for it itself; a
 call with a time in the sheet, or marked *on cooldown*, keeps its time; and a sequence (`→`) waits only when
@@ -470,7 +482,7 @@ its later steps are instant actions woven in after the first (*Kerachole → Hol
 ready too late, the call keeps its time, and so does a call whose wait would press another of its actions
 earlier than without it (*Rampart + Reprisal* on TOP's Wave Cannon 2, whose Reprisal waits for the Wild Charge)
 or put a follow-up, of this call or another of yours, out of its trigger's time (a Consolation more than 22 s
-after Summon Seraph, or before it); in game the reminder then shows *ready in N s*. `mitcue check` reports a
+after Summon Seraph, or before it); in game the reminder then shows *Ready in N s*. `mitcue check` reports a
 call that waited as tight (*only 1.5 s to spare*, or less when `(Late)`, a lead or a Passage of Arms stopped
 it: 0.9 s for the J Wave 7 Plenary, none for the Sage's Protean 2 call), and one that could not wait as a
 recast conflict. The full rules: [src/MitCue.Core/Import/README.md](src/MitCue.Core/Import/README.md).
@@ -486,21 +498,20 @@ it, and closing the window cancels it too.
   attachment (Discord turns a long paste into `message.txt`) or as a paste link. The static member copies all
   of it, clicks **Paste from clipboard** (under the **Share code** box, next to **Import share code**) or
   pastes it into the box, and clicks **Import share code**. The plan is saved as a *user* plan; a share code
-  of a bundled plan replaces the bundled one until it is deleted. Tick **Make an imported share code my
-  active plan as …** (above **Import share code**, shown while you are on a combat job; unticked each time
-  MitCue loads) to also make the plan your active plan for its fight as your current job, if it has calls
-  for that job: calls the overlay would show you, with your column and **My usual party slot**, not counting
-  notes for everyone. Unticked, the plan is only saved, for example to look at your co-healer's
-  (see [Which plan and column MitCue uses](#which-plan-and-column-mitcue-uses)).
-  The message under the box then says which plan your job has: *It is your active plan for TOP as WHM.*,
-  *Your active plan for TOP as WHM stays "NoirMit - WHM": choose this one in the table above to use it.*, or
-  *It has no calls for WHM: choose it in the table above for the job it is for.* When a sheet with a column
-  per slot (and none per job) has no calls for your job in your slot, the last one reads *It has calls for
-  WHM only in slot H1 or H2: choose it in the table above for WHM, then its column "H1" or "H2" under "My
+  of a bundled plan replaces the bundled one until it is deleted. Tick **Make it my active plan as …** (above
+  **Import share code**, shown while you are on a combat job; unticked each time MitCue loads) to also make the
+  plan your active plan for its fight as your current job, if it has calls for that job: calls the overlay would
+  show you, with your column and **My usual party slot**, not counting notes for everyone. Unticked, the plan is
+  only saved, for example to look at your co-healer's (see [Which plan and column MitCue
+  uses](#which-plan-and-column-mitcue-uses)).
+  The message at the top of the window then says which plan your job has: *It is your active plan for TOP as
+  WHM.*, *Your active plan for TOP as WHM stays "NoirMit - WHM": choose this one under "Active plans" to use
+  it.*, or *It has no calls for WHM: choose it under "Active plans" for the job it is for.* When a sheet with a
+  column per slot (and none per job) has no calls for your job in your slot, the last one reads *It has calls for
+  WHM only in slot H1 or H2: choose it under "Active plans" for WHM, then its column "H1" or "H2" under "My
   column".* when **My usual party slot** is set, even to a slot of another role (MT on your White Mage:
-  changing it would take your tank's slot calls away), or, while it is *(not set)*, *It has calls for WHM
-  only in slot H1 or H2: set "My usual party slot" in the General tab, then choose it in the table above to
-  use it.*
+  changing it would take your tank's slot calls away), or, while it is *Not set*, *It has calls for WHM only in
+  slot H1 or H2: set "My usual party slot" in General, then choose it under "Active plans" to use it.*
 - **Plan files.** MitCue keeps each user plan as a `<plan id>.json` file in
   `%AppData%\XIVLauncher\pluginConfigs\MitCue\plans\`. **Reload plans** re-reads that folder and the bundled
   plans, for example after you copy a plan `.json` file into it. Only `.json` files are read there.
@@ -512,69 +523,70 @@ it, and closing the window cancels it too.
   to five problems per plan are listed under **Problems** (then *and N more*), each with what it does to the
   call, for example *Entry 'e1': Expedient is learned at level 90, above this fight's level 80, so the call
   can never be done.* The share-code message names the first one and ends *See Problems in /mitcue.*
-- **Delete.** User plans have a **Delete** button: click it, then **Click again to delete**.
+- **Delete.** User plans have a bin button in the plan list: click it, then **Delete plan** in the question that
+  opens. **Keep plan** cancels.
 
 ## Troubleshooting
 
 **The overlay doesn't appear**
 
-Read the **Status** line at the top of `/mitcue`:
+Read the status line at the top of `/mitcue`, under the page's title:
 
 - *No supported fight in this zone (…)*: MitCue runs only in TOP, TEA and DMU. Use `/mitcue preview` to see
   the overlay anywhere.
-- *… no plan for SCH. Choose one in /mitcue > Plans.*: no plan applies to your job, or you chose *(no
-  plan)*. In DMU, import a plan first. In TEA, choose *LPDU TEA Heal/Mit* (or your own plan) under **Active
+- *… no plan for SCH. Choose one in /mitcue > Plans.*: no plan applies to your job, or you chose *No
+  plan*. In DMU, import a plan first. In TEA, choose *LPDU TEA Heal/Mit* (or your own plan) under **Active
   plan**; a melee job other than the Monk also sets **My usual party slot** to M1 or M2: its calls are in the
   *Melee 1* and *Melee 2* columns, which name no job.
 - *… none of its N entries match …*: the plan is active, but the column chosen in **My column** is not
   yours, or your calls are in a slot's column without a job (LPDU's M1 and M2 for melee jobs) and
   **My usual party slot** is not that slot: set it, or choose that column under **My column**.
-- *… N of them could not be scheduled (unknown mechanic, see the Debug tab).*: some entries name a mechanic
-  the fight doesn't have; the Debug tab lists them.
+- *… N of them could not be scheduled (unknown mechanic, see the Debug page).*: some entries name a mechanic
+  the fight doesn't have; the Debug page lists them.
 - *Fight data did not load (see Problems in /mitcue).*: the data built into MitCue failed to load. Look at
-  the **Problems** list, then try **Reload data** in the Debug tab.
-- Also check that the overlay is switched on (`/mitcue overlay`, or **Show the overlay** in the Overlay tab).
-- With **Header line** off (Overlay tab, **Columns**), the overlay is hidden until it has a reminder to list,
-  so it doesn't appear while you wait for the pull. With **Always show** on, it shows sample rows (`SAMPLE -
-  drag to position`) instead of *waiting for pull* until a countdown or pull starts.
+  **Problems** (**Show problems** lists them), then try **Reload data** on the Debug page.
+- Also check that the overlay is switched on (`/mitcue overlay`, or **Show the overlay** on the Overlay page).
+- With **Header line** off (Overlay page, **Shown in the overlay**), the overlay is hidden until it has a
+  reminder to list, so it doesn't appear while you wait for the pull. With **Always show** on, it shows sample
+  rows (marked *Sample*) instead of *Waiting for the pull* until a countdown or pull starts.
 
 **Reminders come from the wrong plan**
 
-The Status line names the plan in use: `Ready: <plan> (N of M entries are yours).` Without a choice under
-**Active plan** (Plans tab), MitCue uses the bundled plan for your job. A plan you imported or received
+The status line names the plan in use: `Ready: <plan> (N of M entries are yours).` Without a choice under
+**Active plan** (Plans page), MitCue uses the bundled plan for your job. A plan you imported or received
 as a share code is used when you made it your active plan (in the import window, with the share-code
 checkbox, or under **Active plan**), when no bundled plan names your job, or when it is the share code of
 a bundled plan: it takes that plan's place until you delete it (see [Which plan and column MitCue
 uses](#which-plan-and-column-mitcue-uses)). In TEA no bundled plan is automatic: choose *LPDU TEA Heal/Mit*
-under **Active plan** to follow it; until then the Status line says there is no plan for your job. Choose your plan under
-**Active plan**; *(automatic: …)* goes back to the bundled plan for your job. If you imported a share code
-of a bundled TOP plan, delete the copy to get the bundled one back.
+under **Active plan** to follow it; until then the status line says there is no plan for your job. Choose your
+plan under **Active plan**; *Automatic (…)* goes back to the bundled plan for your job. If you imported a share
+code of a bundled TOP plan, delete the copy to get the bundled one back.
 
-The Status line also says when your seat in the plan is a guess, or when a slot's calls are left out because
+The status line also says when your seat in the plan is a guess, or when a slot's calls are left out because
 MitCue does not know your slot (*Your slot is a guess: …*, *Your slot (M1 or M2) is not known …*): set **My
 usual party slot**, or choose your column under **My column**.
 
 **Reminders come too early or too late, or the clock jumps**
 
 Note the mechanic and roughly how many seconds off it was, then record a pull and send it in (see below).
-The Debug tab's *last syncs* list shows each time MitCue moved its fight clock, and why.
+The Debug page's *last syncs* list shows each time MitCue moved its fight clock, and why.
 
 **No sound**
 
-Click **Test** next to **Sound effect** in General. If you hear nothing, check the game's sound settings for
+Click **Test sound** under **Sound effect** in General. If you hear nothing, check the game's sound settings for
 system sounds (the `<se.N>` sounds); muting system sounds mutes MitCue too.
 
 **My presses are not marked done**
 
-Look at *Recent own uses* in the Debug tab. It should list your actions as you use them. If it stays empty,
+Look at *Recent own uses* on the Debug page. It should list your actions as you use them. If it stays empty,
 send the debug report.
 
 **An error appeared, or reminders stopped**
 
-The **Problems** list (top of the settings window, and at the end of the debug report) names what failed.
-`/mitcue reset` restarts the live session. **Reload data** in the Debug tab stops a running preview and
-loads the fight data again on the next frame; the live session and a running pull carry on with the data
-they started with. Plans are re-read with **Reload plans** in the Plans tab. Dalamud's own log (`/xllog`)
+**Problems** (**Show problems** at the top of every page of the settings window, and the end of the debug report)
+names what failed. `/mitcue reset` restarts the live session. **Reload data** on the Debug page stops a running
+preview and loads the fight data again on the next frame; the live session and a running pull carry on with the data
+they started with. Plans are re-read with **Reload plans** on the Plans page. Dalamud's own log (`/xllog`)
 has the full error.
 
 ### Sending a bug report
@@ -594,13 +606,13 @@ A recording is a log of what MitCue saw in one zone visit: enemy casts, resolved
 end, countdowns, duty wipes and your own action uses, each with a timestamp. Recordings are the best way to
 tune the sync to real pulls.
 
-1. Before you zone in: `/mitcue` > **General** > tick **Record pulls**. The folder is shown under the checkbox.
+1. Before you zone in: `/mitcue` > **General** > turn on **Record pulls**. The folder is shown under the switch.
 2. Play as usual. Each zone visit gets its own file, `<zone id>-<date>-<time>.jsonl` (TOP is `1122-…`), and
-   every pull of that visit goes into it. While a file is open, the General tab shows *Recording to … (N
+   every pull of that visit goes into it. While a file is open, the General page shows *Recording to … (N
    lines)*.
-3. When you're done, untick **Record pulls**, or simply leave the zone. Either one closes the file.
-4. Open the folder: `%AppData%\XIVLauncher\pluginConfigs\MitCue\recordings\` (the exact path is also in the
-   Debug tab, under *Recorder*). Zip the file and send it with a note of which pulls went wrong.
+3. When you're done, turn off **Record pulls**, or simply leave the zone. Either one closes the file.
+4. Open the folder: `%AppData%\XIVLauncher\pluginConfigs\MitCue\recordings\` (the exact path is also on the
+   Debug page, under *Recorder*). Zip the file and send it with a note of which pulls went wrong.
 
 MitCue records only inside duties and in the zones of its fights, never in towns or the open world (so a
 striking dummy outside a duty is not recorded).
@@ -619,7 +631,7 @@ striking dummy outside a duty is not recorded).
 - **Recordings are off by default and never contain player names.** They hold timestamps, action IDs,
   numeric entity IDs, enemy names, countdowns and your own action uses. They don't include chat, player names
   or your character name.
-- **The debug report** is only built when you open the Debug tab and only leaves your PC if you paste it
+- **The debug report** is only built when you open the Debug page and only leaves your PC if you paste it
   somewhere. It leaves out other players' actions, but it does contain file paths, which include your Windows
   user name (`C:\Users\<name>\…`). Remove that part before you post the report in public.
 - **Chat output is local.** The pull summary and MitCue's messages are printed to your own chat log only.
@@ -629,7 +641,8 @@ striking dummy outside a duty is not recorded).
 MitCue's source is the `mitcue` branch of
 [NoirYamato/DalamudPlugins](https://github.com/NoirYamato/DalamudPlugins/tree/mitcue). `publish-mitcue.ps1`
 publishes builds to that repository's `main` branch, which serves the shared `repo.json`: see
-[docs/PUBLISHING.md](docs/PUBLISHING.md).
+[docs/PUBLISHING.md](docs/PUBLISHING.md). The windows' components, colours and layout are in
+[docs/UI.md](docs/UI.md).
 
 ### Building from source
 
@@ -667,7 +680,8 @@ tools/tests/               tests of make-repo-json.py and of the CI workflow's D
 data/                      fight catalogs, cactbot timelines, action data, aliases (built into MitCue.Core.dll)
 plans/                     the bundled TOP and TEA plans (built into MitCue.Core.dll)
 assets/                    the icon
-docs/                      design, install guide, plugin internals and test checklist, publishing, research notes
+docs/                      design, install guide, plugin internals and test checklist, interface, publishing,
+                           research notes
 .github/workflows/ci.yml   CI
 ```
 

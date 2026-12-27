@@ -114,7 +114,7 @@ internal sealed class CoreData
         }
     }
 
-    /// <summary>Drops everything so the next <see cref="EnsureLoaded"/> reloads (Debug tab button).</summary>
+    /// <summary>Drops everything so the next <see cref="EnsureLoaded"/> reloads (a button of the Debug page).</summary>
     public void Reload()
     {
         this.Loaded = false;

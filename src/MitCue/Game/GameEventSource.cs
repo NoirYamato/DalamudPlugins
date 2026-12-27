@@ -85,7 +85,7 @@ internal sealed unsafe class GameEventSource : IDisposable
     /// <summary>This frame's action uses by other players (and their pets).</summary>
     public List<OwnUse> FramePartyUses { get; } = new(16);
 
-    /// <summary>Recent events for the Debug tab (other players' actions are left out).</summary>
+    /// <summary>Recent events for the Debug page (other players' actions are left out).</summary>
     public RingBuffer<GameEvent> RecentEvents { get; } = new(50);
 
     /// <summary>Remaining seconds of an active /countdown, or null.</summary>

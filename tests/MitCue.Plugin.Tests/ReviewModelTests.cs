@@ -31,7 +31,7 @@ public class ReviewModelTests
     /// <summary>The importer's notes on <see cref="Plan"/>'s Pantokrator cell (four hits): a recast fit and a caret note.</summary>
     private static List<ImportDiagnostic> FittedPantokrator() =>
     [
-        new(DiagnosticSeverity.Info, "recast-fit", "Temperance at p1.pantokrator is planned 50.0 s after the Temperance at p1.program_loop (recast 60.0 s): it is pressed 3.0 s before its hit instead of 5.0 s, so that its NOW cue comes when Temperance is ready again.", "'TOP – White Mage'!C18"),
+        new(DiagnosticSeverity.Info, "recast-fit", "Temperance at p1.pantokrator is planned 50.0 s after the Temperance at p1.program_loop (recast 60.0 s): it is pressed 3.0 s before its hit instead of 5.0 s, so that its Now cue comes when Temperance is ready again.", "'TOP – White Mage'!C18"),
         new(DiagnosticSeverity.Info, "caret-note", "The remark under it applies to the whole cell.", "'TOP – White Mage'!C18"),
     ];
 

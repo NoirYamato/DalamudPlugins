@@ -1,6 +1,6 @@
+using System.Globalization;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using MitCue.Core;
@@ -8,13 +8,15 @@ using MitCue.Core.Fights;
 using MitCue.Core.Plans;
 using MitCue.Plans;
 using MitCue.Runtime;
+using MitCue.UI.Kit;
 using MitCue.Util;
 
 namespace MitCue.UI;
 
 /// <summary>
-/// Settings window: General, Overlay, Plans, Debug and About tabs. Values apply immediately (the runtime
-/// watches <see cref="Configuration.Revision"/>) and are saved once no widget is being edited.
+/// Settings window: the General, Overlay, Plans, Debug and About pages, laid out as the Unified UI spec's shell
+/// (docs/UI.md). Values apply immediately (the runtime watches <see cref="Configuration.Revision"/>) and are saved once
+/// no widget is being edited.
 /// </summary>
 internal sealed class ConfigWindow : Window
 {
@@ -28,17 +30,34 @@ internal sealed class ConfigWindow : Window
     /// <summary>Byte limit of the share-code box (the default 512 bytes is far too small).</summary>
     private const int ShareCodeMaxBytes = 512 * 1024;
 
-    private static readonly Vector4 ColorError = new(1f, 0.45f, 0.40f, 1f);
-    private static readonly Vector4 ColorWarning = new(1f, 0.75f, 0.30f, 1f);
-    private static readonly Vector4 ColorOk = new(0.50f, 0.88f, 0.50f, 1f);
+    private const string DeleteDialog = "##deletePlan";
+
+    private const string PlansPage = "Plans";
+
+    private static readonly NavItem[] Places =
+    [
+        new("General", Icon.Gear),
+        new("Overlay", Icon.Overlay),
+        new(PlansPage, Icon.List),
+        new("Debug", Icon.Pulse),
+        new("About", Icon.Info),
+    ];
 
     private readonly Plugin plugin;
+    private readonly Ui ui;
+    private readonly Action[] pages;
+    private int place;
+    private WindowClass windowClass;
+    private float pageHeight;
+    private bool showProblems;
+    private Job? plansJob;
     private string shareCode = string.Empty;
     private bool shareMakeActive = ShareCodeMakesActiveByDefault;
     private string shareMessage = string.Empty;
     private bool shareMessageIsError;
+    private string shareError = string.Empty;
     private string? confirmDeleteId;
-    private bool selectDebugTab;
+    private bool askDelete;
     private string debugText = string.Empty;
     private double debugBuiltAt = double.NegativeInfinity;
     private bool dirty;
@@ -48,6 +67,8 @@ internal sealed class ConfigWindow : Window
         : base("MitCue###MitCueConfig")
     {
         this.plugin = plugin;
+        this.ui = plugin.Ui;
+        this.pages = [this.DrawGeneral, this.DrawOverlay, this.DrawPlans, this.DrawDebug, this.DrawAbout];
         this.Size = new Vector2(720, 560);
         this.SizeCondition = ImGuiCond.FirstUseEver;
         this.SizeConstraints = new WindowSizeConstraints
@@ -57,12 +78,18 @@ internal sealed class ConfigWindow : Window
         };
     }
 
-    /// <summary>Opens the window on the Debug tab.</summary>
+    /// <summary>Opens the window on the Debug page.</summary>
     public void OpenDebug()
     {
         this.IsOpen = true;
-        this.selectDebugTab = true;
+        this.place = Array.FindIndex(Places, p => p.Name == "Debug");
     }
+
+    /// <inheritdoc/>
+    public override void PreDraw() => this.ui.PushTheme(this.WindowName);
+
+    /// <inheritdoc/>
+    public override void PostDraw() => this.ui.PopTheme();
 
     /// <inheritdoc/>
     public override void Draw()
@@ -74,6 +101,10 @@ internal sealed class ConfigWindow : Window
         catch (Exception ex)
         {
             this.plugin.Errors.Report("ui.config", "Drawing the settings window", ex);
+        }
+        finally
+        {
+            this.ui.EndTheme();
         }
 
         // Save once editing is over (not every frame while a slider is dragged).
@@ -106,11 +137,11 @@ internal sealed class ConfigWindow : Window
             : a.Key;
     }
 
-    /// <summary>A column choice for the combo: the column's label, or "any column for my job" (in slot H2, when set).</summary>
+    /// <summary>A column choice for the menu: the column's label, or "Any column for my job" (in slot H2, when set).</summary>
     private static string ColumnLabel(MitPlan plan, PlayerMapping mapping)
     {
         if (mapping.AssigneeKey == null)
-            return mapping.Slot != null ? $"any column for my job in slot {mapping.Slot}" : "any column for my job";
+            return mapping.Slot != null ? $"Any column for my job in slot {mapping.Slot}" : "Any column for my job";
         return plan.Assignees.FirstOrDefault(a => string.Equals(a.Key, mapping.AssigneeKey, StringComparison.OrdinalIgnoreCase)) is { } a
             ? AssigneeLabel(a)
             : mapping.AssigneeKey;
@@ -131,156 +162,144 @@ internal sealed class ConfigWindow : Window
 
     private void DrawContent()
     {
-        this.DrawStatus();
+        this.windowClass = WindowClasses.Of(ImGui.GetWindowWidth() / this.ui.Scale);
+        this.ui.Nav(Places, ref this.place, this.windowClass, out var size);
+        var name = Places[this.place].Name;
 
-        using var tabs = ImRaii.TabBar("##mitcueTabs");
-        if (!tabs)
+        // What the last plan action did.
+        if (name == PlansPage && this.shareMessage.Length > 0 && this.ui.PinnedBanner("##dismissShare", this.shareMessageIsError ? Tone.Danger : Tone.Success, this.shareMessage, this.windowClass, ref size))
+            this.shareMessage = string.Empty;
+
+        this.pageHeight = size.Y;
+        using var page = this.ui.Page("##page" + name, size, this.windowClass);
+        if (!page)
             return;
 
-        this.Tab("General", this.DrawGeneral);
-        this.Tab("Overlay", this.DrawOverlay);
-        this.Tab("Plans", this.DrawPlans);
-
-        var debugFlags = this.selectDebugTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
-        this.selectDebugTab = false;
-        using (var debug = ImRaii.TabItem("Debug", debugFlags))
-        {
-            if (debug)
-                this.Guarded("ui.config.debug", "Drawing the Debug tab", this.DrawDebug);
-        }
-
-        this.Tab("About", this.DrawAbout);
-    }
-
-    private void Tab(string label, Action body)
-    {
-        using var tab = ImRaii.TabItem(label);
-        if (tab)
-            this.Guarded("ui.config." + label, $"Drawing the {label} tab", body);
-    }
-
-    private void Guarded(string key, string context, Action body)
-    {
         try
         {
-            body();
+            this.pages[this.place]();
         }
         catch (Exception ex)
         {
-            this.plugin.Errors.Report(key, context, ex);
-            ImGui.TextColored(ColorError, "This tab hit an error: " + ErrorReporter.Describe(ex));
+            this.plugin.Errors.Report("ui.config." + name, $"Drawing the {name} page", ex);
+            this.ui.Banner(Tone.Danger, "This page hit an error", ErrorReporter.Describe(ex)).Dispose();
         }
     }
 
-    private void DrawStatus()
+    /// <summary>The page's title, the session's status, and what needs attention.</summary>
+    private void Header(string title)
     {
-        var sessions = this.plugin.Sessions;
-        ImGui.TextWrapped("Status: " + sessions.Status);
-        if (this.plugin.Preview.IsActive)
-            ImGui.TextColored(ColorOk, "Preview running: " + this.plugin.Preview.Description + " (/mitcue preview to stop)");
+        this.ui.PageTitle(title, this.plugin.Sessions.Status);
+        this.Notices();
+    }
 
-        var problems = this.plugin.Errors.Snapshot();
-        if (problems.Length > 0)
+    private void Notices()
+    {
+        if (this.plugin.Preview.IsActive)
         {
-            // Only the header is in the warning colour (read the normal text colour before pushing it).
-            var normalText = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
-            using var color = ImRaii.PushColor(ImGuiCol.Text, ColorWarning);
-            if (ImGui.CollapsingHeader($"Problems ({problems.Length})###mitcueProblems"))
-            {
-                using var reset = ImRaii.PushColor(ImGuiCol.Text, normalText);
-                foreach (var p in problems)
-                    ImGui.TextWrapped($"{p.Context}: {p.Message}");
-            }
+            this.ui.Gap(Space.X300);
+            this.ui.Banner(Tone.Info, "Preview running", $"{this.plugin.Preview.Description}. Type /mitcue preview to stop it.").Dispose();
         }
 
-        ImGui.Separator();
+        var problems = this.plugin.Errors.Snapshot();
+        if (problems.Length == 0)
+            return;
+        this.ui.Gap(Space.X300);
+        using (this.ui.Banner(Tone.Warning, $"Problems ({problems.Length})", "Something did not load or stopped working."))
+        {
+            if (this.showProblems)
+            {
+                foreach (var p in problems)
+                {
+                    this.ui.Gap(Space.X100);
+                    this.ui.Text($"{p.Context}: {p.Message}", TextStyle.Subhead);
+                }
+            }
+
+            this.ui.Gap(Space.X150);
+            if (this.ui.Button(this.showProblems ? "Hide problems" : "Show problems", compact: true))
+                this.showProblems = !this.showProblems;
+        }
+    }
+
+    /// <summary>A setting that is on or off.</summary>
+    private void Switch(string label, bool value, Action<bool> set, string? hint = null)
+    {
+        if (this.ui.Switch(label, ref value, hint))
+        {
+            set(value);
+            this.Changed();
+        }
     }
 
     // ---- General ------------------------------------------------------------------------
 
     private void DrawGeneral()
     {
+        this.Header("General");
+        this.ui.Section(this.windowClass, "Timing", null, this.DrawTiming);
+        this.ui.Section(this.windowClass, "Sound", null, this.DrawSound);
+        this.ui.Section(this.windowClass, "Reminders", null, this.DrawReminders);
+        this.ui.Section(this.windowClass, "Recording", "An event log of each pull, for tuning the sync.", this.DrawRecording);
+    }
+
+    private void DrawTiming()
+    {
         var cfg = this.plugin.Config;
 
         // Every edit is clamped (Ctrl+click lets ImGui take any typed value); the due lead never exceeds the
         // lookahead, since uses before the lookahead do not count for a reminder.
-        ImGui.TextDisabled("Timing");
         var lookahead = cfg.Lookahead;
-        if (ImGui.SliderFloat("Show reminders this early", ref lookahead, Configuration.MinLookahead, Configuration.MaxLookahead, "%.0f s", ImGuiSliderFlags.AlwaysClamp))
+        if (this.ui.Slider("Show reminders this early", ref lookahead, Configuration.MinLookahead, Configuration.MaxLookahead, "%.0f s"))
         {
             cfg.Lookahead = lookahead;
             this.ChangedValues();
         }
 
+        this.ui.Gap(Space.X100);
         var dueLead = cfg.DueLead;
         var maxDueLead = Math.Min(Configuration.MaxDueLead, cfg.Lookahead);
-        if (ImGui.SliderFloat("Turn \"NOW\" this early", ref dueLead, 0f, maxDueLead, "%.1f s", ImGuiSliderFlags.AlwaysClamp))
+        if (this.ui.Slider("Turn \"Now\" this early", ref dueLead, 0f, maxDueLead, "%.1f s", "Before the planned press. Ctrl+click a slider to type a value."))
         {
             cfg.DueLead = dueLead;
             this.ChangedValues();
         }
+    }
 
-        ImGui.Spacing();
-        ImGui.TextDisabled("Sound");
-        var sound = cfg.SoundEnabled;
-        if (ImGui.Checkbox("Play a sound when a reminder turns NOW", ref sound))
-        {
-            cfg.SoundEnabled = sound;
-            this.Changed();
-        }
-
+    private void DrawSound()
+    {
+        var cfg = this.plugin.Config;
+        this.Switch("Play a sound when a reminder turns \"Now\"", cfg.SoundEnabled, v => cfg.SoundEnabled = v);
+        this.ui.Gap(Space.X200);
         var effect = cfg.SoundEffect;
-        ImGui.SetNextItemWidth(160 * ImGuiHelpers.GlobalScale);
-        if (ImGui.SliderInt("Sound effect <se.N>", ref effect, Configuration.MinSoundEffect, Configuration.MaxSoundEffect))
+        if (this.ui.Slider("Sound effect", ref effect, Configuration.MinSoundEffect, Configuration.MaxSoundEffect, "<se.%d>"))
         {
             cfg.SoundEffect = Math.Clamp(effect, Configuration.MinSoundEffect, Configuration.MaxSoundEffect);
             this.Changed();
         }
 
-        ImGui.SameLine();
-        if (ImGui.Button("Test"))
+        this.ui.Gap(Space.X100);
+        if (this.ui.Button("Test sound"))
             this.plugin.RequestTestSound();
+    }
 
-        ImGui.Spacing();
-        ImGui.TextDisabled("Reminders");
-        var track = cfg.TrackDoneMissed;
-        if (ImGui.Checkbox("Track done/missed (keep used and missed calls listed with a check or a cross)", ref track))
-        {
-            cfg.TrackDoneMissed = track;
-            this.Changed();
-        }
+    private void DrawReminders()
+    {
+        var cfg = this.plugin.Config;
+        this.Switch("Track done and missed calls", cfg.TrackDoneMissed, v => cfg.TrackDoneMissed = v, "Calls you used or missed stay listed for a moment, marked Done or Missed.");
+        using (this.ui.Disabled(!cfg.TrackDoneMissed))
+            this.Switch("Print a summary after each pull", cfg.PostPullSummary, v => cfg.PostPullSummary = v, "How many calls were done and missed, in the chat log. Needs the setting above.");
+        this.Switch("Show my co-healer's calls", cfg.ShowOtherAssignees, v => cfg.ShowOtherAssignees = v, "The plan's other columns for my role, dimmed.");
+        this.Switch("Show skipped calls", cfg.ShowSkipped, v => cfg.ShowSkipped = v, "Reminders that a phase push skipped.");
+        this.Switch("Run previews at 4x speed", cfg.PreviewFast, v => cfg.PreviewFast = v, "For /mitcue preview.");
 
-        using (ImRaii.Disabled(!cfg.TrackDoneMissed))
+        this.ui.Gap(Space.X300);
+        this.ui.Label("My usual party slot");
+        using (var menu = this.ui.Select("##slot", cfg.DefaultSlot ?? "Not set"))
         {
-            var summary = cfg.PostPullSummary;
-            if (ImGui.Checkbox("Print a done/missed summary after each pull", ref summary))
+            if (menu)
             {
-                cfg.PostPullSummary = summary;
-                this.Changed();
-            }
-        }
-
-        var others = cfg.ShowOtherAssignees;
-        if (ImGui.Checkbox("Also show my co-healer's calls (the plan's other columns for my role), dimmed", ref others))
-        {
-            cfg.ShowOtherAssignees = others;
-            this.Changed();
-        }
-
-        var skipped = cfg.ShowSkipped;
-        if (ImGui.Checkbox("Show reminders skipped by a phase push", ref skipped))
-        {
-            cfg.ShowSkipped = skipped;
-            this.Changed();
-        }
-
-        var slotLabel = cfg.DefaultSlot ?? "(not set)";
-        ImGui.SetNextItemWidth(160 * ImGuiHelpers.GlobalScale);
-        using (var combo = ImRaii.Combo("My usual party slot", slotLabel))
-        {
-            if (combo)
-            {
-                if (ImGui.Selectable("(not set)", cfg.DefaultSlot == null))
+                if (this.ui.Option("Not set", cfg.DefaultSlot == null))
                 {
                     cfg.DefaultSlot = null;
                     this.Changed();
@@ -288,7 +307,7 @@ internal sealed class ConfigWindow : Window
 
                 foreach (var slot in Configuration.SlotChoices)
                 {
-                    if (ImGui.Selectable(slot, cfg.DefaultSlot == slot))
+                    if (this.ui.Option(slot, cfg.DefaultSlot == slot))
                     {
                         cfg.DefaultSlot = slot;
                         this.Changed();
@@ -297,88 +316,81 @@ internal sealed class ConfigWindow : Window
             }
         }
 
-        ImGui.SameLine();
-        ImGui.TextDisabled("(?)");
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(
-                "Used to suggest which column of a plan is yours when your job alone is not enough.\n" +
-                "Only on a job of the slot's role: MT/OT for tanks, H1/H2 for healers, M1/M2 for melee, R1/R2 for ranged.");
+        this.ui.Hint(
+            "Suggests which column of a plan is yours when your job alone is not enough. It only counts on a job of the " +
+            "slot's role: MT and OT for tanks, H1 and H2 for healers, M1 and M2 for melee, R1 and R2 for ranged.");
+    }
 
-        var fast = cfg.PreviewFast;
-        if (ImGui.Checkbox("Run /mitcue preview at 4x speed", ref fast))
-        {
-            cfg.PreviewFast = fast;
-            this.Changed();
-        }
-
-        ImGui.Spacing();
-        ImGui.TextDisabled("Recording");
-        var record = cfg.RecordPulls;
-        if (ImGui.Checkbox("Record pulls (event log for tuning the sync; no player names)", ref record))
-        {
-            cfg.RecordPulls = record;
-            this.Changed();
-        }
-
-        ImGui.TextDisabled("Folder: " + this.plugin.Recorder.Directory);
+    private void DrawRecording()
+    {
+        var cfg = this.plugin.Config;
+        this.Switch("Record pulls", cfg.RecordPulls, v => cfg.RecordPulls = v, "Contains no player names.");
+        this.ui.Gap(Space.X100);
+        this.ui.Muted("Folder: " + this.plugin.Recorder.Directory, TextStyle.Caption);
         if (this.plugin.Recorder.CurrentFile is { } file)
-            ImGui.TextColored(ColorOk, $"Recording to {Path.GetFileName(file)} ({this.plugin.Recorder.LinesWritten} lines)");
+        {
+            this.ui.Gap(Space.X100);
+            this.ui.Status(Tone.Success, $"Recording to {Path.GetFileName(file)} ({this.plugin.Recorder.LinesWritten} lines)", Icon.Check);
+        }
     }
 
     // ---- Overlay ------------------------------------------------------------------------
 
     private void DrawOverlay()
     {
+        this.Header("Overlay");
+        this.ui.Section(this.windowClass, "Window", "Drag the overlay to move it; the position is remembered.", this.DrawOverlayWindow);
+        this.ui.Section(this.windowClass, "Size and look", null, this.DrawOverlayLook);
+        this.ui.Section(this.windowClass, "Shown in the overlay", null, this.DrawOverlayContent);
+    }
+
+    private void DrawOverlayWindow()
+    {
         var cfg = this.plugin.Config;
+        this.Switch("Show the overlay", cfg.OverlayEnabled, v => cfg.OverlayEnabled = v, "Also: /mitcue overlay.");
+        this.Switch("Lock the position", cfg.OverlayLocked, v => cfg.OverlayLocked = v);
+        this.Switch("Click-through", cfg.OverlayClickThrough, v => cfg.OverlayClickThrough = v, "Mouse clicks pass through the overlay, which also locks it.");
+        this.Switch("Always show", cfg.AlwaysShowOverlay, v => cfg.AlwaysShowOverlay = v, "With sample rows while there is nothing to show, so that you can position it.");
+        this.ui.Gap(Space.X200);
+        if (this.ui.Button("Reset position"))
+            this.plugin.ResetOverlayPosition();
+    }
 
-        this.Check("Show the overlay (/mitcue overlay)", cfg.OverlayEnabled, v => cfg.OverlayEnabled = v);
-        this.Check("Lock position", cfg.OverlayLocked, v => cfg.OverlayLocked = v);
-        this.Check("Click-through (mouse clicks pass through; implies locked)", cfg.OverlayClickThrough, v => cfg.OverlayClickThrough = v);
-        this.Check("Always show (sample rows when idle, to position it)", cfg.AlwaysShowOverlay, v => cfg.AlwaysShowOverlay = v);
-
+    private void DrawOverlayLook()
+    {
+        var cfg = this.plugin.Config;
         var scale = cfg.OverlayScale;
-        if (ImGui.SliderFloat("Scale", ref scale, Configuration.MinOverlayScale, Configuration.MaxOverlayScale, "%.2fx", ImGuiSliderFlags.AlwaysClamp))
+        if (this.ui.Slider("Size", ref scale, Configuration.MinOverlayScale, Configuration.MaxOverlayScale, "%.2fx"))
         {
             cfg.OverlayScale = scale;
             this.ChangedValues();
         }
 
+        this.ui.Gap(Space.X100);
         var opacity = cfg.OverlayOpacity;
-        if (ImGui.SliderFloat("Background opacity", ref opacity, 0f, 1f, "%.2f", ImGuiSliderFlags.AlwaysClamp))
+        if (this.ui.Slider("Background opacity", ref opacity, 0f, 1f, "%.2f"))
         {
             cfg.OverlayOpacity = opacity;
             this.ChangedValues();
         }
 
+        this.ui.Gap(Space.X100);
         var rows = cfg.MaxRows;
-        if (ImGui.SliderInt("Maximum rows", ref rows, Configuration.MinRows, Configuration.MaxRowsLimit, "%d", ImGuiSliderFlags.AlwaysClamp))
+        if (this.ui.Slider("Maximum rows", ref rows, Configuration.MinRows, Configuration.MaxRowsLimit, "%d"))
         {
             cfg.MaxRows = rows;
             this.ChangedValues();
         }
-
-        ImGui.Spacing();
-        ImGui.TextDisabled("Columns");
-        this.Check("Action icons", cfg.ShowIcons, v => cfg.ShowIcons = v);
-        this.Check("Mechanic name", cfg.ShowMechanic, v => cfg.ShowMechanic = v);
-        this.Check("Target and notes", cfg.ShowTargetAndNotes, v => cfg.ShowTargetAndNotes = v);
-        this.Check("Cooldown / resource warnings (\"ready in 6s\", \"no Lily\")", cfg.ShowCooldownWarnings, v => cfg.ShowCooldownWarnings = v);
-        this.Check("Header line (fight, phase, clock)", cfg.ShowHeader, v => cfg.ShowHeader = v);
-
-        ImGui.Spacing();
-        if (ImGui.Button("Reset position"))
-            this.plugin.ResetOverlayPosition();
-        ImGui.SameLine();
-        ImGui.TextDisabled("Unlock it and drag it anywhere; the position is remembered.");
     }
 
-    private void Check(string label, bool value, Action<bool> set)
+    private void DrawOverlayContent()
     {
-        if (ImGui.Checkbox(label, ref value))
-        {
-            set(value);
-            this.Changed();
-        }
+        var cfg = this.plugin.Config;
+        this.Switch("Action icons", cfg.ShowIcons, v => cfg.ShowIcons = v);
+        this.Switch("Mechanic name", cfg.ShowMechanic, v => cfg.ShowMechanic = v);
+        this.Switch("Target and notes", cfg.ShowTargetAndNotes, v => cfg.ShowTargetAndNotes = v);
+        this.Switch("Cooldown and resource warnings", cfg.ShowCooldownWarnings, v => cfg.ShowCooldownWarnings = v, "\"Ready in 6 s\", \"No Lily\".");
+        this.Switch("Header line", cfg.ShowHeader, v => cfg.ShowHeader = v, "Fight, phase and clock.");
     }
 
     // ---- Plans --------------------------------------------------------------------------
@@ -388,118 +400,185 @@ internal sealed class ConfigWindow : Window
         var store = this.plugin.Plans;
         var data = this.plugin.Data;
 
+        this.Header("Plans");
+        this.ui.Gap(Space.X300);
+        if (this.ui.Button("Import from sheet…", ButtonKind.Primary))
+            this.plugin.OpenImport();
+        this.ui.Hint(
+            "From a Google Sheets or Docs link shared as \"Anyone with the link\", from cells copied out of a sheet, or from " +
+            "YAML that an AI chat converted for you. You check every entry before it is saved. Also: /mitcue import.");
+
         // Draw runs on the framework thread: load on first use (both calls do nothing once loaded).
         data.EnsureLoaded();
         store.EnsureLoaded();
+        this.ui.Gap(Space.X600);
         if (!store.Loaded || !data.Loaded)
         {
-            ImGui.TextDisabled("Loading...");
+            this.ui.Muted("Loading…");
             return;
         }
 
-        ImGui.TextDisabled("Active plan per fight and job");
+        this.ui.SectionTitle("Active plans", "The plan and the column your reminders come from, per fight and job.");
+        this.ui.Gap(Space.X200);
         if (data.FightList.Count == 0)
-        {
-            ImGui.TextWrapped("No fight definitions are loaded yet, so plans cannot be activated. See Problems above.");
-        }
+            this.ui.Text("No fight definitions are loaded yet, so plans cannot be activated. See Problems above.", TextStyle.Subhead);
         else
-        {
             this.DrawActivePlans(store, data.FightList);
-        }
 
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.TextDisabled($"Plans ({store.All.Count})");
+        this.ui.Gap(Space.X600);
+        this.ui.SectionTitle($"All plans ({store.All.Count})", null);
+        this.ui.Gap(Space.X200);
         this.DrawPlanList(store);
 
-        ImGui.Spacing();
-        ImGui.Separator();
-        this.DrawImport(store);
+        this.ui.Section(this.windowClass, "Import a share code", "A plan as text, copied by another player.", () => this.DrawShareCode(store));
     }
 
     private void DrawActivePlans(PlanStore store, IReadOnlyList<FightDefinition> fights)
     {
+        // The jobs that have plans, and the one the player is on. The menu follows the player's job until they pick one.
         var currentJob = this.plugin.Frame.Job;
-        using var table = ImRaii.Table("##activePlans", 4, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp);
-        if (!table)
+        var jobs = new SortedSet<Job>(store.All.SelectMany(p => PlanStore.JobsOf(p.Plan)));
+        if (currentJob != Job.None)
+            jobs.Add(currentJob);
+        if (jobs.Count == 0)
+        {
+            this.ui.Text("There are no plans yet.", TextStyle.Subhead);
             return;
+        }
 
-        ImGui.TableSetupColumn("Fight", ImGuiTableColumnFlags.WidthStretch, 1.2f);
-        ImGui.TableSetupColumn("Job", ImGuiTableColumnFlags.WidthFixed, 50 * ImGuiHelpers.GlobalScale);
-        ImGui.TableSetupColumn("Active plan", ImGuiTableColumnFlags.WidthStretch, 2f);
-        ImGui.TableSetupColumn("My column", ImGuiTableColumnFlags.WidthStretch, 1.6f);
-        ImGui.TableHeadersRow();
+        if (this.plansJob is { } picked && !jobs.Contains(picked))
+            this.plansJob = null;
+        var job = this.plansJob ?? (currentJob != Job.None ? currentJob : jobs.Min);
 
+        var compact = this.windowClass == WindowClass.Compact;
+        var pad = this.ui.S(this.windowClass.Gutter());
+        using var card = this.ui.Card(this.windowClass, flush: true);
+        ImGui.Dummy(new Vector2(0, pad));
+        ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vector2(pad, 0));
+        using (this.ui.Region(this.ui.Width - pad))
+        {
+            this.ui.Label("Job");
+            using (var menu = this.ui.Select("##job", JobLabel(job, currentJob), width: this.ui.S(240)))
+            {
+                if (menu)
+                {
+                    foreach (var j in jobs.OrderBy(j => j == currentJob ? 0 : 1).ThenBy(j => j))
+                    {
+                        if (this.ui.Option(JobLabel(j, currentJob), j == job))
+                            this.plansJob = j == currentJob ? null : j;
+                    }
+                }
+            }
+
+            this.ui.Gap(Space.X200);
+        }
+
+        // Fight, plan and column side by side; in a compact window each fight is a record with the two fields under it.
+        var inner = this.ui.Width - (2 * pad);
+        var gap = this.ui.S(Space.X200);
+        var fightWidth = compact ? inner : MathF.Floor((inner - (2 * gap)) * 0.26f);
+        var planWidth = compact ? inner : MathF.Floor((inner - (2 * gap)) * 0.38f);
+        var columnWidth = compact ? inner : inner - (2 * gap) - fightWidth - planWidth;
+        if (!compact)
+            this.ui.TableHeader(pad, [("Fight", 0), ("Active plan", fightWidth + gap), ("My column", fightWidth + planWidth + (2 * gap))]);
+
+        var first = compact;
         foreach (var fight in fights)
         {
+            using var id = ImRaii.PushId($"{fight.Key}/{job}");
+            if (!first)
+                this.ui.Hairline();
+            first = false;
+
+            var padY = this.ui.S(compact ? Space.X200 : Space.X150);
+            var start = ImGui.GetCursorScreenPos() + new Vector2(pad, padY);
+            var control = this.ui.S(Sizes.ControlCompact);
+            var nameHeight = this.ui.Measure(fight.Name, TextStyle.Label, fightWidth).Y;
             var plansForFight = store.ForFight(fight.Key).ToList();
-            var jobs = new SortedSet<Job>(plansForFight.SelectMany(p => PlanStore.JobsOf(p.Plan)));
-            if (currentJob != Job.None)
-                jobs.Add(currentJob);
-            if (jobs.Count == 0)
+
+            // A one-line name stands in the middle of the fields beside it.
+            var nameY = compact || nameHeight > control ? 0 : MathF.Floor((control - nameHeight) / 2f);
+            this.ui.Block(start + new Vector2(0, nameY), fight.Name, TextStyle.Label, this.ui.Colors.Ink, fightWidth);
+            var bottom = start.Y + nameHeight;
+            var at = compact ? new Vector2(start.X, bottom + this.ui.S(Space.X100)) : start + new Vector2(fightWidth + gap, 0);
+            ImGui.SetCursorScreenPos(at);
+            if (plansForFight.Count == 0)
             {
-                ImGui.TableNextRow();
-                ImGui.TableNextColumn();
-                ImGui.TextUnformatted(fight.Name);
-                ImGui.TableNextColumn();
-                ImGui.TableNextColumn();
-                ImGui.TextDisabled("no plans for this fight yet");
-                ImGui.TableNextColumn();
-                continue;
+                this.ui.Block(at + new Vector2(0, nameY), "No plans for this fight yet", TextStyle.Subhead, this.ui.Colors.InkSecondary, compact ? inner : planWidth + gap + columnWidth);
+                bottom = Math.Max(bottom, at.Y + (compact ? this.ui.S(20) : control));
             }
-
-            foreach (var job in jobs)
+            else
             {
-                using var id = ImRaii.PushId($"{fight.Key}/{job}");
-                ImGui.TableNextRow();
-                ImGui.TableNextColumn();
-                ImGui.TextUnformatted(fight.Name);
-                ImGui.TableNextColumn();
-                if (job == currentJob)
-                    ImGui.TextColored(ColorOk, job.ToString());
-                else
-                    ImGui.TextUnformatted(job.ToString());
+                StoredPlan? active;
+                using (this.ui.Region(planWidth))
+                {
+                    if (compact)
+                        this.ui.Label("Active plan");
+                    active = this.DrawActivePlanMenu(store, fight, job, plansForFight, out var note);
+                    this.FieldNote(note);
+                }
 
-                ImGui.TableNextColumn();
-                var active = this.DrawActivePlanCombo(store, fight, job, plansForFight);
-
-                ImGui.TableNextColumn();
+                bottom = Math.Max(bottom, ImGui.GetItemRectMax().Y);
                 if (active != null)
-                    this.DrawColumnCombo(store, active, job);
-                else
-                    ImGui.TextDisabled("-");
+                {
+                    ImGui.SetCursorScreenPos(compact ? new Vector2(at.X, bottom + this.ui.S(Space.X200)) : at + new Vector2(planWidth + gap, 0));
+                    using (this.ui.Region(columnWidth))
+                    {
+                        if (compact)
+                            this.ui.Label("My column");
+                        this.DrawColumnMenu(store, active, job, out var note, out var hint);
+                        this.FieldNote(note);
+                        if (hint != null)
+                            this.ui.Notice(Icon.Warning, hint, this.ui.Colors.Warning);
+                    }
+
+                    bottom = Math.Max(bottom, ImGui.GetItemRectMax().Y);
+                }
             }
+
+            ImGui.SetCursorScreenPos(new Vector2(start.X - pad, bottom));
+            ImGui.Dummy(new Vector2(0, padY));
         }
     }
 
-    private StoredPlan? DrawActivePlanCombo(PlanStore store, FightDefinition fight, Job job, List<StoredPlan> plansForFight)
+    private void FieldNote(string? note)
+    {
+        if (note == null)
+            return;
+        this.ui.Gap(Space.X050);
+        this.ui.Muted(note, TextStyle.Caption);
+    }
+
+    private static string JobLabel(Job job, Job current) => job == current ? $"{job} (current job)" : job.ToString();
+
+    /// <summary>The menu of the plans for a fight and job.</summary>
+    /// <param name="note">How the plan was chosen, for the line under the field; null when the player chose it.</param>
+    private StoredPlan? DrawActivePlanMenu(PlanStore store, FightDefinition fight, Job job, List<StoredPlan> plansForFight, out string? note)
     {
         var active = store.ActivePlanFor(fight.Key, job, out var automatic);
         var explicitNone = this.plugin.Config.ActivePlans.TryGetValue(PlanStore.ActiveKey(fight.Key, job), out var chosenId) && chosenId.Length == 0;
-        var preview = explicitNone ? "(no plan)"
-            : active == null ? "(automatic: none)"
-            : automatic ? $"(automatic) {active.DisplayName}"
-            : active.DisplayName;
+        note = explicitNone ? "No reminders for this job" : automatic || active == null ? "Automatic" : null;
 
-        ImGui.SetNextItemWidth(-1);
-        using var combo = ImRaii.Combo("##plan", preview);
-        if (!combo)
+        using var menu = this.ui.Select("##plan", active == null || explicitNone ? "No plan" : active.DisplayName, compact: true);
+        if (!menu)
             return active;
 
-        if (ImGui.Selectable("(automatic: the bundled plan for this job, else my own plan for it)", automatic && !explicitNone))
+        if (this.ui.Option("Automatic (the bundled plan for this job, else my own)", automatic && !explicitNone))
             store.SetActive(fight.Key, job, null);
-        if (ImGui.Selectable("(no plan: no reminders for this job)", explicitNone))
+        if (this.ui.Option("No plan (no reminders for this job)", explicitNone))
             store.SetActive(fight.Key, job, string.Empty);
         foreach (var p in plansForFight)
         {
-            if (ImGui.Selectable($"{p.DisplayName} [{p.SourceLabel}]###{p.Id}", !automatic && active == p))
+            if (this.ui.Option($"{p.DisplayName} ({p.SourceLabel})###{p.Id}", !automatic && active == p))
                 store.SetActive(fight.Key, job, p.Id);
         }
 
         return active;
     }
 
-    private void DrawColumnCombo(PlanStore store, StoredPlan stored, Job job)
+    /// <param name="note">How the column was chosen, for the line under the field; null when the player chose it.</param>
+    /// <param name="hint">How to say which slot is the player's, when the suggestion is a guess; else null.</param>
+    private void DrawColumnMenu(PlanStore store, StoredPlan stored, Job job, out string? note, out string? hint)
     {
         var plan = stored.Plan;
 
@@ -507,35 +586,32 @@ internal sealed class ConfigWindow : Window
         // nothing about the player's other jobs.
         var party = job == this.plugin.Frame.Job ? PartyJobs.Of(this.plugin.Frame.PartyJobMask) : null;
         var mapping = store.MappingFor(plan, job, party);
-        var current = mapping.AssigneeKey == null ? $"({ColumnLabel(plan, mapping)})" : ColumnLabel(plan, mapping);
 
         // A suggestion whose slot is a guess (LPDU TEA's tanks without a usual slot) or not known (its Monk) says so, and
-        // its tooltip says how to choose (the status line says the same for the current job).
+        // how to choose (the status line says the same for the current job).
         var seat = mapping.IsSuggestion ? store.UnknownSeatFor(plan, job, party) : null;
-        var preview = !mapping.IsSuggestion ? current
-            : seat == null ? $"(suggested) {current}"
-            : seat.Guess != null ? $"(suggested, a guess) {current}"
-            : $"(suggested, no slot) {current}";
+        note = !mapping.IsSuggestion ? null
+            : seat == null ? "Suggested"
+            : seat.Guess != null ? "Suggested, a guess"
+            : "Suggested, no slot";
+        hint = seat != null ? store.SeatHint(plan, job, party) : null;
 
-        ImGui.SetNextItemWidth(-1);
-        using var combo = ImRaii.Combo("##column", preview);
-        if (seat != null && ImGui.IsItemHovered() && store.SeatHint(plan, job, party) is { } hint)
-            ImGui.SetTooltip(hint);
-        if (!combo)
+        using var menu = this.ui.Select("##column", ColumnLabel(plan, mapping), compact: true);
+        if (!menu)
             return;
 
-        // Saved for this job only: the other jobs' rows keep their own column. The suggestion is the one the overlay
+        // Saved for this job only: the other jobs keep their own column. The suggestion is the one the overlay
         // uses without a choice (the job's column with the job-less calls of the player's slot, or "any column for my
         // job" when the job's calls are in several columns).
         var suggestion = PlanStore.SuggestedMapping(plan, job, this.plugin.Config.DefaultSlot, party);
-        if (ImGui.Selectable($"(suggested: {ColumnLabel(plan, suggestion)})", mapping.IsSuggestion))
+        if (this.ui.Option($"Suggested: {ColumnLabel(plan, suggestion)}", mapping.IsSuggestion))
             store.SetMapping(plan, job, null);
-        if (ImGui.Selectable("(any column for my job)", !mapping.IsSuggestion && mapping.AssigneeKey == null))
+        if (this.ui.Option("Any column for my job", !mapping.IsSuggestion && mapping.AssigneeKey == null))
             store.SetMapping(plan, job, new PlayerMapping { AssigneeKey = null, Slot = null });
         foreach (var assignee in plan.Assignees)
         {
             var selected = !mapping.IsSuggestion && string.Equals(mapping.AssigneeKey, assignee.Key, StringComparison.OrdinalIgnoreCase);
-            if (ImGui.Selectable($"{AssigneeLabel(assignee)}###{assignee.Key}", selected))
+            if (this.ui.Option($"{AssigneeLabel(assignee)}###{assignee.Key}", selected))
             {
                 var slot = Slots.TryNormalize(assignee.Slot, out var s) ? s : null;
                 store.SetMapping(plan, job, new PlayerMapping { AssigneeKey = assignee.Key, Slot = slot });
@@ -547,141 +623,151 @@ internal sealed class ConfigWindow : Window
     {
         if (store.All.Count == 0)
         {
-            ImGui.TextWrapped("No plans yet. Use \"Import from sheet...\" below, or paste a share code.");
+            using var empty = this.ui.Card(this.windowClass);
+            this.ui.Empty(Icon.List, "No plans yet", "Import one from a sheet, or paste a share code below.");
             return;
         }
 
-        using var table = ImRaii.Table("##plans", 6, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp);
-        if (!table)
-            return;
-
-        ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch, 2.5f);
-        ImGui.TableSetupColumn("Fight", ImGuiTableColumnFlags.WidthStretch, 0.6f);
-        ImGui.TableSetupColumn("Source", ImGuiTableColumnFlags.WidthStretch, 1.2f);
-        ImGui.TableSetupColumn("Columns", ImGuiTableColumnFlags.WidthStretch, 0.7f);
-        ImGui.TableSetupColumn("Entries", ImGuiTableColumnFlags.WidthStretch, 0.6f);
-        ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthStretch, 1.6f);
-        ImGui.TableHeadersRow();
-
-        StoredPlan? toDelete = null;
-        foreach (var p in store.All)
+        var pad = this.ui.S(this.windowClass.Gutter());
+        using (this.ui.Card(this.windowClass, flush: true))
         {
-            using var id = ImRaii.PushId(p.Id);
-            ImGui.TableNextRow();
-            ImGui.TableNextColumn();
-            ImGui.TextUnformatted(p.DisplayName);
-            if (ImGui.IsItemHovered() && p.Plan.Source?.Url is { Length: > 0 } url)
-                ImGui.SetTooltip(url);
-            ImGui.TableNextColumn();
-            ImGui.TextUnformatted(p.Plan.Fight);
-            ImGui.TableNextColumn();
-            ImGui.TextUnformatted(p.SourceLabel);
-            ImGui.TableNextColumn();
-            ImGui.TextUnformatted(p.Plan.Assignees.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (ImGui.IsItemHovered() && p.Plan.Assignees.Count > 0)
-                ImGui.SetTooltip(string.Join("\n", p.Plan.Assignees.Select(AssigneeLabel)));
-            ImGui.TableNextColumn();
-            ImGui.TextUnformatted(p.Plan.Entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            ImGui.TableNextColumn();
-
-            if (ImGui.SmallButton("Copy share code"))
+            var first = true;
+            foreach (var p in store.All)
             {
-                var code = store.ExportShareCode(p.Plan, out var error);
-                if (code != null)
-                {
-                    ImGui.SetClipboardText(code);
-                    this.SetShareMessage($"Share code for \"{p.DisplayName}\" copied to the clipboard ({code.Length} characters).", false);
-                }
-                else
-                {
-                    this.SetShareMessage("Could not create a share code: " + error, true);
-                }
-            }
-
-            if (!p.IsReadOnly)
-            {
-                ImGui.SameLine();
-                var confirming = this.confirmDeleteId == p.Id;
-                using (ImRaii.PushColor(ImGuiCol.Text, ColorError, confirming))
-                {
-                    if (ImGui.SmallButton(confirming ? "Click again to delete" : "Delete"))
-                    {
-                        if (confirming)
-                            toDelete = p;
-                        else
-                            this.confirmDeleteId = p.Id;
-                    }
-                }
+                using var id = ImRaii.PushId(p.Id);
+                if (!first)
+                    this.ui.Hairline();
+                first = false;
+                this.DrawPlanRow(store, p, pad);
             }
         }
 
-        if (toDelete != null)
-        {
-            this.confirmDeleteId = null;
-            if (store.Delete(toDelete.Id, out var error))
-                this.SetShareMessage($"Deleted \"{toDelete.DisplayName}\".", false);
-            else
-                this.SetShareMessage("Delete failed: " + error, true);
-        }
-    }
-
-    private void DrawImport(PlanStore store)
-    {
-        ImGui.TextDisabled("Import");
-        if (ImGui.Button("Import from sheet..."))
-            this.plugin.OpenImport();
-        ImGui.SameLine();
-        ImGui.TextDisabled("(?)");
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.SetTooltip(
-                "Import a plan from a Google Sheets or Docs link (shared as \"Anyone with the link\"), from cells copied out of\n" +
-                "Google Sheets, or from YAML that an AI chat converted for you (the window gives you the prompt).\n" +
-                "You review every entry (mechanic, timing, actions) before it is saved. Also: /mitcue import");
-        }
-
-        ImGui.TextWrapped(
-            "Paste a link to the plan (or its cells), check the entries, save. Plans read from a link keep the sheet's colours, " +
-            "so grey \"optional\" calls stay optional.");
-
-        ImGui.TextUnformatted("Share code:");
-        ImGui.InputTextMultiline("##shareCode", ref this.shareCode, ShareCodeMaxBytes, new Vector2(-1, 70 * ImGuiHelpers.GlobalScale));
-        var job = this.plugin.Frame.Job;
-
-        // Above the button, so it is seen before importing; unticked until the player ticks it (not saved).
-        if (job != Job.None)
-        {
-            ImGui.Checkbox($"Make an imported share code my active plan as {job}", ref this.shareMakeActive);
-            ImGui.SameLine();
-            ImGui.TextDisabled("(?)");
-            if (ImGui.IsItemHovered())
-            {
-                ImGui.SetTooltip(
-                    "Ticked: the plan becomes your active plan for its fight as your current job (when it has calls for it).\n" +
-                    "Unticked: it is only saved, e.g. to look at a co-healer's plan; choose it in the table above to use it.");
-            }
-        }
-
-        if (ImGui.Button("Import share code"))
-        {
-            var ok = store.ImportShareCode(this.shareCode, job, this.shareMakeActive && job != Job.None, out _, out var message);
-            this.SetShareMessage(message, !ok);
-            if (ok)
-                this.shareCode = string.Empty;
-        }
-
-        ImGui.SameLine();
-        if (ImGui.Button("Paste from clipboard"))
-            this.shareCode = ImGui.GetClipboardText() ?? string.Empty;
-        ImGui.SameLine();
-        if (ImGui.Button("Reload plans"))
+        this.ui.Gap(Space.X200);
+        if (this.ui.Button("Reload plans"))
         {
             store.Reload();
             this.SetShareMessage($"Reloaded {store.All.Count} plans.", false);
         }
 
-        if (this.shareMessage.Length > 0)
-            ImGui.TextColoredWrapped(this.shareMessageIsError ? ColorError : ColorOk, this.shareMessage);
+        // Asked here and not in the plan's row: a popup belongs to the ids it is opened under.
+        if (this.askDelete)
+        {
+            this.askDelete = false;
+            ImGui.OpenPopup(DeleteDialog);
+        }
+
+        this.DrawDeleteDialog(store);
+    }
+
+    private void DrawPlanRow(PlanStore store, StoredPlan p, float pad)
+    {
+        var copy = "Copy share code";
+        var actions = this.ui.ButtonWidth(copy) + (p.IsReadOnly ? 0 : this.ui.S(Space.X100 + Sizes.ControlCompact));
+        var start = ImGui.GetCursorScreenPos() + new Vector2(pad, this.ui.S(Space.X150));
+        var inner = this.ui.Width - (2 * pad);
+        var stacked = this.windowClass == WindowClass.Compact;
+        var room = stacked ? inner : inner - actions - this.ui.S(Space.X200);
+
+        ImGui.SetCursorScreenPos(start);
+        using (this.ui.Region(room))
+        {
+            this.ui.Text(p.DisplayName, TextStyle.Label);
+            this.ui.Muted($"{p.Plan.Fight.ToUpperInvariant()} · {p.SourceLabel} · {Count(p.Plan.Assignees.Count, "column", "columns")} · {Count(p.Plan.Entries.Count, "entry", "entries")}", TextStyle.Caption);
+        }
+
+        var (min, max) = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (ImGui.IsItemHovered())
+        {
+            var url = p.Plan.Source?.Url is { Length: > 0 } u ? u + "\n" : string.Empty;
+            if (url.Length > 0 || p.Plan.Assignees.Count > 0)
+                this.ui.Tooltip(url + "Columns: " + string.Join(", ", p.Plan.Assignees.Select(AssigneeLabel)));
+        }
+
+        var height = max.Y - min.Y;
+        ImGui.SetCursorScreenPos(stacked
+            ? new Vector2(start.X, max.Y + this.ui.S(Space.X100))
+            : new Vector2(start.X + inner - actions, start.Y + MathF.Floor((height - this.ui.S(Sizes.ControlCompact)) / 2f)));
+        using (this.ui.Row(Space.X100))
+        {
+            if (this.ui.Button(copy, compact: true))
+                this.CopyShareCode(store, p);
+            if (!p.IsReadOnly && this.ui.IconButton("##delete", Icon.Bin, "Delete plan", compact: true))
+            {
+                this.confirmDeleteId = p.Id;
+                this.askDelete = true;
+            }
+        }
+
+        ImGui.SetCursorScreenPos(new Vector2(start.X - pad, Math.Max(max.Y, stacked ? ImGui.GetItemRectMax().Y : 0)));
+        ImGui.Dummy(new Vector2(0, this.ui.S(Space.X150)));
+    }
+
+    private static string Count(int n, string one, string many) => string.Create(CultureInfo.InvariantCulture, $"{n} {(n == 1 ? one : many)}");
+
+    private void CopyShareCode(PlanStore store, StoredPlan p)
+    {
+        var code = store.ExportShareCode(p.Plan, out var error);
+        if (code != null)
+        {
+            ImGui.SetClipboardText(code);
+            this.SetShareMessage($"Share code for \"{p.DisplayName}\" copied to the clipboard ({code.Length} characters).", false);
+        }
+        else
+        {
+            this.SetShareMessage("Could not create a share code: " + error, true);
+        }
+    }
+
+    private void DrawDeleteDialog(PlanStore store)
+    {
+        using var dialog = this.ui.Dialog(DeleteDialog, "Delete this plan?");
+        if (!dialog || store.All.FirstOrDefault(p => p.Id == this.confirmDeleteId) is not { } plan)
+            return;
+
+        this.ui.Text($"\"{plan.DisplayName}\" and its file are deleted. This cannot be undone.");
+        if (this.ui.DialogActions("Keep plan", "Delete plan", ButtonKind.Danger) == true)
+        {
+            if (store.Delete(plan.Id, out var error))
+                this.SetShareMessage($"Deleted \"{plan.DisplayName}\".", false);
+            else
+                this.SetShareMessage("Delete failed: " + error, true);
+        }
+    }
+
+    private void DrawShareCode(PlanStore store)
+    {
+        this.ui.Label("Share code");
+        if (this.ui.TextArea(this.ui.S(2 * Sizes.Control), size => ImGui.InputTextMultiline("##shareCode", ref this.shareCode, ShareCodeMaxBytes, size), this.shareError.Length > 0))
+            this.shareError = string.Empty;
+        if (this.shareError.Length > 0)
+            this.ui.Error(this.shareError);
+        var job = this.plugin.Frame.Job;
+
+        // Above the button, so it is seen before importing; unticked until the player ticks it (not saved).
+        if (job != Job.None)
+        {
+            this.ui.Gap(Space.X100);
+            this.ui.Checkbox($"Make it my active plan as {job}", ref this.shareMakeActive, "Off: the plan is only saved, for example to look at a co-healer's. Choose it under \"Active plans\" to use it.");
+        }
+
+        this.ui.Gap(Space.X200);
+        using (this.ui.Row())
+        {
+            if (this.ui.Button("Import share code"))
+            {
+                var ok = store.ImportShareCode(this.shareCode, job, this.shareMakeActive && job != Job.None, out _, out var message);
+                this.shareError = ok ? string.Empty : message;
+                this.SetShareMessage(ok ? message : string.Empty, false);
+                if (ok)
+                    this.shareCode = string.Empty;
+            }
+
+            if (this.ui.Button("Paste from clipboard", ButtonKind.Plain))
+            {
+                this.shareCode = ImGui.GetClipboardText() ?? string.Empty;
+                this.shareError = string.Empty;
+            }
+        }
     }
 
     private void SetShareMessage(string message, bool isError)
@@ -701,45 +787,82 @@ internal sealed class ConfigWindow : Window
             this.debugText = DebugReport.Build(this.plugin);
         }
 
-        if (ImGui.Button("Copy to clipboard"))
-            ImGui.SetClipboardText(DebugReport.Build(this.plugin));
-        ImGui.SameLine();
-        if (ImGui.Button("Reset live session"))
-            this.plugin.ResetLiveSession();
-        ImGui.SameLine();
-        if (ImGui.Button("Reload data"))
-            this.plugin.ReloadData();
-        ImGui.SameLine();
-        if (ImGui.Button("Clear problems"))
-            this.plugin.Errors.ClearPrefix(string.Empty);
+        var top = ImGui.GetCursorScreenPos().Y + ImGui.GetScrollY();
+        this.Header("Debug");
+        this.ui.Gap(Space.X300);
+        using (this.ui.Row())
+        {
+            if (this.ui.Button("Copy to clipboard"))
+                ImGui.SetClipboardText(DebugReport.Build(this.plugin));
+            if (this.ui.Button("Reset live session"))
+                this.plugin.ResetLiveSession();
+            if (this.ui.Button("Reload data"))
+                this.plugin.ReloadData();
+            if (this.ui.Button("Clear problems"))
+                this.plugin.Errors.ClearPrefix(string.Empty);
+        }
 
-        using var child = ImRaii.Child("##debugText", new Vector2(-1, -1), true, ImGuiWindowFlags.HorizontalScrollbar);
-        if (child)
-            ImGui.TextUnformatted(this.debugText);
+        // The report fills the rest of the page and scrolls by itself.
+        this.ui.Gap(Space.X300);
+        var used = ImGui.GetCursorScreenPos().Y + ImGui.GetScrollY() - top;
+        var margins = this.ui.S(this.windowClass >= WindowClass.Expanded ? Space.X400 + Space.X800 : Space.X300 + Space.X600);
+        this.ui.Report("##debugText", this.debugText, Math.Max(this.ui.S(240), this.pageHeight - used - margins));
     }
 
     // ---- About --------------------------------------------------------------------------
 
     private void DrawAbout()
     {
-        ImGui.TextWrapped(
-            "MitCue imports your raid's mitigation plan and, during the fight, shows a small window telling you " +
-            "which of YOUR actions to press next, synced to the boss using the fight's timeline.");
-        ImGui.Spacing();
-        ImGui.TextWrapped(
-            "MitCue is reminder-only: it never presses, queues or targets anything, and it never changes your hotbars. " +
-            "It only reads what the game shows you (cast bars, resolved actions, your cooldowns) to time its reminders.");
-        ImGui.Spacing();
-        ImGui.TextWrapped("Commands:");
-        ImGui.BulletText("/mitcue - open or close this window");
-        ImGui.BulletText("/mitcue import - import a plan from a Google Sheets/Docs link, pasted cells or AI-converted YAML");
-        ImGui.BulletText("/mitcue overlay - show or hide the overlay");
-        ImGui.BulletText("/mitcue preview [fight] [phase] - simulate a pull (again to stop), e.g. /mitcue preview top p3");
-        ImGui.BulletText("/mitcue reset - reset the live session");
-        ImGui.BulletText("/mitcue debug - open the Debug tab");
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.TextWrapped("Fight timelines from cactbot (https://github.com/OverlayPlugin/cactbot), Apache License 2.0.");
-        ImGui.TextDisabled($"Version {this.plugin.Version}");
+        this.Header("About");
+        this.ui.Gap(Space.X300);
+        using (this.ui.Region(Math.Min(this.ui.Width, this.ui.S(Sizes.Measure))))
+        {
+            this.ui.Text(
+                "MitCue imports your raid's mitigation plan and, during the fight, shows a small window telling you " +
+                "which of your actions to press next, synced to the boss using the fight's timeline.");
+            this.ui.Gap(Space.X200);
+            this.ui.Text(
+                "MitCue is reminder-only: it never presses, queues or targets anything, and it never changes your hotbars. " +
+                "It only reads what the game shows you (cast bars, resolved actions, your cooldowns) to time its reminders.");
+        }
+
+        this.ui.Section(this.windowClass, "Commands", null, this.DrawCommands);
+        this.ui.Section(this.windowClass, "Credits", null, () =>
+        {
+            this.ui.Text("Fight timelines from cactbot, Apache License 2.0.", TextStyle.Subhead);
+            this.ui.Gap(Space.X100);
+            if (this.ui.Link("https://github.com/OverlayPlugin/cactbot", TextStyle.Subhead))
+                Dalamud.Utility.Util.OpenLink("https://github.com/OverlayPlugin/cactbot");
+            this.ui.Gap(Space.X200);
+            this.ui.Muted($"MitCue version {this.plugin.Version}");
+        });
+    }
+
+    private void DrawCommands()
+    {
+        ReadOnlySpan<(string Command, string Text)> commands =
+        [
+            ("/mitcue", "Open or close this window."),
+            ("/mitcue import", "Import a plan from a Google Sheets or Docs link, pasted cells or AI-converted YAML."),
+            ("/mitcue overlay", "Show or hide the overlay."),
+            ("/mitcue preview [fight] [phase]", "Simulate a pull, for example /mitcue preview top p3. Again to stop."),
+            ("/mitcue reset", "Reset the live session."),
+            ("/mitcue debug", "Open the Debug page."),
+        ];
+        var first = true;
+        foreach (var (command, text) in commands)
+        {
+            if (!first)
+            {
+                this.ui.Gap(Space.X150);
+                this.ui.Hairline();
+                this.ui.Gap(Space.X150);
+            }
+
+            first = false;
+            this.ui.Text(command, TextStyle.Label);
+            this.ui.Gap(Space.X050);
+            this.ui.Muted(text);
+        }
     }
 }

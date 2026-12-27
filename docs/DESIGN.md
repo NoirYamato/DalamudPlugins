@@ -39,7 +39,7 @@ its date. How the plugin works in detail: [PLUGIN.md](PLUGIN.md). Research notes
   game events (combat start, boss cast starts, resolved boss abilities, wipes). Tolerate
   variable phase pushes; reset on wipe and zone change.
 - **F3 Reminders.** Compact overlay listing your next actions, each with icon, name,
-  countdown, the mechanic it is for, optional target/note; states *upcoming → due (NOW)
+  countdown, the mechanic it is for, optional target/note; states *upcoming → due ("Now")
   → done / missed / skipped*. Cooldown and resource awareness (e.g. "on cooldown, ready
   in 6 s", "no Lily").
 - **F4 Usage tracking.** Detect your own action uses; mark entries done; optional
@@ -50,7 +50,7 @@ its date. How the plugin works in detail: [PLUGIN.md](PLUGIN.md). Research notes
 - **F6 Config.** All timings, sound, visibility and overlay options configurable; preview
   mode to see/position the overlay out of combat; simulation of a fight for testing.
   **Changed (final review, 2026-11-11):** of the timings, only the two lead times are
-  settings: when a reminder appears (3–60 s) and when it turns NOW (0–10 s). Fixed are
+  settings: when a reminder appears (3–60 s) and when it turns "Now" (0–10 s). Fixed are
   the end of the due window (0.3 s before the hit for mitigation, shields and pre-placed
   heals planned before it; 5 s after the press for heals used after the hit and anything
   planned after the hit, such as TEA's Photon heal-up; at least 8 s after a phase-end
@@ -98,7 +98,7 @@ MitCue.Core (net10.0, no Dalamud)
               · PlanSerializer (YAML, JSON, share codes) · PlanChecker (recasts, gauges)
               · RecastReplay (check's recast model, which the importer's recast fit uses too)
   Runtime     GameEvent ─► TimelinePlayer (sync) ─► timeline time ─► ReminderScheduler (TimingRules) ─► Reminder[]
-              own action uses ─► ReminderScheduler.OnOwnAction;  ICooldownProvider ─► "ready in 6s", "no Lily"
+              own action uses ─► ReminderScheduler.OnOwnAction;  ICooldownProvider ─► "Ready in 6 s", "No Lily"
   Simulation  FightSimulator (a generated pull from a timeline) · GameVisibleEvents (the kinds seen in game)
 
 MitCue (Dalamud plugin, Dalamud.NET.Sdk 15)
@@ -112,6 +112,7 @@ MitCue (Dalamud plugin, Dalamud.NET.Sdk 15)
   Import/     ImportPipeline · BackgroundJobs (thread pool) · SheetFetcher, GoogleLinks · DocHtmlReader, DocTextReader
               · ImportAnalysis · ReviewModel, ReviewValidator · ImportColumns · LlmPrompt · PersonalAliases
   UI/         OverlayWindow · ConfigWindow · ImportWindow (+ review) · DebugReport
+              · Kit/ (the components, colours and fonts of all windows: UI.md)
 
 tools/MitCue.Cli: fights, mechanics, timeline, import, plan, simulate, check, validate, share, unshare.
 ```
@@ -134,7 +135,7 @@ data/fights/               fight catalogs (top.yaml, tea.yaml, dmu.yaml)
 data/actions/              action knowledge base + shorthand aliases
 plans/                     converted plans shipped with the plugin (top-noirmit-whm, top-ctc-sch, top-lpdu, tea-lpdu)
 assets/                    the icon (SVG source, PNG renders)
-docs/                      this design, PLUGIN.md, INSTALL.md, PUBLISHING.md, research notes
+docs/                      this design, PLUGIN.md, UI.md, INSTALL.md, PUBLISHING.md, research notes
 .github/workflows/ci.yml   CI: build, every test project, the tools' tests, plugin zip and repo.json checks
 ```
 
@@ -533,7 +534,7 @@ do (`still-active`, step 4, and the recast fit, step 7).
 ### 5.2 States
 
 - **Upcoming:** `press − lookahead ≤ now < due` (defaults: lookahead 15 s, dueLead 1.5 s).
-- **Due (NOW):** from `due` until `latest`, where `due = press − dueLead` (the item's
+- **Due ("Now"):** from `due` until `latest`, where `due = press − dueLead` (the item's
   press, §5.1), but never before the item's due floor: its series floor when its press,
   automatic or written, is at or after it (§5.1 rule 4); with an automatic press,
   `hR − D + 0.5` for an item that covers a later hit `hR` (rule 3); its earliest use that
@@ -594,7 +595,7 @@ overlay drops Done and Missed rows at once.
 
 At `press − lookahead` the plugin checks the action's remaining recast/charges and
 required resource (Lily, Blood Lily, Aetherflow, Addersgall, …). If it will not be ready
-by `press`, the reminder shows "ready in N s" in warning colour. **As built:** not in
+by `press`, the reminder shows "Ready in N s" in warning colour. **As built:** not in
 previews, which have no cooldown provider.
 
 ---
@@ -872,6 +873,8 @@ files and links; the plugin's import window adds downloading, the review and the
 
 ## 7. Plugin
 
+The windows' components, colours and layout are described in [UI.md](UI.md).
+
 - **Events:** cast polling of hostile battle NPCs each framework tick (emit cast start once
   per cast, time-corrected by elapsed cast time); ActionEffect hook for resolved abilities
   (boss syncs and own action uses); `InCombat` condition edges; duty wipe/recommence;
@@ -889,7 +892,7 @@ files and links; the plugin's import window adds downloading, the review and the
   own calls only; co-healer calls off; show skipped off; post-pull summary on; overlay
   locked off; hotbar glow not in v1. **As built:** also track done/missed on, sound effect
   `<se.6>`, click-through off, preview at 1×, pull recording off.
-- **Plans tab:** list/import/export/share code, active plan per fight and job, "which
+- **Plans page:** list/import/export/share code, active plan per fight and job, "which
   column is me". **As built:** without a choice, the active plan for a fight and job is the
   bundled plan meant for the job (TOP: WHM → *NoirMit - WHM*, SCH → *LPDU TOP
   Mitigation*; *Carry the Clear - SCH* only when chosen), else the first bundled plan by
@@ -940,7 +943,7 @@ files and links; the plugin's import window adds downloading, the review and the
   guess like this, between slots of the role that the party does not settle, or the choice
   gives no slot while the plan has calls for whoever plays a slot of the role (the TEA
   Monk's seat's Feints), the choice stays, and the status line, chat (once per plan and
-  job each time the plugin loads), the preview and the Plans tab say so and name the
+  job each time the plugin loads), the preview and the Plans page say so and name the
   setting that gives the seat: "My usual party slot", or the slot's column under "My
   column" (`ColumnSuggestion.SeatUnknown`). Columns for team compositions (keys naming two
   or more jobs) are alternatives, never combined, and one composition split over per-phase
@@ -968,7 +971,7 @@ files and links; the plugin's import window adds downloading, the review and the
   sees in game are played, so a preview syncs like a pull, and it shows the calls the
   live session would show in the player's party.
 - **Data loading** (as built): fight data and plans load on the first framework tick;
-  **Reload data** (Debug tab) reloads the fight data on the next tick. The live session
+  **Reload data** (Debug page) reloads the fight data on the next tick. The live session
   keeps the data it was built with until it is rebuilt (`/mitcue reset`, or a change of
   zone, job, plan or column; a change of plan or column waits while a pull, the hold after
   a countdown, or a countdown with a call already shown is on: PLUGIN.md §1.5).
@@ -999,7 +1002,7 @@ files and links; the plugin's import window adds downloading, the review and the
   (link parsing, downloads through a fake HTTP handler, pasted cells, the AI prompt and
   YAML), the review model, background jobs, and an invariant sweep (`Invariants/`): for
   each job, usual slot and party, the overlay's calls are the player's seat's, once each,
-  the co-healer rows are the partners' only, and the Plans tab, the import window, the
+  the co-healer rows are the partners' only, and the Plans page, the import window, the
   preview and the CLI show the overlay's calls (the project references `tools/MitCue.Cli`
   for it). Built against Dalamud's assemblies; no game needed.
 - `tests/MitCue.Cli.Tests`: every CLI command.

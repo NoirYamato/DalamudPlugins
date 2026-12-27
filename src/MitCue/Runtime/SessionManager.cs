@@ -330,7 +330,7 @@ internal sealed class SessionManager
             // Entries whose mechanic the fight does not have are dropped by the scheduler: say so (details in Debug).
             var dropped = session.Scheduler.Problems.Count;
             var droppedNote = dropped > 0
-                ? $" {dropped} of them could not be scheduled (unknown mechanic, see the Debug tab)."
+                ? $" {dropped} of them could not be scheduled (unknown mechanic, see the Debug page)."
                 : string.Empty;
             this.Status = own.Count > 0
                 ? $"Ready: {stored.DisplayName} ({own.Count} of {plan.Entries.Count} entries are yours).{droppedNote}"

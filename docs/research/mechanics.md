@@ -1356,7 +1356,7 @@ anchor on and to sync:
    `Asylum/Plenary` ('LL/BJCC'!G40) moves after Photon as a whole (P2 1:04), 85.8 s before the Gavel Asylum's
    automatic press (G52, P2 2:29, 7.2 s before Gavel), within Asylum's 90 s recast. The importer's recast fit
    (`docs/DESIGN.md` §6 step 7) therefore presses the Gavel Asylum 1.5 s before its hit (P2 2:35, `offset: -1.5`
-   in the plan), so that its NOW cue comes when Asylum is ready again: `mitcue check plans/tea-lpdu.yaml --job
+   in the plan), so that its Now cue comes when Asylum is ready again: `mitcue check plans/tea-lpdu.yaml --job
    WHM` reports it as tight (*Asylum planned at P2 1:04 and P2 2:35 (91.5 s apart), recast 90 s: only 1.5 s to
    spare.*). Keeping the regen before Photon would need the cell split.
 9. **`Double Rocket Punch` → `p2.double_rocket_punch`, with `heal_lead: 4`.** The second Photon leaves both tanks at

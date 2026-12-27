@@ -11,6 +11,7 @@ using MitCue.Game;
 using MitCue.Plans;
 using MitCue.Runtime;
 using MitCue.UI;
+using MitCue.UI.Kit;
 using MitCue.Util;
 
 namespace MitCue;
@@ -56,6 +57,7 @@ public sealed class Plugin : IDalamudPlugin
         this.Sessions = new SessionManager(this.Config, this.Data, this.GameData, this.Plans, this.Cooldowns, this.Errors, Chat, this.RequestSound);
         this.Preview = new PreviewDriver(this.Config, this.Data, this.GameData, this.Plans, this.Errors, Chat, this.RequestSound);
 
+        this.Ui = new Ui(PluginInterface.UiBuilder, KeyState, Environment.GetFolderPath(Environment.SpecialFolder.Fonts));
         this.configWindow = new ConfigWindow(this);
         this.overlayWindow = new OverlayWindow(this);
         this.importWindow = new ImportWindow(this);
@@ -65,7 +67,7 @@ public sealed class Plugin : IDalamudPlugin
 
         CommandManager.AddHandler(CommandName, new CommandInfo(this.OnCommand)
         {
-            HelpMessage = "Open settings. Subcommands: import (import a plan from a Google Sheets/Docs link, pasted cells or AI-converted YAML), overlay (toggle the reminder window), preview [fight] [phase] (start/stop a simulated pull), reset (reset the live session), debug (open the Debug tab).",
+            HelpMessage = "Open settings. Subcommands: import (import a plan from a Google Sheets/Docs link, pasted cells or AI-converted YAML), overlay (toggle the reminder window), preview [fight] [phase] (start/stop a simulated pull), reset (reset the live session), debug (open the Debug page).",
             ShowInHelp = true,
         });
 
@@ -118,6 +120,9 @@ public sealed class Plugin : IDalamudPlugin
     internal static IPartyList PartyList { get; private set; } = null!;
 
     [PluginService]
+    internal static IKeyState KeyState { get; private set; } = null!;
+
+    [PluginService]
     internal static IPluginLog Log { get; private set; } = null!;
 
     internal Configuration Config { get; }
@@ -142,6 +147,9 @@ public sealed class Plugin : IDalamudPlugin
 
     internal PreviewDriver Preview { get; }
 
+    /// <summary>The components and fonts all windows are drawn with.</summary>
+    internal Ui Ui { get; }
+
     /// <summary>What the overlay shows this frame (built on the framework thread, drawn in Draw).</summary>
     internal OverlayModel Overlay { get; } = new();
 
@@ -151,7 +159,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>Action ids of the live and preview reminders (for the cooldown-based usage fallback).</summary>
     internal HashSet<uint> TrackedActionIds { get; } = [];
 
-    /// <summary>Recently detected own action uses, for the Debug tab.</summary>
+    /// <summary>Recently detected own action uses, for the Debug page.</summary>
     internal RingBuffer<OwnUse> RecentOwnUses { get; } = new(30);
 
     /// <inheritdoc/>
@@ -168,6 +176,7 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.RemoveHandler(CommandName);
         this.windows.RemoveAllWindows();
         this.importWindow.Dispose();
+        this.Ui.Dispose();
 
         this.Preview.Stop();
         this.Events.Dispose();
@@ -186,7 +195,7 @@ public sealed class Plugin : IDalamudPlugin
 
     internal void ResetLiveSession() => this.Sessions.Reset();
 
-    /// <summary>Plays the reminder sound on the next framework tick (also used by the Test button).</summary>
+    /// <summary>Plays the reminder sound on the next framework tick (General > Test sound).</summary>
     internal void RequestTestSound() => this.soundRequested = true;
 
     /// <summary>Debug > Reload data: drops the fight data (the next tick loads it again) and rebuilds the live session.</summary>

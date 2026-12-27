@@ -102,7 +102,7 @@ public class ImportRecastFitTests
         var info = Assert.Single(Fits(r));
         Assert.Equal((DiagnosticSeverity.Info, "'Pasted'!B3"), (info.Severity, info.Src));
         Assert.Equal(
-            "Asylum at p2.gavel is planned 85.8 s after the Asylum at p2.photon_1 (recast 90.0 s): it is pressed 1.5 s before its hit instead of 7.2 s, so that its NOW cue comes when Asylum is ready again.",
+            "Asylum at p2.gavel is planned 85.8 s after the Asylum at p2.photon_1 (recast 90.0 s): it is pressed 1.5 s before its hit instead of 7.2 s, so that its Now cue comes when Asylum is ready again.",
             info.Message);
     }
 
@@ -148,7 +148,7 @@ public class ImportRecastFitTests
         Assert.Equal(-1.2, At(r, "p1.late", "Sacred Soil").Offset);
         Assert.Empty(Conflicts(r, fight, Job.SCH));
         Assert.Equal(
-            "Sacred Soil at p1.late is planned 28.2 s after the Sacred Soil at p1.charlie (recast 30.0 s): it is pressed 1.2 s before its hit instead of 4.5 s, so that its NOW cue comes when Sacred Soil is ready again.",
+            "Sacred Soil at p1.late is planned 28.2 s after the Sacred Soil at p1.charlie (recast 30.0 s): it is pressed 1.2 s before its hit instead of 4.5 s, so that its Now cue comes when Sacred Soil is ready again.",
             Assert.Single(Fits(r)).Message);
     }
 
@@ -535,7 +535,7 @@ public class ImportRecastFitTests
         // Each info gives the gap as the sheet plans both presses (88 s), and Charlie's says that Bravo's moved too.
         Assert.Equal(
             [
-                "Asylum at p1.bravo is planned 88.0 s after the Asylum at p1.alpha (recast 90.0 s): it is pressed 3.7 s before its hit instead of 7.2 s, so that its NOW cue comes when Asylum is ready again.",
+                "Asylum at p1.bravo is planned 88.0 s after the Asylum at p1.alpha (recast 90.0 s): it is pressed 3.7 s before its hit instead of 7.2 s, so that its Now cue comes when Asylum is ready again.",
                 "Asylum at p1.charlie is planned 88.0 s after the Asylum at p1.bravo, which is pressed later too (recast 90.0 s): it is pressed 1.0 s before its hit instead of 7.2 s, as late as \"(Late)\" would press it, once Asylum is ready again.",
             ],
             Fits(r).Select(d => d.Message));

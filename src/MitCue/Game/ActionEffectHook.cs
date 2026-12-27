@@ -80,7 +80,7 @@ internal sealed unsafe class ActionEffectHook : IDisposable
         }
     }
 
-    /// <summary>Human-readable hook state for the Debug tab.</summary>
+    /// <summary>Human-readable hook state for the Debug page.</summary>
     public string Status { get; private set; } = "not created";
 
     /// <summary>True while the hook is installed and enabled.</summary>

@@ -309,7 +309,7 @@ calls come before their action is ready again after the same player's call befor
 - **What it gives.** The moved offset is written into the plan, so the review shows it as set and `mitcue plan`
   without `*`; `check` then reports it as `recast-tight`. The info gives the gap between the two items' presses
   before the fit (*Asylum at p2.gavel is planned 85.8 s after the Asylum at p2.photon_1 (recast 90.0 s): it is
-  pressed 1.5 s before its hit instead of 7.2 s, so that its NOW cue comes when Asylum is ready again.*), ending
+  pressed 1.5 s before its hit instead of 7.2 s, so that its Now cue comes when Asylum is ready again.*), ending
   *as late as "(Late)" would press it, once … is ready again* when the `(Late)` bound stops it, *as late as the
   2.0 s lead of Passage of Arms allows, once … is ready again* when an action's own lead does, or *just before
   the Passage of Arms at …, which is pressed last, once … is ready again* when another call's Passage of Arms

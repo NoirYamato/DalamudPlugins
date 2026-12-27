@@ -48,7 +48,7 @@ internal static class ReviewValidator
         {
             var message = string.IsNullOrWhiteSpace(entry.Mechanic)
                 ? "No mechanic: choose the mechanic this call is for."
-                : $"Unknown mechanic id \"{entry.Mechanic}\" for {fight.Key.ToUpperInvariant()}: choose the mechanic in the Mechanic column.";
+                : $"Unknown mechanic id \"{entry.Mechanic}\" for {fight.Key.ToUpperInvariant()}: choose the mechanic.";
             issues.Add(new ReviewIssue(DiagnosticSeverity.Error, "unknown-mechanic", message, src));
         }
         else if (entry.HitIndex is { } hitIndex && (hitIndex < 0 || (mechanic.Hits.Count > 0 && hitIndex >= mechanic.Hits.Count) || (mechanic.Hits.Count == 0 && hitIndex > 0)))

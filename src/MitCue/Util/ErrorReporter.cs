@@ -5,7 +5,7 @@ namespace MitCue.Util;
 /// <summary>
 /// Collects problems (exceptions from MitCue.Core calls, failed hooks, unreadable files) so the plugin
 /// never crashes a frame: each distinct problem is logged once and listed in the config window and
-/// the Debug tab. Thread-safe (hook detours may report too).
+/// the Debug page. Thread-safe (hook detours may report too).
 /// </summary>
 internal sealed class ErrorReporter
 {

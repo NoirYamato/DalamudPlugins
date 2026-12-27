@@ -57,7 +57,7 @@ public class ShareCodeImportTests
 
         Assert.True(parts.Plans.ImportShareCode(PlanSerializer.ToShareCode(RoleSheet()), Job.WHM, makeActive: true, out _, out var message), message);
 
-        Assert.Contains("It has calls for WHM only in slot H1 or H2: set \"My usual party slot\" in the General tab, then choose it in the table above to use it.", message, StringComparison.Ordinal);
+        Assert.Contains("It has calls for WHM only in slot H1 or H2: set \"My usual party slot\" in General, then choose it under \"Active plans\" to use it.", message, StringComparison.Ordinal);
         Assert.Equal(CarryTheClearWhm, parts.Plans.ActivePlanFor("top", Job.WHM)?.Id);
 
         // Both steps: the role sheet's H1 call is the White Mage's.
@@ -79,7 +79,7 @@ public class ShareCodeImportTests
 
         Assert.True(parts.Plans.ImportShareCode(PlanSerializer.ToShareCode(RoleSheet()), Job.WHM, makeActive: true, out var copy, out var message), message);
 
-        Assert.Contains("It has calls for WHM only in slot H1 or H2: choose it in the table above for WHM, then its column \"H1\" or \"H2\" under \"My column\".", message, StringComparison.Ordinal);
+        Assert.Contains("It has calls for WHM only in slot H1 or H2: choose it under \"Active plans\" for WHM, then its column \"H1\" or \"H2\" under \"My column\".", message, StringComparison.Ordinal);
         Assert.DoesNotContain("My usual party slot", message, StringComparison.Ordinal);
 
         // That way: the role sheet's H1 call is the White Mage's, and the Warrior keeps its MT calls.
@@ -120,7 +120,7 @@ public class ShareCodeImportTests
 
         Assert.True(parts.Plans.ImportShareCode(PlanSerializer.ToShareCode(tanks), Job.WHM, makeActive: true, out _, out var message), message);
 
-        Assert.Contains("It has no calls for WHM: choose it in the table above for the job it is for.", message, StringComparison.Ordinal);
+        Assert.Contains("It has no calls for WHM: choose it under \"Active plans\" for the job it is for.", message, StringComparison.Ordinal);
         Assert.DoesNotContain("My usual party slot", message, StringComparison.Ordinal);
     }
 
@@ -167,8 +167,8 @@ public class ShareCodeImportTests
     }
 
     [Theory]
-    [InlineData(null, "It has calls for NIN only in slot M1 or M2: set \"My usual party slot\" in the General tab, then choose it in the table above to use it.")]
-    [InlineData("MT", "It has calls for NIN only in slot M1 or M2: choose it in the table above for NIN, then its column \"Melee 1\" or \"Melee 2\" under \"My column\".")]
+    [InlineData(null, "It has calls for NIN only in slot M1 or M2: set \"My usual party slot\" in General, then choose it under \"Active plans\" to use it.")]
+    [InlineData("MT", "It has calls for NIN only in slot M1 or M2: choose it under \"Active plans\" for NIN, then its column \"Melee 1\" or \"Melee 2\" under \"My column\".")]
     public void ANoteForEveryoneIsNoCallOfTheJob(string? slot, string guidance)
     {
         // Review finding (C12): 'Alex Prime/PA'!M43 "Use Personals" under "Extras" is every player's. A Ninja without a
@@ -237,7 +237,7 @@ public class ShareCodeImportTests
 
         Assert.True(parts.Plans.ImportShareCode(PlanSerializer.ToShareCode(tanks), Job.WHM, makeActive: true, out var imported, out var message), message);
 
-        Assert.Contains("It has no calls for WHM: choose it in the table above for the job it is for.", message, StringComparison.Ordinal);
+        Assert.Contains("It has no calls for WHM: choose it under \"Active plans\" for the job it is for.", message, StringComparison.Ordinal);
         Assert.Equal(CarryTheClearWhm, parts.Plans.ActivePlanFor("top", Job.WHM)?.Id);
         var choice = ImportColumns.Choose(imported!, Job.WHM, 90, null);
         Assert.Equal((1, 0), (choice.Mine, choice.Seat));
@@ -275,6 +275,6 @@ public class ShareCodeImportTests
         var code = PlanSerializer.ToShareCode(parts.Plans.Get(Lpdu)!.Plan);
         Assert.True(parts.Plans.ImportShareCode(code, Job.WHM, ConfigWindow.ShareCodeMakesActiveByDefault, out _, out var message), message);
         Assert.Equal(CarryTheClearWhm, parts.Plans.ActivePlanFor("top", Job.WHM)?.Id);
-        Assert.Contains("choose this one in the table above to use it", message, StringComparison.Ordinal);
+        Assert.Contains("choose this one under \"Active plans\" to use it", message, StringComparison.Ordinal);
     }
 }

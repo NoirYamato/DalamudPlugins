@@ -178,7 +178,7 @@ provides them. Credits for all of these: [README > Credits and licenses](../READ
 ## Where MitCue keeps its files
 
 On Windows, Dalamud's folder is `%AppData%\XIVLauncher\`. MitCue's settings window shows the full paths of
-the recordings folder (in **General**) and of the plans and recordings folders (in the **Debug** tab).
+the recordings folder (in **General**) and of the plans and recordings folders (on the **Debug** page).
 
 | What | Where |
 |------|-------|

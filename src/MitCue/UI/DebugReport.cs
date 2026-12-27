@@ -8,7 +8,7 @@ using MitCue.Util;
 
 namespace MitCue.UI;
 
-/// <summary>Builds the Debug tab text (also copied to the clipboard for bug reports).</summary>
+/// <summary>Builds the Debug page's text (also copied to the clipboard for bug reports).</summary>
 internal static class DebugReport
 {
     /// <summary>Builds the full report. Never throws; failing sections show their error.</summary>
