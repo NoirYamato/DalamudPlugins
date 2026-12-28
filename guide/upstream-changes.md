@@ -347,10 +347,12 @@ change:
 - starting and leaving a run (`guide/starting-and-leaving.md`): in upstream's `Game.cs`, now partial, `EnterAndStart`,
   `PrepareRun`'s answer, `EndRun`, `ExitInstance` and the load's timeout go through `Game.FirstStart.cs`, and
   `ZoneInStartDelay` is gone; `Arena` in its `InstanceSession.cs`; `HasLoaded` in `IZoneControl`, `ZoneControl.cs` and
-  multiplayer's two wrappers, whose host waits 60 s (`MultiplayerManager.Tick.cs`); `Start`'s refusals in chat in
+  multiplayer's two wrappers, whose host waits 60 s (`MultiplayerManager.Tick.cs`) and whose peer can leave an arena
+  still loading (`MultiplayerManager.PeerSnapshot.cs`); `Start`'s refusals in chat in
   `RunController.cs`; `RecastTimes.Finish`, which `ZoneControl.Guard.cs` calls; and `PartyWatch` in `ZoneControl.cs`
   (begun with a stay, handed what the receive filter holds) and in the guard's tick, with `Iced` referenced from
-  Dalamud's folder in both project files;
+  Dalamud's folder in both project files; the warning in `README.md` and `ConfigWindow.cs`'s safe mode text; and in the
+  tests' fakes a zone that loads slowly or never takes packets (`FakeZoneControl`, ticked by `FakeGame.Frame`);
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
 - `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (`guide/merging.md`);

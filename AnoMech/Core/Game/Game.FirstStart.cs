@@ -9,10 +9,13 @@ public sealed partial class Game
     private sealed record FirstStart(RunScenarioParams Params, Action<string?>? Resolved);
 
     private FirstStart? firstStart;
-    // PrepareRun's answers, held until the arena has loaded.
+    // PrepareRun's answer, held until the arena has loaded; a newer PrepareRun's takes its place.
     private Action<string?>? stageSet;
 
     public bool StartPending => firstStart is not null;
+
+    // PrepareRun has set its stage and only its arena is still loading.
+    public bool StageAwaitsArena => stageSet is not null;
 
     // Null once the run is up or waits for its arena; `resolved` hears of a run that waited as it starts.
     private string? EnterAndStartNow(RunScenarioParams p, SessionMode mode, Action<string?>? resolved)
@@ -22,7 +25,7 @@ public sealed partial class Game
         {
             if (ZoneInNow(zone, mode) is { } refusal) return refusal;
             firstStart = new FirstStart(p, resolved);
-            AwaitZone(SetFirstStage);
+            AwaitZone(refused => SetFirstStage(p, refused));
             return null;
         }
         if (instance!.Arena.IsUp)
@@ -36,9 +39,10 @@ public sealed partial class Game
         return null;
     }
 
-    private void SetFirstStage(string? refusal)
+    // The party is seated though its start was called off: the stay goes on, and the next start is played at once.
+    private void SetFirstStage(RunScenarioParams entered, string? refusal)
     {
-        if (refusal is null && firstStart is { } start) PrepareRunNow(start.Params);
+        if (refusal is null) PrepareRunNow(firstStart?.Params ?? entered);
     }
 
     private void RefuseFirstStart(string refusal)
@@ -51,7 +55,7 @@ public sealed partial class Game
     private void AnswerOnceLoaded(Action<string?>? resolved)
     {
         if (instance!.Arena.IsLoaded) resolved?.Invoke(null);
-        else stageSet += resolved;
+        else stageSet = resolved;
     }
 
     private void AnswerStage(string? refusal)

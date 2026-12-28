@@ -18,7 +18,7 @@ public class PartyNewsTests
     private PartyNews news = null!;
 
     [SetUp]
-    public void SetUp() => news = new PartyNews(id => id switch { 983 => Full, 984 => "Party recruitment ended.", _ => null }) { Opcodes = Opcodes };
+    public void SetUp() => news = new PartyNews(id => id switch { 983 or 984 => Full, 979 => "Party recruitment commenced.", 981 => "Party recruitment ended.", _ => "Another message." }) { Opcodes = Opcodes };
 
     [Test]
     public void ACrossWorldReadyCheckNamesWhoStartedItAndIsUrgent()
@@ -92,7 +92,7 @@ public class PartyNewsTests
         InCrossWorldParty(Ada);
 
         Hear(Opcodes.MemberEvent, MemberEvent(kind: 1, full: true, Bea));
-        Hear(Opcodes.Notice, Notice(983, code: 0));
+        Hear(Opcodes.Notice, Notice(984));
 
         var lines = news.Take();
         Assert.That(lines.Select(l => l.Text), Is.EqualTo(new[] { "Bea O'Two-Three joined the party.", Full }));
@@ -100,15 +100,27 @@ public class PartyNewsTests
     }
 
     [Test]
+    public void APlaceFilledAgainAfterSomeoneLeftIsToldAgain()
+    {
+        InCrossWorldParty(Ada);
+        Hear(Opcodes.MemberEvent, MemberEvent(kind: 1, full: true, Bea));
+        Hear(Opcodes.MemberLeft, Id(Bea));
+        news.Take();
+
+        Hear(Opcodes.MemberEvent, MemberEvent(kind: 1, full: true, Bea));
+
+        Assert.That(news.Take().Select(l => l.Change), Is.EqualTo(new[] { PartyChange.Joined, PartyChange.ListingFull }));
+    }
+
+    [Test]
     public void AListingThatEndsIsTold()
     {
         InCrossWorldParty();
 
-        Hear(Opcodes.Notice, Notice(984, code: 3));
-        Hear(Opcodes.Notice, Notice(12, code: 0));
+        Hear(Opcodes.Notice, Notice(979));
         Assert.That(news.Take(), Is.Empty);
 
-        Hear(Opcodes.Notice, Notice(984, code: 0));
+        Hear(Opcodes.Notice, Notice(981));
         Assert.That(Told(), Is.EqualTo(new[] { "Party recruitment ended." }));
     }
 
@@ -167,6 +179,33 @@ public class PartyNewsTests
     }
 
     [Test]
+    public void AnEmptyRosterTellsThePlayerIsOutOnce()
+    {
+        InCrossWorldParty(Ada);
+
+        Hear(Opcodes.Roster, new byte[8 + 8 * 0x58]);
+        Hear(Opcodes.Roster, new byte[8 + 8 * 0x58]);
+
+        Assert.That(Told(), Is.EqualTo(new[] { "You are no longer in a party." }));
+    }
+
+    // The one world's list names Bea without her id, and the roster gives it.
+    [Test]
+    public void APartyThatTurnsCrossWorldKeepsItsMembers()
+    {
+        InOneWorldParty(Ada);
+        Hear(Opcodes.PartyList, PartyList(Self, Ada, Bea));
+        news.Take();
+
+        Hear(Opcodes.Roster, Roster(Self, Self, Ada, Bea));
+        Hear(Opcodes.MemberEvent, MemberEvent(kind: 1, full: false, Bea));
+        Assert.That(news.Take(), Is.Empty);
+
+        Hear(Opcodes.MemberLeft, Id(Bea));
+        Assert.That(Told(), Is.EqualTo(new[] { "Bea O'Two-Three left the party." }));
+    }
+
+    [Test]
     public void AOneWorldPartysListTellsWhoIsNewAndWhoIsGone()
     {
         InOneWorldParty();
@@ -190,7 +229,7 @@ public class PartyNewsTests
         Assert.That(news.Take(), Is.Empty);
     }
 
-    // A patch can give a party packet's opcode to another packet.
+    // A patch can give a party packet's opcode to another packet. A disband isn't here: it holds nothing to tell it by.
     [Test]
     public void APacketThatDoesNotReadAsItsKindSaysNothing()
     {
@@ -198,7 +237,7 @@ public class PartyNewsTests
         for (var i = 0; i < 2000; i++)
         {
             InCrossWorldParty(Ada);
-            foreach (var opcode in new[] { Opcodes.MemberEvent, Opcodes.MemberLeft, Opcodes.MemberRemoved, Opcodes.CrossWorldReadyCheck, Opcodes.Roster, Opcodes.PartyEvent })
+            foreach (var opcode in new[] { Opcodes.MemberEvent, Opcodes.MemberLeft, Opcodes.MemberRemoved, Opcodes.CrossWorldReadyCheck, Opcodes.Roster, Opcodes.PartyEvent, Opcodes.Notice })
             {
                 var other = new byte[0x400];
                 rng.NextBytes(other);
@@ -270,13 +309,7 @@ public class PartyNewsTests
         return payload;
     }
 
-    private static byte[] Notice(uint message, byte code)
-    {
-        var payload = new byte[0x10];
-        BitConverter.TryWriteBytes(payload, message);
-        payload[6] = code;
-        return payload;
-    }
+    private static byte[] Notice(uint message) => [.. BitConverter.GetBytes(message), .. new byte[12]];
 
     private static byte[] Roster(PartyPerson leader, params PartyPerson[] members)
     {

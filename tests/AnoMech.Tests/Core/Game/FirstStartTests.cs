@@ -43,6 +43,22 @@ public class FirstStartTests
         Assert.That(run.Game.Zone, Is.SameAs(run.Scenario.Phase.Zone));
     }
 
+    // The zone itself is still coming up, and the party with it.
+    [Test]
+    public void AStopBeforeTheZoneIsUpStillSeatsTheParty()
+    {
+        using var run = InTheInn();
+        run.Fake.Zone.TakesPackets = false;
+        EnterAndStart(run, run.Params());
+        run.For(1f);
+        run.Game.Reset();
+        run.Fake.Zone.TakesPackets = true;
+        run.For(2f * WellPast);
+
+        Assert.That(run.Started, Is.Empty);
+        Assert.That(PerRole.All.Where(role => run.Game.World.Party.Get(role) is not null), Is.EqualTo(PerRole.All));
+    }
+
     [Test]
     public void AStartAfterAStopPlays()
     {

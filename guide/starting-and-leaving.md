@@ -8,17 +8,20 @@ The stay's safety (the two packet filters, the guard, the lift) is upstream's `Z
   waits, and everything that ends a run (`EndRun`: Stop, Leave, another start) calls it off. Upstream hands the start to
   `Framework.RunOnTick` 2 s after the zone-in, which nothing can take back: a Stop or a second Start in those 2 s left the
   first to start anyway. The idea is SimGym's.
-- The window shows a waiting start as "Starting" and offers Stop, which calls it off and stays in the arena.
+- The window shows a waiting start as "Starting" and offers Stop, which calls it off and stays in the arena. The party is
+  seated all the same, as the zone takes packets.
 - `Core/Game/ArenaLoad.cs`, one for each stay (`InstanceSession.Arena`): a run starts once the zone has taken packets for
   2 s (upstream's wait, for the party's doppels) and the client has had the arena loaded for 1 s. The client's word is
   `IZoneControl.HasLoaded`: `GameMain` reads territory 0 from a load's start until its models are up, and then the
   territory's own id. StandaloneSim reads the same, and saw up to 4 s on a fast PC.
 - A client that never gives its word starts the run after 30 s (`PatienceSeconds`) with a warning in the log. A zone that
   takes no packets for 60 s is left again and the chat says so; it was 15 s, less than a slow disk needs. A multiplayer
-  host waits for its slowest player's arena the same way (`PrepareRun`'s answer), up to 60 s.
-- The log says `[ArenaLoad] The arena was loaded N s after the zone took packets.` at every zone-in. UNVERIFIED in game by
-  NoirMech: that line, and that a cold load keeps its floor.
-- Tests: `FirstStartTests`, `ArenaLoadTests`; `FakeZoneControl.LoadFrames` and `TakesPackets` make a slow zone.
+  host waits for its slowest player's arena the same way (`PrepareRun`'s answer), up to 60 s, and a peer still loading as
+  the host leaves goes with it at once.
+- The log says `[ArenaLoad] The arena was loaded N s after the zone took packets.` at every zone-in, or the warning in its
+  place. UNVERIFIED in game by NoirMech: that line, and that a cold load keeps its floor.
+- Tests: `FirstStartTests`, `ArenaLoadTests`, `SlowArenaTests` (multiplayer); `FakeZoneControl.LoadFrames` and
+  `TakesPackets` make a slow zone.
 
 ## Leaving
 - A cooldown that ran out during the stay is ready on the server, so the lift ends it here too. `RecastTimes.Finish` also
@@ -42,8 +45,9 @@ listing's end; a chat line, a toast and a sound for a ready check and for the la
   nothing is told and the log says why (`[PartyWatch] No ready check or party change is told during runs`). After a patch
   that does so, take the new places from AsuMech, or line the new map up with the last one.
 - `PartyNews` turns packets into lines. It checks each one's contents (a name reads as a first and a last name, a content id
-  is a member's or begins like the player's own), so a packet a patch moved there is passed over. A party of one world is
-  told by its whole list, whose ids are encoded, so names tell its members apart.
+  is a member's or begins like the player's own, a listing's end is one of the game's eight messages for it), so a packet a
+  patch moved there is passed over. Only a disband says nothing to check it by, so it counts only in a cross-world party.
+  A party of one world is told by its whole list, whose ids are encoded, so names tell its members apart.
 - UNVERIFIED in game by NoirMech: every line. The log says `[PartyWatch] Party packets known` or why not.
 - Never log a member's name: the log says only what kind of change was told.
 - Tests: `PartyNewsTests`, `PartyPacketMethodsTests`, `ProtocolReceiverTests`.

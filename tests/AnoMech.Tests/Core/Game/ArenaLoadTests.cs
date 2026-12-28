@@ -82,6 +82,20 @@ public class ArenaLoadTests
         Assert.That(answers, Is.EqualTo(new[] { "the zone didn't finish loading" }));
     }
 
+    [Test]
+    public void AZoneLeftUnloadedAfterAStopSaysSoInChat()
+    {
+        using var run = new PracticeRun(PracticeRun.Clean);
+        run.Fake.Zone.TakesPackets = false;
+        run.Game.EnterAndStart(run.Params(), SessionMode.Local);
+        run.For(1f);
+        run.Game.Reset();
+        run.For(60.5f);
+
+        Assert.That(run.Game.Zone, Is.Null);
+        Assert.That(run.Chat.Lines, Has.One.Contains("didn't finish loading"));
+    }
+
     // A session's host hears of its stage, and a peer tells the host of its own, only then.
     [Test]
     public void AStageIsSetOnceItsArenaHasLoaded()

@@ -334,8 +334,8 @@ public sealed partial class MultiplayerManager
         StopDebugBotReplay();
         replay?.Clear();
         // Leave() assumes a zone was entered: an end that beats our queued entry is acted on by
-        // OnPeerStageSet once the entry completes.
-        if (peerEntryQueued)
+        // OnPeerStageSet once the entry completes. An entry waiting only for its arena can be left.
+        if (peerEntryQueued && !(msg.ReturnedToInn && Plugin.Game.StageAwaitsArena))
         {
             endAfterPeerEntry = msg.ReturnedToInn;
             DiagnosticLog.Info("[Multiplayer] EndMessage received while our zone entry is queued -- acting on it once it completes.");

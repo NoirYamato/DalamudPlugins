@@ -33,7 +33,7 @@ public sealed class ArenaLoad
         }
         if (IsLoaded)
         {
-            if (loaded == 0f) DiagnosticLog.Info($"[ArenaLoad] The arena was loaded {takingPackets:F1}s after the zone took packets.");
+            if (loaded == 0f && !wordMissed) DiagnosticLog.Info($"[ArenaLoad] The arena was loaded {takingPackets:F1}s after the zone took packets.");
             loaded += deltaSeconds;
         }
         IsUp = takingPackets >= SeatedSeconds && loaded >= LoadedSeconds;

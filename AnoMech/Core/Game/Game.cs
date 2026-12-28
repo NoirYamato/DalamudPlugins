@@ -237,6 +237,7 @@ public sealed partial class Game : IDisposable
         }
         zoneLoad = null;
         Plugin.Log.Warning($"Game: {instance.Zone.PlaceName()} didn't finish loading within {ZoneLoadTimeoutSeconds:F0}s; leaving.");
+        if (firstStart is null && Mode == SessionMode.Local) Print($"{instance.Zone.PlaceName()} didn't finish loading, so you are back in the inn.");
         RefuseFirstStart("the zone didn't finish loading");
         LeaveNow();
         load.Resolved?.Invoke("the zone didn't finish loading");

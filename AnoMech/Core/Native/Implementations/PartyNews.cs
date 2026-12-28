@@ -84,7 +84,8 @@ internal readonly record struct PartyPerson(ulong ContentId, string Name);
 // lines for the player. It only reads the held packets: none is let through, kept or answered.
 //
 // A patch can move another packet to a place it knows, so a packet counts only when its contents read
-// as what it should be. The payloads are AsuMech's (PartyStatus.cs there).
+// as what it should be; only a disband says nothing to check it by. The payloads are AsuMech's
+// (PartyStatus.cs there).
 internal sealed class PartyNews(Func<uint, string?> logMessage)
 {
     private const int IpcHeaderSize = 0x10;
@@ -95,15 +96,17 @@ internal sealed class PartyNews(Func<uint, string?> logMessage)
     // The leader's content id, then eight members: +0x10 content id, +0x33 name.
     private const int RosterEntryLength = 0x58;
     private const int RosterLength = 8 + 8 * RosterEntryLength;
-    // +0 a log message, +6 0 when the player's own listing ended.
+    // A Party Finder notice begins with its log message. A listing's end is one of eight, in pairs: ended,
+    // all places filled, time limit exceeded, canceled.
     private const int NoticeLength = 0x10;
+    private const uint FirstListingEnd = 981;
+    private const uint AllPlacesFilled = 983;
+    private const uint LastListingEnd = 988;
     // +0x10 who acted, +0x22 what happened, +0x25 their name.
     private const int PartyEventLength = 0x68;
     private const byte ReadyCheckStarted = 16;
 
     private const int NameLength = 0x20;
-    // "Party recruitment ended. All places have been filled."
-    private const uint AllPlacesFilled = 983;
     private const string SomeMember = "A party member";
 
     private readonly object sync = new();
@@ -200,11 +203,11 @@ internal sealed class PartyNews(Func<uint, string?> logMessage)
         if (Member(contentId) is not { } member) return;
         if (IsSelf(member))
         {
-            others.Clear();
+            LoseEveryone();
             Say(PartyChange.OutOfParty, how == PartyChange.Removed ? "You were removed from the party." : "You are no longer in the party.");
             return;
         }
-        others.RemoveAll(p => p.ContentId == contentId);
+        Lose(member);
         Say(how, how == PartyChange.Removed ? $"{member.Name} was removed from the party." : $"{member.Name} left the party.");
     }
 
@@ -212,11 +215,12 @@ internal sealed class PartyNews(Func<uint, string?> logMessage)
     private void HearDisbanded()
     {
         if (!crossWorld || others.Count == 0) return;
-        others.Clear();
+        LoseEveryone();
         Say(PartyChange.Disbanded, "The party was disbanded.");
     }
 
-    // The server sends it as a party forms, not when someone joins or leaves.
+    // The server sends it as a party forms, not when someone joins or leaves, and empty once the player is
+    // out of it.
     private void HearRoster(ReadOnlySpan<byte> payload)
     {
         var party = new List<PartyPerson>();
@@ -228,9 +232,9 @@ internal sealed class PartyNews(Func<uint, string?> logMessage)
             party.Add(new PartyPerson(contentId, name));
         }
         var leader = ContentIdAt(payload, 0);
-        if (!party.Any(IsSelf) || party.All(p => p.ContentId != leader)) return;
-        crossWorld = true;
-        Compare(party, (a, b) => a.ContentId == b.ContentId);
+        if (party.Count == 0 ? leader != 0 : !party.Any(IsSelf) || leader != 0 && party.All(p => p.ContentId != leader)) return;
+        crossWorld = party.Count > 0;
+        Compare(party);
     }
 
     // The whole party of one world, on every join and leave, and all zero as the player leaves it. Its ids
@@ -246,37 +250,55 @@ internal sealed class PartyNews(Func<uint, string?> logMessage)
             party.Add(new PartyPerson(0, name));
         }
         if (party.Count == 0 ? packet->PartyId != 0 || packet->LeaderIndex != 0 : packet->LeaderIndex >= party.Count || !party.Any(IsSelf)) return;
-        Compare(party, (a, b) => a.Name == b.Name);
+        Compare(party);
     }
 
-    private void Compare(List<PartyPerson> party, Func<PartyPerson, PartyPerson, bool> same)
+    private void Compare(List<PartyPerson> party)
     {
         if (others.Count > 0 && party.All(IsSelf))
         {
-            others.Clear();
+            LoseEveryone();
             Say(PartyChange.OutOfParty, "You are no longer in a party.");
             return;
         }
-        foreach (var gone in others.Where(o => !party.Any(p => same(o, p))).ToArray())
+        foreach (var gone in others.Where(o => !party.Any(p => Same(o, p))).ToArray())
         {
-            others.Remove(gone);
+            Lose(gone);
             Say(PartyChange.Left, $"{gone.Name} left the party.");
         }
-        foreach (var member in party.Where(p => !others.Any(o => same(o, p)))) Join(member);
+        foreach (var member in party) Join(member);
     }
 
     private void HearNotice(ReadOnlySpan<byte> payload)
     {
         var message = BitConverter.ToUInt32(payload);
-        if (payload[6] != 0 || logMessage(message) is not { Length: > 0 } text) return;
-        SayListing(message == AllPlacesFilled ? PartyChange.ListingFull : PartyChange.ListingEnded, text);
+        if (message is < FirstListingEnd or > LastListingEnd || logMessage(message) is not { Length: > 0 } text) return;
+        SayListing(message is AllPlacesFilled or AllPlacesFilled + 1 ? PartyChange.ListingFull : PartyChange.ListingEnded, text);
     }
 
     private void Join(PartyPerson member)
     {
-        if (IsSelf(member) || member.ContentId != 0 && others.Any(o => o.ContentId == member.ContentId)) return;
+        if (IsSelf(member)) return;
+        if (others.FindIndex(o => Same(o, member)) is var known and >= 0)
+        {
+            if (others[known].ContentId == 0) others[known] = member;
+            return;
+        }
         others.Add(member);
         Say(PartyChange.Joined, $"{member.Name} joined the party.");
+    }
+
+    // Whoever goes leaves a place that can be listed and filled again.
+    private void Lose(PartyPerson member)
+    {
+        others.Remove(member);
+        listingLines.Clear();
+    }
+
+    private void LoseEveryone()
+    {
+        others.Clear();
+        listingLines.Clear();
     }
 
     // A full listing is told both by the last member's joining and by the listing's own end.
@@ -287,7 +309,9 @@ internal sealed class PartyNews(Func<uint, string?> logMessage)
 
     private void Say(PartyChange change, string text) => lines.Add(new PartyLine(change, text));
 
-    private bool IsSelf(PartyPerson person) => person.ContentId != 0 && self.ContentId != 0 ? person.ContentId == self.ContentId : person.Name == self.Name;
+    private bool IsSelf(PartyPerson person) => Same(person, self);
+
+    private static bool Same(PartyPerson a, PartyPerson b) => a.ContentId != 0 && b.ContentId != 0 ? a.ContentId == b.ContentId : a.Name == b.Name;
 
     // Null for what doesn't read as a player's content id: they all begin alike.
     private PartyPerson? Member(ulong contentId)

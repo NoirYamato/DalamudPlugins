@@ -151,7 +151,8 @@ internal sealed class ModuleImage(IReadOnlyList<ImageSection> sections)
 // protocol's own order. Patches reshuffle the opcodes but keep that order, so a packet's place among
 // the methods names it where its opcode doesn't. A revision is recognised by its method count alone: a
 // patch that inserts and removes as many packets keeps the count and shifts the places between them,
-// so whoever reads a packet found this way checks its contents too (PartyNews). Places count from the first
+// so whoever reads a packet found this way checks where others it knows are and what the packet holds
+// (PartyPacketMethods, PartyNews). Places count from the first
 // method reached, so a dispatch that reached a virtual just outside the methods, and no method at their
 // other end, would shift them too; the generated one reaches packet methods only.
 // The map is read by running the dispatch itself for every opcode (DispatchModel), not by decoding its
