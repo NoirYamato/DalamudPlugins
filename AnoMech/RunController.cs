@@ -58,17 +58,17 @@ internal sealed partial class RunController
         }
         var party = PartyFor(selection!.RoleOverride, selection.RotateSeats, solo);
         var p = new RunScenarioParams(selection.Scenario, party, solo ? null : selection.Strat, selection.Waymark, selection.Seed);
-        EnterAndStart(p);
+        EnterAndStart(p, why => SayRefused("Start", why));
     }
 
-    private void EnterAndStart(RunScenarioParams p, Action<string?>? resolved = null)
+    private void EnterAndStart(RunScenarioParams p, Action<string?> resolved)
     {
         if (LeavesARoomFor(p.Scenario))
         {
             DiagnosticLog.Info($"[RunController] Leaving {game.Zone!.PlaceName()} for {p.Scenario.Phase.Zone.PlaceName()}.");
             // The stay is given up by then, so a jump in the inn doesn't lose the start, and what does is said.
             game.Leave(() => startWait.Hold("the previous room",
-                () => game.EnterAndStart(p, SessionMode.Local, resolved ?? (why => SayRefused("Start", why))), RoomChangePatience));
+                () => game.EnterAndStart(p, SessionMode.Local, resolved), RoomChangePatience));
             return;
         }
         ZoneControl.EndSpeedBuffs();

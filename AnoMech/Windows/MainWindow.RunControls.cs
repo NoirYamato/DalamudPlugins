@@ -43,8 +43,9 @@ internal partial class MainWindow
         }
         buttons.Add(StartButton(game));
         buttons.Add(new RunButton("retry", "Retry this roll", Icon.Retry, Retry, Weight.Glass, plugin.Runs.RetryRefusal, plugin.Runs.RetryRefusal is null ? RetryTooltip() : null));
-        if (RunLive(game))
-            buttons.Add(new RunButton("stop", "Stop", Icon.Stop, plugin.Runs.Reset, Weight.Destructive, null, "End the run and stay in the arena."));
+        if (RunLive(game) || game.StartPending)
+            buttons.Add(new RunButton("stop", "Stop", Icon.Stop, plugin.Runs.Reset, Weight.Destructive, null,
+                game.StartPending ? "Call off the start and stay in the arena." : "End the run and stay in the arena."));
         if (RunLive(game) || game.UserPaused || (RunActive && plugin.Runs.PauseRefusal is null)) buttons.Add(PauseButton(game));
         if (!RunLive(game) && game.World.Map.IsInInstance)
             buttons.Add(new RunButton("leave-instance", "Leave", Icon.Leave, plugin.Runs.Leave, Weight.Glass, null, "Back to the inn."));
@@ -188,6 +189,7 @@ internal partial class MainWindow
     {
         var game = Plugin.Game;
         if (game.UserPaused) return ("Paused", Orange);
+        if (game.StartPending) return ("Starting", Secondary);
         if (game.LastRun is not { } run) return RunActive ? ("Running", Green) : ("", Text);
         if (run.Ended && run.Scenario != scenario) return ("", Text);
         var status = run.Status;

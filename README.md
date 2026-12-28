@@ -16,8 +16,10 @@ crashes after training session.
 fake zone stable, the plugin firewalls incoming packets from the server.  
 While simulating:
   * Players joining or leaving your party will not appear in the party list
-  until you leave the sim zone.
-  * Ready checks will not pop.
+  until you leave the sim zone. A chat line tells you instead.
+  * Ready checks will not pop. A sound, a chat line and a message on screen tell
+  you of one, but you can't answer it: leave the sim and ask for another.
+  * Right after a game patch these messages may be missing.
  
 
 

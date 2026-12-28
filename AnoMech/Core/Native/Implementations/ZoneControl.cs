@@ -90,8 +90,12 @@ public sealed unsafe partial class ZoneControl : IZoneControl
     // What IsReady last logged as missing.
     private string? notReadyFor;
 
+    // GameMain reads no territory from the load's start until it is done.
+    public bool HasLoaded => IsActive && loadedTerritory != 0 && NativeTerritory() == loadedTerritory;
+
     private readonly SessionSave sessionSave = new();
     private readonly LevelSync levelSync = new();
+    private readonly PartyWatch partyWatch = new();
 
     // ── Construction ──────────────────────────────────────────────────────────
 
@@ -222,6 +226,7 @@ public sealed unsafe partial class ZoneControl : IZoneControl
         sessionSave.Rotation = localPlayer.Rotation;
         levelSync.Capture();
         armedCounters = TakeClientCounters();
+        partyWatch.Begin();
 
         EnableFirewall();
         if (!FirewallArmed(out var why))
@@ -814,7 +819,10 @@ public sealed unsafe partial class ZoneControl : IZoneControl
             if (!safeMode || Plugin.Config.ZoneDownOpcodes.Contains(incomingOpcode))
                 receivePacketHook.Original(a1, a2, a3);
             else
+            {
                 System.Threading.Interlocked.Increment(ref heldInbound);
+                partyWatch.Held(a3);
+            }
         }
         catch (Exception e)
         {

@@ -3,7 +3,8 @@ using AnoMech.Core.Native.Interfaces;
 
 namespace AnoMech.Tests;
 
-// Starts in the inn; Enter loads at once and puts the player at the spawn, Revert puts them back.
+// Starts in the inn; Enter puts the player at the spawn and the zone takes packets at once, its arena loaded LoadFrames
+// frames later; Revert puts them back.
 internal sealed class FakeZoneControl(FakeCharacter player, SimTimeline timeline) : IZoneControl
 {
     private Vector3 innPosition;
@@ -11,7 +12,21 @@ internal sealed class FakeZoneControl(FakeCharacter player, SimTimeline timeline
 
     public bool IsActive { get; private set; }
 
-    public bool IsReady(bool mapEffects) => IsActive;
+    // Frames the client takes to load a zone, and how many of them the one on now has left.
+    public int LoadFrames { get; set; }
+    private int loadFramesLeft;
+
+    public bool IsReady(bool mapEffects) => IsActive && TakesPackets;
+
+    // Off: the zone never gets as far as taking packets.
+    public bool TakesPackets { get; set; } = true;
+
+    public bool HasLoaded => IsActive && loadFramesLeft == 0;
+
+    public void Frame()
+    {
+        if (IsActive && loadFramesLeft > 0) loadFramesLeft--;
+    }
 
     public bool IsInInn() => !IsActive;
 
@@ -32,6 +47,7 @@ internal sealed class FakeZoneControl(FakeCharacter player, SimTimeline timeline
         innRotation = player.Rotation;
         player.Position = playerSpawn;
         IsActive = true;
+        loadFramesLeft = LoadFrames;
         return true;
     }
 

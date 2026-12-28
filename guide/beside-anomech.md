@@ -33,7 +33,7 @@ alongside).
   The debug send hold is refused the same way (`ZoneControl.HoldBlockedReason`).
 - NoirMech's guard and firewall act only in its own stays. Every trip check, `GuardTerritoryChanged` and
   `GuardLogout` need `guardArmed`, which only `ZoneControl.Enter` sets; the rest of `TickGuard` times NoirMech's own
-  start gate; the firewall hooks are on only in a stay and under the debug send hold. Its always-on hooks act only
+  start gate and tells what `PartyWatch` heard of the packets its own stay held; the firewall hooks are on only in a stay and under the debug send hold. Its always-on hooks act only
   for its own sim (the UseAction block in its user pause, `UserActions` while its own map is in an instance, steering
   when its sim steers) or only log. So while AnoMech runs its sim and NoirMech has no stay, NoirMech stays inert. The
   overlap is a NoirMech stay already up when AnoMech loads: a zone load of AnoMech's could trip NoirMech's guard (a
