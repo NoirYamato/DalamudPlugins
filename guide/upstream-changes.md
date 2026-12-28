@@ -166,7 +166,7 @@ change:
   scenario, `P4Ultima/`, "Ultima Weapon", with an `[LPDU] Light PF` strat, from Titan's fall to Ultima's in five parts
   and a "Start from" row; in upstream's `UwuConstants.cs` Lahabrea's and the bits' rows, his lines, P4's action and
   status ids and the Ultima Aether gauge's; in `UwuZone.cs`'s `Run`, what takes P4's gold and gauge off before every UWU
-  run; in `UwuActions.cs` P4's attacks and limit breaks; in `ScenarioCatalog.cs` its entry in place of
+  run (0x40 and the gauge's removal); in `UwuActions.cs` P4's attacks and limit breaks; in `ScenarioCatalog.cs` its entry in place of
   upstream's Ultimate Predation, Annihilation and Suppression, whose files and tests stay, off the menu (upstream's
   `UltimatePredationScenarioTests` reads `ActiveScenario` for it); in upstream's `README.md`, its line under UWU in
   place of those three;
@@ -336,6 +336,13 @@ change:
   once it does (Sent before a spawn lands, `guide/what-the-client-needs.md`),
   and an enemy spawned without an `Appearance` or a model of the
   scenario's wears its own row's (An enemy's gear and body, `guide/what-the-client-needs.md`);
+- in upstream's `IBattleCharaProxy` and what implements it, `SetTagger`, which `SimEnemy` calls each frame so that enemies'
+  names are red (An enemy's name, `guide/what-the-client-needs.md`); in its `InstanceContentDirectorHelper`, `Commence` leaves out
+  0x4000000C, which the server sends only to a party with someone who hasn't cleared the duty and for which the client prints
+  the tomestone bonus line;
+- a hold that leaves a player free to act (`guide/fru/p1.md`): `SimOnlyStatus.Rooted`, read in upstream's `SimCharacter` and
+  `SimPlayer`, and `MovementHeld` in its `ILocalPlayerInput` and `LocalPlayerInputHooks`. It isn't sent to a peer, as no
+  fight that uses it plays in multiplayer;
 - an enemy spawned as a part of a boss, which the client then places on it (Cruise Chaser's Plasma Shield,
   TEA P2, `guide/tea/p2-verdict.md`,
   and TFV's Devoured Eater): in upstream's `EnemySpawnConfig`, `PartOf` and `PartSlot`, which `BattleCharas.WritePart`

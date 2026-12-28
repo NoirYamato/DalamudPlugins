@@ -38,6 +38,8 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     {
         base.Tick(deltaSeconds);
         SyncStatusAffliction(HeldByLimitBreak);
+        // UNVERIFIED which condition the server sets on a player who can act but not walk, so the walking itself is held.
+        Natives.PlayerInput.MovementHeld = HasStatus(SimOnlyStatus.Rooted);
         SampleActivity();
     }
 
@@ -110,6 +112,7 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     {
         base.Despawn();
         SetHalted(false);
+        Natives.PlayerInput.MovementHeld = false;
         Revive();
         if (Natives.PlayerConditions is { StatusAffliction: true } or { ControlAffliction: true })
             Natives.PlayerConditions.SetAfflictions(false, false);

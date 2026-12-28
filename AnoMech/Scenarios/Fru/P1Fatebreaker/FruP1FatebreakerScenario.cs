@@ -139,7 +139,7 @@ public sealed class FruP1FatebreakerScenario : IScenario, IStartsFromAPart
         clock.Add(67.39f, () => Brightfire());
         clock.Add(68.5f, () => Leave(westImage));
         clock.Add(74.8f, () => Leave(northImage));
-        clock.Add(75.93f, () => Bound((image, prey) => image.Cast(Actions.FloatingFetters, prey)));
+        clock.Add(75.93f, () => Bound(Fetter));
         clock.Add(75.93f, UntetherBoundOfFaith);
         clock.Add(76.5f, () => FadeAll(halos));
         clock.Add(77.99f, () => Bound((image, prey) => image.Cast(Actions.SolemnChargeBoundOfFaith, prey)));
@@ -507,6 +507,16 @@ public sealed class FruP1FatebreakerScenario : IScenario, IStartsFromAPart
             if (boundImages[i] is { } image && Living(state.BoundOfFaith[i]) is { } prey) act(image, prey);
     }
 
+    // They hold their prey where it is but free to act, which the sim can't read off the status's sheet row.
+    private void Fetter(SimEnemy image, SimCharacter prey)
+    {
+        image.Cast(Actions.FloatingFetters, prey);
+        world.Events.Add(Actions.FettersTakeHold, () =>
+        {
+            if (prey.IsAlive()) prey.AddStatus(SimOnlyStatus.Rooted, Actions.FettersSeconds - Actions.FettersTakeHold);
+        });
+    }
+
     private void SpawnFaithImages()
     {
         for (var i = 1; i < faithImages.Length; i++) faithImages[i] = SpawnImageFacingTheMiddle(FallOfFaithImages[i]);
@@ -544,7 +554,7 @@ public sealed class FruP1FatebreakerScenario : IScenario, IStartsFromAPart
         {
             faithTethers[tether]?.Despawn();
             faithTethers[tether] = null;
-            if (caster() is { } source && prey() is { } target) source.Cast(Actions.FloatingFetters, target);
+            if (caster() is { } source && prey() is { } target) Fetter(source, target);
         });
         clock.Add(resolves + 2.78f, () =>
         {
@@ -559,12 +569,12 @@ public sealed class FruP1FatebreakerScenario : IScenario, IStartsFromAPart
             });
         else
         {
-            clock.Add(resolves + 3.83f, () =>
+            clock.Add(resolves + 4.12f, () =>
             {
                 if (caster() is { } source && prey() is { } target)
                     source.CastFromHelper(Actions.SinsmiteFallOfFaith, target, at: target.Placement());
             });
-            clock.Add(resolves + 4.14f, () =>
+            clock.Add(resolves + 4.43f, () =>
             {
                 if (caster() is not { } source || prey() is not { } target) return;
                 var nearest = party.ActiveMembers().Where(member => member != target && member.IsAlive())

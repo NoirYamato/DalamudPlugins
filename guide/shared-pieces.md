@@ -73,7 +73,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - Schedule what reads a cast's result from that cast's own event, since a long frame can reorder them: `tea/p2.md`, `tea/p2-super-jump.md`.
 - Schedule a mechanic's clean-up from its bar, not from its check, for godmode: `tea/p2-verdict.md`. Past the rim in godmode: `tea/p1-limit-cut.md`.
 - A pause hides an omen shown late in its cast: `top/p4.md`. A bot inside an obstacle is pushed off its line: `tea/p2-verdict.md`.
-- A fight's own Bind may hold nobody in the sim: `amr/moko.md`; `SimOnlyStatus.Held`: `four-player.md`. Heavy: `tea/p2-missile-command.md`.
+- A fight's own Bind may hold nobody in the sim: `amr/moko.md`; `SimOnlyStatus.Held` and `Rooted`: `four-player.md`. Heavy: `tea/p2-missile-command.md`.
 - A deferred `MoveTo` can't be cancelled: `strat-timing.md`, `testing.md` (`StratLintTests`).
 - An action whose sheet row has no Omen draws nothing on the floor, in the game too: `uwu/p3.md`, `dsr/p1.md`. One lent by another row: `tea/p4-alpha.md`.
 - Merging upstream: TOP P5 Delta's replay fields, `top/p5.md`; UCoB's files, `ucob/p5.md`. NoirMech's copies of upstream's

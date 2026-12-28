@@ -36,6 +36,8 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 
     public bool ActionsBlocked { get; set; }
 
+    public bool MovementHeld { get; set; }
+
     // Latched on a real action press; drained once per frame by SimPlayer.
     private bool actionUsedSincePoll;
     public bool PollActionUsed()
@@ -220,9 +222,10 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     {
         rmiWalkHook.Original(self, sumLeft, sumForward, sumTurnLeft, haveBackwardOrStrafe, a6, bAdditiveUnk);
         // self is a MoveControllerSubMemberForMine*; the sums are its move vector.
+        if (MovementHeld) *sumLeft = *sumForward = 0;
         MovementInputActive = *sumLeft != 0 || *sumForward != 0;
         // bAdditiveUnk != 0 is the game's second, additive sample; only the first is steered.
-        if (steerDirection is { } dir && bAdditiveUnk == 0 && SteerReference() is { } reference)
+        if (steerDirection is { } dir && !MovementHeld && bAdditiveUnk == 0 && SteerReference() is { } reference)
         {
             var relative = MathF.Atan2(dir.X, dir.Y) - reference;
             *sumLeft = MathF.Sin(relative);

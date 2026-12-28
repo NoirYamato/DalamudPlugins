@@ -102,6 +102,8 @@ public static class FruP1Constants
     public static class P1StatusId
     {
         public const ushort FloatingFetters = 2304;
+        // How high it lifts its holder. UNVERIFIED: that this is what its param is.
+        public const ushort FloatingFettersLift = 200;
         public const ushort PowderMarkTrail = 4166;
         // Burnished Glory's, not the Bleeding (3078) of later phases.
         public const ushort BurnishedGloryBleed = 2951;

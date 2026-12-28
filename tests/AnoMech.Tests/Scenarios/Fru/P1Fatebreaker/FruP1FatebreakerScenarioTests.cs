@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
@@ -322,6 +323,121 @@ public class FruP1FatebreakerScenarioTests
             Assert.That(hits[0]["target"], Is.EqualTo(fetters!["target"]));
             Assert.That(Number(fetters["t"]) - Number(hits[0]["t"]), Is.EqualTo(0.07f).Within(0.02f));
         });
+    }
+
+    // Bound of Faith's two preys and then each of Fall of Faith's, from their fetters' hit until the fetters end.
+    [Test]
+    public void FloatingFettersLiftTheirPreyAndHoldItFreeToAct()
+    {
+        var held = new List<(PartyRole Seat, float From, float To)>();
+        var since = new Dictionary<PartyRole, (float At, Vector3 Spot)>();
+        var strayed = 0f;
+        var heldFromActing = false;
+        IReadOnlyList<PartyRole> preys = [];
+        var lifts = new List<string>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 116f,
+            Probe = p =>
+            {
+                preys = ((FruP1FatebreakerScenario)p.Game.ActiveScenario!).State!.FallOfFaith;
+                foreach (var seat in PerRole.All)
+                {
+                    var member = p.World.Party.Get(seat)!;
+                    heldFromActing |= member.ActionsLocked;
+                    if (member.MovementLocked)
+                    {
+                        since.TryAdd(seat, (p.Time, member.Position));
+                        strayed = MathF.Max(strayed, Vector3.Distance(since[seat].Spot, member.Position));
+                    }
+                    else if (since.Remove(seat, out var began)) held.Add((seat, began.At, p.Time));
+                }
+                Assert.That(Natives.PlayerInput.MovementHeld, Is.EqualTo(p.World.Party.Player!.MovementLocked));
+                Assert.That(Natives.PlayerConditions.StatusAffliction, Is.False);
+                if (p.Crossed(115.9f))
+                    lifts.AddRange(p.Fake.Timeline.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{P1StatusId.FloatingFetters}").Select(r => r["detail"]));
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        held = [.. held.OrderBy(hold => hold.From)];
+        Assert.Multiple(() =>
+        {
+            Assert.That(held.Select(hold => hold.From), Is.EqualTo(new[] { 76.53f, 76.53f, 103.69f, 106.79f, 109.29f, 111.79f }).Within(0.05f));
+            Assert.That(held.Select(hold => hold.To), Is.EqualTo(new[] { 79.93f, 79.93f, 107.09f, 110.19f, 112.69f, 115.19f }).Within(0.05f));
+            Assert.That(held.Skip(2).Select(hold => hold.Seat), Is.EqualTo(preys));
+            Assert.That(strayed, Is.LessThan(0.01f));
+            Assert.That(heldFromActing, Is.False);
+            Assert.That(lifts, Has.Count.EqualTo(6).And.All.Contains("200"));
+        });
+    }
+
+    // Held, a bot drops the order to go.
+    [Test]
+    public void EveryoneIsBackOnTheClockOnceTheLastPreyIsLetGo()
+    {
+        var howFarOut = new List<float>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 119f,
+            Probe = p => { if (p.Crossed(118.9f)) howFarOut.AddRange(PerRole.All.Select(seat => p.World.Party.Get(seat)!.Position.Length())); },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(howFarOut, Has.Count.EqualTo(8).And.All.EqualTo(6.5f).Within(0.3f));
+    }
+
+    [Test]
+    public void APauseKeepsAFetteredPlayerHeldAndTheRunsEndLetsThemGo()
+    {
+        var held = new List<bool>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            StopAt = 17f,
+            Overrides = o =>
+            {
+                var overrides = (FruP1FatebreakerStateOverrides)o;
+                overrides.StartFrom = FruP1FatebreakerPart.FallOfFaith;
+                overrides.FallOfFaithPin = [MainTank, OffTank, RegenHealer, ShieldHealer];
+            },
+            Probe = p =>
+            {
+                p.PauseFor(16.5f, 60);
+                if (p.Time > 16.4f) held.Add(Natives.PlayerInput.MovementHeld);
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(held, Has.Count.GreaterThan(60).And.All.True);
+        Assert.That(Natives.PlayerInput.MovementHeld, Is.False);
+    }
+
+    // Counted from the fetters on the prey, which fall 0.73 s after the tether's bar.
+    [Test]
+    public void FallOfFaithsHitsLandWhileThePreyIsStillFettered([Values] FruP1Element element)
+    {
+        var rows = new List<Dictionary<string, string>>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 116f,
+            Overrides = o => ((FruP1FatebreakerStateOverrides)o).FallOfFaithElementsPin = [element, element, element, element],
+            Probe = p => { if (p.Crossed(115.9f)) rows.AddRange(p.Fake.Timeline.Rows); },
+        });
+        Assert.That(run.Passed, run.ToString);
+
+        float[] fetters = [103.09f, 106.19f, 108.69f, 111.19f];
+        Assert.That(TimesOf(P1ActionId.FloatingFetters), Is.EqualTo(fetters).Within(0.05f));
+        if (element == FruP1Element.Fire)
+            Assert.That(TimesOf(P1ActionId.Sinblaze), Is.EqualTo(fetters.Select(at => at + 3.39f)).Within(0.05f));
+        else
+            Assert.Multiple(() =>
+            {
+                Assert.That(TimesOf(P1ActionId.SinsmiteFallOfFaith), Is.EqualTo(fetters.Select(at => at + 3.39f)).Within(0.05f));
+                Assert.That(TimesOf(P1ActionId.BowShock), Is.EqualTo(fetters.SelectMany(at => Enumerable.Repeat(at + 3.7f, 3))).Within(0.05f));
+            });
+
+        float[] TimesOf(uint action) => [.. rows.Where(r => r["kind"] == "ability" && r["id"] == $"{action}").Select(r => Number(r["t"])).Where(at => at > 100f)];
     }
 
     private static float Number(string value) => float.Parse(value, CultureInfo.InvariantCulture);

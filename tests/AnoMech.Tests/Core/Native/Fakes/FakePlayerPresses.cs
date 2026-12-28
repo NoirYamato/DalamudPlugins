@@ -49,6 +49,12 @@ internal sealed class FakePlayerPresses(FakeLocalPlayerInput inner) : ILocalPlay
         set => inner.ActionsBlocked = value;
     }
 
+    public bool MovementHeld
+    {
+        get => inner.MovementHeld;
+        set => inner.MovementHeld = value;
+    }
+
     public bool PollCancelCast() => inner.PollCancelCast();
     public IReadOnlyCollection<(uint ActionId, ActionType Type)> RecentActions => inner.RecentActions;
 

@@ -17,6 +17,9 @@ public interface ILocalPlayerInput : IDisposable
     // While set, the player's action presses do nothing.
     bool ActionsBlocked { get; set; }
 
+    // While set, the player can't walk; presses, turning and forced moves go on.
+    bool MovementHeld { get; set; }
+
     // True once per action used since the last poll.
     bool PollActionUsed();
 
