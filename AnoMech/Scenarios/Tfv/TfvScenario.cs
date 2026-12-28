@@ -33,6 +33,7 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
         var clock = new PhaseClock(world.Events, state.StartsAt);
         fight = new TfvFight(world, clock, state);
         state.Fight = fight;
+        world.BotAttacks.Spares = fight.LeavesAlone;
         TakeUp(state.StartsWith);
         if (selectedAi is { } strat) ((IScenarioAi<TfvState>)AiStrats[strat]).Run(state, world);
 

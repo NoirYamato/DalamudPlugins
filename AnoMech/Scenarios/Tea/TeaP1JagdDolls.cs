@@ -111,6 +111,11 @@ public sealed class TeaP1JagdDolls
     public TeaP1JagdDoll? HeldBy(SimCharacter member)
         => dolls.FirstOrDefault(doll => doll.FedTo is null && ReferenceEquals(doll.Holder, member));
 
+    // Another's doll, one nobody has taken yet, and its own once that is ready to be fed.
+    internal bool LeavesAlone(SimCharacter member, SimEnemy enemy)
+        => dolls.FirstOrDefault(doll => doll.Enemy == enemy) is { } doll
+           && (!ReferenceEquals(doll.Holder, member) || doll.Health(world.Events.Elapsed) < P1Rules.DollIsReadyUnder);
+
     // Whether any is left to Exhaust.
     internal bool AnyLeft => !left && dolls.Any(doll => doll.FedTo is null && !doll.Leaving && doll.Enemy.IsActive);
 

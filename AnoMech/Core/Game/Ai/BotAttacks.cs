@@ -31,8 +31,15 @@ public sealed class BotAttacks(SimWorld world)
     // A weave may push the next round back by this much.
     private const float WeaveClip = 0.25f;
 
+    private const int WeavesAfterACast = 1, WeavesAfterAnInstant = 2;
+
     private const float ComboLasts = 30f;
+    private const float BurstLasts = 15f;
     private const float BurstsApart = 20f;
+
+    // What comes up this close to a burst waits for it, unless it is back again soon anyway.
+    private const float WaitsForABurst = 8f;
+    private const float WaitsFromRecast = 30f;
 
     // Between the end of a walk and the first cast, or the turn to the target if the model isn't there by then.
     private const float SettlesIn = 0.2f;
@@ -57,6 +64,7 @@ public sealed class BotAttacks(SimWorld world)
         (7, IsSpell), (499, IsSpell),                           // Silence
         (4564, Heals), (4565, IsAbility),                       // Shackled Healing and Abilities
     ];
+    private static readonly ushort[] Invincible = [671, 775];
     private const ushort AccelerationBomb = 5546;
     private const float StillBeforeTheBomb = 2f;
 
@@ -67,10 +75,12 @@ public sealed class BotAttacks(SimWorld world)
         public Rng Rng => rng;
 
         public RotationStep[] String = rotation.Opener;
+        public bool Bursting = true;
         public int Step;
         public int NextLoop, NextBurst;
         public float BurstAt = float.NegativeInfinity;
         public readonly Queue<uint> Weaves = new();
+        public int WeavesLeft;
         public int Fillers;
 
         public float FreeAt, RoundAt;
@@ -85,6 +95,9 @@ public sealed class BotAttacks(SimWorld world)
         public readonly Dictionary<uint, float> ReadyAt = new();
         public readonly Dictionary<uint, float> UsedAt = new();
         public readonly Dictionary<uint, (int Uses, float Until)> Granted = new();
+
+        // Since when the gauge has been filling from none, had nothing been spent past what it holds.
+        public readonly Dictionary<ActionPrice, float> FillsSince = new();
         public Action<float>? TakenOver;
         public bool Broken;
     }
@@ -97,6 +110,9 @@ public sealed class BotAttacks(SimWorld world)
 
     // Who leaves whom alone: a debuff that keeps a member from hurting that enemy. For the run it is set in.
     public Func<SimPartyNpc, SimEnemy, bool>? Spares { get; set; }
+
+    // What the party has to kill: whoever reaches it hits it before anything else. For the run it is set in.
+    public Func<SimEnemy, bool>? First { get; set; }
 
     // Nobody attacks for that long: what is coming punishes every action.
     public void HoldFire(float seconds) => silentUntil = MathF.Max(silentUntil, clock + seconds);
@@ -113,6 +129,7 @@ public sealed class BotAttacks(SimWorld world)
         for (var i = 0; i < bots.Length; i++) Release(i);
         plays = false;
         Spares = null;
+        First = null;
         clock = silentUntil = 0f;
     }
 
@@ -145,8 +162,7 @@ public sealed class BotAttacks(SimWorld world)
     {
         if (JobRotations.Of(member.ClassJob, level) is not { } rotation) return null;
         var bot = new Bot(member, rotation, world.Stream($"bot-attacks-{slot}"));
-        foreach (var (action, grant) in JobRotations.Grants)
-            if (grant.AtPull) bot.Granted[action] = (grant.Uses, clock + grant.Lasts);
+        foreach (var price in JobRotations.Prices.Values) bot.FillsSince[price] = clock;
         bot.TakenOver = seconds =>
         {
             bot.Cast = null;
@@ -178,7 +194,7 @@ public sealed class BotAttacks(SimWorld world)
     {
         var member = bot.Member;
         // The walk a strat has just ordered starts on this very frame.
-        var walks = member.MoveDestination is not null || Vector3.DistanceSquared(member.Position, bot.StoodAt) > Standstill * Standstill;
+        var walks = member.IsSentElsewhere || Vector3.DistanceSquared(member.Position, bot.StoodAt) > Standstill * Standstill;
         bot.StoodAt = member.Position;
         if (walks) bot.StandsSince = clock;
 
@@ -197,7 +213,7 @@ public sealed class BotAttacks(SimWorld world)
                 bot.Cast = null;
                 Show(bot, cast.Action, foe!);
                 bot.FreeAt = clock + LockAfterCast + bot.Rng.NextSingle() * PressSpread;
-                Advance(bot, cast.Step);
+                Advance(bot, cast.Step, WeavesAfterACast);
             }
             return;
         }
@@ -213,7 +229,7 @@ public sealed class BotAttacks(SimWorld world)
             bot.RoundAt = MathF.Max(bot.RoundAt, clock + QuickestStart + bot.Rng.NextSingle() * StartSpread);
         }
         if (clock < bot.FreeAt || Weave(bot, foe!, walks) || clock < bot.RoundAt) return;
-        if (bot.LastRound < clock - ComboLasts) bot.Step = 0;
+        PickUp(bot);
         PressNext(bot, foe!, walks);
     }
 
@@ -249,7 +265,7 @@ public sealed class BotAttacks(SimWorld world)
                 if (hastened) bot.Hastened.Spells--;
                 StartRound(bot);
                 Use(bot, action, foe);
-                Advance(bot, step);
+                Advance(bot, step, WeavesAfterAnInstant);
                 return;
             }
             if (!walks)
@@ -293,17 +309,35 @@ public sealed class BotAttacks(SimWorld world)
     // True once something went out.
     private bool Weave(Bot bot, SimEnemy foe, bool walks)
     {
+        if (bot.WeavesLeft == 0 || clock + LockAfterAction > bot.RoundAt + WeaveClip) return false;
         while (bot.Weaves.TryDequeue(out var weave))
+            if (Goes(weave)) return true;
+        if (ReferenceEquals(bot.String, bot.Rotation.Opener)) return false;
+        foreach (var weave in bot.Rotation.AsReady)
+            if (!Waits(bot, weave) && Goes(weave)) return true;
+        return false;
+
+        bool Goes(uint weave)
         {
-            if (clock + LockAfterAction > bot.RoundAt + WeaveClip || JobRotations.Leaps(weave) && walks || !Granted(bot, weave)
-                || !Reaches(bot, weave, foe) || Forbidden(bot.Member, weave) || !Recharged(bot, weave)) continue;
+            if (JobRotations.Leaps(weave) && walks || !Granted(bot, weave) || !Reaches(bot, weave, foe) || Forbidden(bot.Member, weave) || !Recharged(bot, weave)) return false;
+            bot.WeavesLeft--;
             Use(bot, weave, foe);
             return true;
         }
-        return false;
     }
 
+    private bool Waits(Bot bot, uint weave)
+        => bot.Rotation.BurstOn is not 0 and var burstOn && bot.ReadyAt.GetValueOrDefault(burstOn) <= clock + WaitsForABurst && Row(weave)!.RecastSeconds >= WaitsFromRecast;
+
     // ── The rotation ────────────────────────────────────────────────────
+
+    // After a break: a string from its start again, or the next one if what the burst was for has run out.
+    private void PickUp(Bot bot)
+    {
+        var away = clock - bot.LastRound;
+        if (away <= ComboLasts && !(bot.Bursting && away > BurstLasts)) return;
+        bot.Step = bot.Bursting && bot.ReadyAt.GetValueOrDefault(bot.Rotation.BurstOn) > clock ? bot.String.Length : 0;
+    }
 
     private (RotationStep Step, uint Action)? NextStep(Bot bot)
     {
@@ -327,6 +361,7 @@ public sealed class BotAttacks(SimWorld world)
     private RotationStep[] NextString(Bot bot)
     {
         var rotation = bot.Rotation;
+        bot.Bursting = false;
         if (rotation.Bursts.Length > 0)
         {
             var burst = rotation.Bursts[bot.NextBurst % rotation.Bursts.Length];
@@ -336,6 +371,7 @@ public sealed class BotAttacks(SimWorld world)
                 bot.NextBurst++;
                 bot.NextLoop = 0;
                 bot.BurstAt = clock;
+                bot.Bursting = true;
                 return burst;
             }
         }
@@ -348,8 +384,9 @@ public sealed class BotAttacks(SimWorld world)
         bot.RoundAt = clock + bot.Rotation.Gcd + bot.Rng.NextSingle() * RoundSpread;
     }
 
-    private static void Advance(Bot bot, RotationStep step)
+    private static void Advance(Bot bot, RotationStep step, int weaves)
     {
+        bot.WeavesLeft = weaves;
         bot.Step++;
         bot.Fillers = 0;
         bot.Weaves.Clear();
@@ -369,6 +406,9 @@ public sealed class BotAttacks(SimWorld world)
         if (bot.Granted.TryGetValue(action, out var left)) bot.Granted[action] = left with { Uses = left.Uses - 1 };
         foreach (var (granted, grant) in JobRotations.Grants)
             if (grant.By.Contains(action)) bot.Granted[granted] = (grant.Uses, clock + grant.Lasts);
+        if (JobRotations.Prices.TryGetValue(action, out var price))
+            bot.FillsSince[price] = MathF.Max(bot.FillsSince[price], clock - price.Every * price.Holds) + price.Every;
+        if (JobRotations.Pays.TryGetValue(action, out var paid)) bot.FillsSince[paid] -= paid.Every;
         bot.UsedAt[action] = clock;
         if (action == bot.Rotation.Hastener) bot.Hastened = (JobRotations.HastenedSpells, clock + JobRotations.HastenedSeconds);
     }
@@ -377,21 +417,22 @@ public sealed class BotAttacks(SimWorld world)
     private float Facing(Bot bot, uint action, SimEnemy foe)
     {
         var member = bot.Member;
-        return member.Aimed || member.MoveDestination is not null || Row(action)!.CanTargetSelf ? member.ShownRotation : member.ShownRotation + Off(member.ShownRotation, member, foe);
+        return member.Aimed || member.IsSentElsewhere || Row(action)!.CanTargetSelf ? member.ShownRotation : member.ShownRotation + Off(member.ShownRotation, member, foe);
     }
 
     private bool Granted(Bot bot, uint action)
         => !JobRotations.Grants.ContainsKey(action) || bot.Granted.TryGetValue(action, out var left) && left.Uses > 0 && clock <= left.Until;
 
     private bool Due(Bot bot, uint action)
-        => !JobRotations.Apart.TryGetValue(action, out var apart) || clock >= bot.UsedAt.GetValueOrDefault(action, float.NegativeInfinity) + apart;
+        => (!JobRotations.Apart.TryGetValue(action, out var apart) || clock >= bot.UsedAt.GetValueOrDefault(action, float.NegativeInfinity) + apart)
+           && (!JobRotations.Prices.TryGetValue(action, out var price) || clock >= bot.FillsSince[price] + price.Every);
 
     // Spends a charge.
     private bool Recharged(Bot bot, uint action)
     {
         if (Row(action) is not { } row) return false;
         var ready = MathF.Max(clock, bot.ReadyAt.GetValueOrDefault(action));
-        if (ready - clock > row.RecastSeconds * (Math.Max(1, (int)row.MaxCharges) - 1)) return false;
+        if (ready - clock > row.RecastSeconds * (JobRotations.Charges(action, level) - 1)) return false;
         bot.ReadyAt[action] = ready + row.RecastSeconds;
         return true;
     }
@@ -431,9 +472,15 @@ public sealed class BotAttacks(SimWorld world)
     private SimEnemy? Target(Bot bot)
     {
         var member = bot.Member;
-        SimEnemy? nearest = null;
+        SimEnemy? nearest = null, first = null;
         foreach (var child in world.Children)
-            if (child is SimEnemy enemy && CanBeHit(member, enemy) && (nearest is null || Gap(member, enemy) < Gap(member, nearest))) nearest = enemy;
+        {
+            if (child is not SimEnemy enemy || !CanBeHit(member, enemy)) continue;
+            var away = Gap(member, enemy);
+            if (nearest is null || away < Gap(member, nearest)) nearest = enemy;
+            if (away <= bot.Rotation.Reach && First?.Invoke(enemy) == true && (first is null || away < Gap(member, first))) first = enemy;
+        }
+        if (first is not null) return first;
         if (nearest is null || bot.Foe is not { } current || !CanBeHit(member, current)) return nearest;
         var gap = Gap(member, current);
         return gap <= bot.Rotation.Reach || gap <= Gap(member, nearest) + KeepsTargetWithin ? current : nearest;
@@ -442,7 +489,7 @@ public sealed class BotAttacks(SimWorld world)
     // The client can't deliver an action to an actor it doesn't have.
     private bool CanBeHit(SimPartyNpc member, SimEnemy enemy)
         => enemy is { Targetable: true, IsActive: true, Dead: false, PacketSpawnPending: false, SpawnConfig.IsHostile: true, Proxy.Exists: true }
-           && Natives.BattleCharas.IsInCharacterManager(enemy.GameObjectId.ObjectId) && Spares?.Invoke(member, enemy) != true;
+           && Natives.BattleCharas.IsInCharacterManager(enemy.GameObjectId.ObjectId) && !Invincible.Any(enemy.HasStatus) && Spares?.Invoke(member, enemy) != true;
 
     private ActionRow? Row(uint action)
     {

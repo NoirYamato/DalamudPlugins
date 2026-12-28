@@ -19,6 +19,7 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
 
     // Told to sprint while its limit break still holds it, it presses Sprint as the walk that waited for the hold sets off.
     private bool sprintsOnceFree;
+    private const float SprintIsFreshAbove = 9f;
 
     // Out for the length of a run. Sent only once it changes what the client shows: a restart puts it away and takes it out
     // again on one frame.
@@ -43,8 +44,12 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
             return;
         }
         if (!this.IsAlive() || ActionsLocked) return;
-        // A strat that finds the way again every frame asks for it each time.
-        if (actionId == JobActions.Sprint && HasStatus(JobActions.SprintStatus)) return;
+        // A strat that finds the way again every frame asks for it each time: the one that runs goes on, without another press.
+        if (actionId == JobActions.Sprint && FindStatus(JobActions.SprintStatus) is { } sprint)
+        {
+            if (sprint.RemainingTime < SprintIsFreshAbove) JobActions.ApplyEffects(this, actionId, (ulong)GameObjectId, Random.Shared);
+            return;
+        }
         if (LimitBreakLock.Seconds(actionId) is { } limitBreakLock)
         {
             HoldForLimitBreak(limitBreakLock);
@@ -71,6 +76,9 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
 
     // Turned some way by its strat, and not walked since.
     internal bool Aimed => Stands.Aimed;
+
+    // An order to where it stands already is no walk.
+    internal bool IsSentElsewhere => MoveDestination is { } to && Position.FlatDistance(to) > SimulatedMotion.AStep;
 
     // The model has caught up with its walk. A turn sent before that would slow it.
     internal bool HasArrived => Proxy is { } chara && Vector3.DistanceSquared(chara.Position, Coordinates.ToGlobal(Position)) < 0.01f;

@@ -136,6 +136,8 @@ Thanks for contributors:
 AnoMech leans heavily on the work of other Dalamud plugins. Huge thanks to their authors!  
 Without them, the following would not be possible:
 
+The bots' rotations follow those of [SimGym](https://github.com/K1r0h/SimGym), another fork of AnoMech.
+
 AnoMech's zone changes are built on **Hyperborea**, which served as the baseline for loading a solo duty arena.                                                                                                                                                                                   
 [Evernow](https://github.com/Evernow) has since improved that code and made it safer to use.                                                                                                                                                                                                      
 

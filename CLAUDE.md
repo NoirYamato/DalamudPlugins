@@ -69,7 +69,8 @@ topic, and nothing loads it by itself.
 - Four-player duties: `guide/four-player.md`. Criterion and Quantum rooms, light parties, the pieces their fights share.
 - Pause, Retry and Drill: `guide/pause-retry-drill.md`. Halts and `ActorFreeze`; replaying a roll, auto-restart, the streak.
 - Setup memory and Rotate: `guide/setup-memory.md`. `setup.json`, what a settings row must survive, seat rotation, renamed entries.
-- The bots' looks: `guide/bot-looks.md`. `BotLooks`: a random body for every seat, once a stay; what `CharaMakeType` offers.
+- The bots' looks: `guide/bot-looks.md`. `BotLooks`: a random body for every seat, once a stay; what `CharaMakeType` offers; `BotWeapons`.
+- The bots' rotations: `guide/bot-rotations.md`. `BotAttacks`: jobs' actions at the boss, for show; `HoldFire`, `Spares` and `First` for a fight's rules.
 - Interface, Run bar: `guide/interface.md`. The `Look/` kit, `SettingsGrid`, the main window, `tools/ui-preview.sh`, the compact run view.
 
 ## Fights

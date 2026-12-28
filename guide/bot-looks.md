@@ -2,7 +2,7 @@
 
 The party's stand-ins, bots and other players' puppets alike, each have a body of their own: no two of one race, with a random
 tribe, sex, face, hair, colours and build. Upstream's are eight female Lalafells. The gear stays the job's own
-(`PartyPresets`), since it is what tells the seats apart. The user's ask, 2026-12-28.
+(`PartyPresets`), since it is what tells the seats apart, and each holds its job's weapon. The user's asks, 2026-12-28.
 
 - `Core/Game/Party/BotLooks.cs` deals the eight bodies from one seed, as the 26 customize bytes a spawn packet carries. Each is
   drawn from what the character creator offers its tribe and sex (`CharaMakeType`), so nobody has another race's face or hair. Left
@@ -18,6 +18,15 @@ tribe, sex, face, hair, colours and build. Upstream's are eight female Lalafells
 - `dalamud.log` and NoirMech's own log name each body as it spawns (`[BattleCharas.SpawnDoppel] ... body <hex>`), in the
   packet's order: race, sex, body type, height, tribe, face, hairstyle.
 - UNVERIFIED in game: that every body draws, and what the job gear's hats do on a Viera and a Hrothgar.
+
+## Weapons
+- `Core/Game/Party/BotWeapons.cs`: an ultimate's own reward weapons in that ultimate, and FRU's in every other duty and for a job the
+  duty's set was made before. `PartyCreator` puts one on the preset, and `BattleCharas.WriteWeapon` writes it into the spawn packet: the
+  item's `ModelMain`, and `ModelSub` in the other hand, but for a paladin's shield, an item of its own.
+- On the back while the party waits, drawn as the run starts and put away after it (`SimPartyNpc.WeaponDrawn`, set with the party's
+  combat flag). It is sent only once it changes what the client shows, so a restart leaves the weapons out, and not before the client has
+  the bot. A bot that fell gets it sent again.
+- UNVERIFIED: how they look and draw, which way a revive leaves them, and that DMU's set, the Palazzo Diamond weapons, is that duty's.
 
 ## CharaMakeType
 A row a tribe and sex, `(tribe - 1) * 2 + sex`, with up to 28 menus. `Customize` is the byte a menu sets, but for two: the voice's menu

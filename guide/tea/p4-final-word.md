@@ -39,7 +39,8 @@ The part `FinalWord`, from 2 s before he turns targetable to 2 s before Fate Pro
   orders, an auto-attack only against Stillness, and a turn alone is not moving, so it keeps Stillness (the user's
   answer 5 B: one player seen turning 168 degrees in place failed it, two turning 139 and 50 kept it). A broken order
   kills, no invulnerability sparing it (`StoodStillUnderMotion`, `MovedUnderStillness`, cast 18560 / 18561 at the
-  player from a helper); a kept one only shows (19039 / 19040).
+  player from a helper); a kept one only shows (19039 / 19040). The bots stop attacking 1.5 s before Stillness resolves
+  (`BotAttacks.HoldFire`, `guide/bot-rotations.md`), as the player has to.
 - Optical Sight (`TeaP4OpticalSight`): a spread marks every living seat (139; the user's answer 3 B, where the pulls
   read otherwise) and each Individual Reprobation (6 y) kills another player in it (`InAnotherSpread`); a stack marks
   the first two living seats of the stack order (62), and each Collective Reprobation (6 y) kills a player in both

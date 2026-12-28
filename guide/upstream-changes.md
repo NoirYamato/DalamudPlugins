@@ -307,6 +307,15 @@ change:
   `Customize`, which `BattleCharas.SpawnDoppel` writes in place of its Lalafell; `IPartyProvider.LooksSeed`, handed on by `Game`,
   `ScenarioSession` and `SimWorld` to `SimParty.Apply`, which deals the looks and gives them to `PartyCreator.Spawn`; in `IGameData`,
   `CharaMakeType` and `CharaMakeFeature`; and in the test fakes, their rows, the doppel's body and `FakeGame.LooksSeed`;
+- the bots' weapons (`guide/bot-looks.md`): `Core/Game/Party/BotWeapons.cs`; in upstream's `PartyMemberPreset`, `Weapon`, which
+  `PartyCreator` fills and `BattleCharas.WriteWeapon` writes; and `SimPartyNpc.WeaponDrawn`, set by `SimParty.SetInCombat`;
+- the bots' rotations (`guide/bot-rotations.md`): `Core/Game/Ai/BotAttacks.cs`, `JobRotation.cs` and `JobRotations.cs`, and
+  `Core/SimObjects/SimCast.Shown.cs`, for which upstream's `SimCast` is partial, lets a run's own cast take over from a shown one and
+  sends the facing a bot shows; in `SimulatedMotion`, `LookAt`, `ShownRotation` and `Aimed`; in `SimPartyNpc`, the members under "The
+  rotation it shows", and a Sprint pressed only without one running, the one that runs renewed instead (TOP P1's strat asked for it on
+  every frame); in `SimWorld` and
+  `ScenarioSession`, its tick, start and stop; in `ActionRow`, `Range`, `RecastSeconds` and `MaxCharges`; `PartyCreator.Level` internal;
+  and `Configuration.BotRotations`, which upstream's test runs turn off;
 - the interface (`guide/interface.md`),
   NoirMech's own from top to bottom since 2026-12-24: the kit in `Look/`, every file in `Windows/` but
   the debug windows, `Scenarios/SettingsGrid.cs` on the kit's rows and every `*SettingsWindow.cs` drawn through it;

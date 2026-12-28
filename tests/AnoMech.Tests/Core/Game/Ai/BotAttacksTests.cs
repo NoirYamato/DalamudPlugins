@@ -8,8 +8,6 @@ using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru;
 using AnoMech.Scenarios.Tea;
-using AnoMech.Scenarios.Tea.P4PerfectAlexander;
-using AnoMech.Scenarios.Top;
 using AnoMech.Scenarios.Top.P2OmegaMF;
 using static AnoMech.Core.Game.Party.PartyRole;
 
@@ -185,6 +183,23 @@ public class BotAttacksTests
     public void AcrossTheRoomNobodyAttacks()
         => Assert.That(Play((world, boss) => boss.SetPosition(new Vector3(0f, 0f, -45f))).All, Is.Empty);
 
+    // Back after what the burst stands on has run out, the warrior builds up again.
+    [Test]
+    public void AfterALongBreakTheRestOfABurstIsLeftOut()
+    {
+        const uint heavySwing = 31, innerRelease = 7389, fellCleave = 3549;
+        var played = Play((world, boss) =>
+        {
+            world.Events.Add(7f, () => boss.SetTargetable(false));
+            world.Events.Add(30f, () => boss.SetTargetable(true));
+        }, seconds: 50f, options: new TimelineRunOptions { PlayerRole = OffTank });
+
+        var warrior = played.Of(MainTank);
+        Assert.That(warrior.Any(shown => shown.Action == innerRelease && shown.Time < 7f), Is.True);
+        Assert.That(warrior.First(shown => shown.Time > 30f).Action, Is.EqualTo(heavySwing));
+        Assert.That(warrior.Count(shown => shown.Time > 30f && shown.Action == fellCleave), Is.LessThanOrEqualTo(1));
+    }
+
     // Of two bosses each keeps the one it is on until it has to leave it.
     [Test]
     public void ABotStaysOnItsTargetWhileItReachesIt()
@@ -233,6 +248,44 @@ public class BotAttacksTests
             Assert.That(played.Of(Scholar).Count(shown => shown.Time > from && shown.Time < from + 11.5f && shown.Action == ThrownByScholars), Is.GreaterThan(2));
         }
         Assert.That(ended, Is.GreaterThan(2));
+    }
+
+    // Some strats send a bot again to where it stands: that ends no cast, and nobody looks away for it.
+    [Test]
+    public void AnOrderToWhereTheyStandChangesNothing()
+    {
+        List<(PartyRole Bot, float Facing)> before = [], after = [];
+        var played = Play((world, _) =>
+        {
+            foreach (var at in Moments) world.Events.Add(at, () =>
+            {
+                foreach (var bot in Bots) Bot(world, bot).MoveTo(Bot(world, bot).Position, 6f);
+            });
+            world.Events.Add(Moments[^1], () => before.AddRange(Bots.Select(bot => (bot, Bot(world, bot).ShownRotation))));
+            world.Events.Add(Moments[^1] + 0.05f, () => after.AddRange(Bots.Select(bot => (bot, Bot(world, bot).ShownRotation))));
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(played.All, Is.EqualTo(Play((_, _) => { }).All));
+            Assert.That(before, Has.Count.EqualTo(Bots.Length).And.All.Matches<(PartyRole Bot, float Facing)>(it => MathF.Abs(it.Facing) > 3f));
+            Assert.That(after, Is.EqualTo(before));
+        });
+    }
+
+    // A strat that asks for a Sprint on every frame gets one press, and the Sprint goes on.
+    [Test]
+    public void ASprintAskedForAgainIsPressedOnce()
+    {
+        var sprints = 0;
+        var played = Play((world, _) =>
+        {
+            for (var at = 5f; at < 17f; at += 0.05f) world.Events.Add(at, () => Bot(world, Dragoon).UseAction(JobActions.Sprint));
+            for (var at = 5.1f; at < 17f; at += 0.05f) world.Events.Add(at, () => sprints += Bot(world, Dragoon).HasStatus(JobActions.SprintStatus) ? 0 : 1);
+        });
+
+        Assert.That(played.Of(Dragoon).Count(shown => shown.Action == JobActions.Sprint), Is.EqualTo(1));
+        Assert.That(sprints, Is.Zero);
     }
 
     // Nobody of the party's is seen to finish a cast they walked out of.
@@ -387,6 +440,37 @@ public class BotAttacksTests
         Assert.That(played.All.Select(shown => shown.Bot).Distinct(), Is.EquivalentTo(Bots.Except([Dragoon])));
     }
 
+    [Test]
+    public void AnInvincibleBossIsLeftAlone([Values(671, 775)] int invincibility)
+    {
+        var played = Play((world, boss) =>
+        {
+            world.Events.Add(5f, () => boss.AddStatus((ushort)invincibility));
+            world.Events.Add(12f, () => boss.RemoveStatus((ushort)invincibility));
+        });
+
+        Assert.That(played.Between(5f + Frame, 12f).Where(shown => shown.Kind != "dropped"), Is.Empty);
+        Assert.That(played.Between(12f, 20f).Select(shown => shown.Bot).Distinct(), Is.EquivalentTo(Bots));
+    }
+
+    // The add stands 12 y from everyone: in a spell's reach, not in a sword's.
+    [Test]
+    public void WhoeverReachesWhatComesFirstHitsThatAndTheOthersKeepToTheBoss()
+    {
+        var addsId = "";
+        var played = Play((world, _) =>
+        {
+            var add = world.SpawnEnemy(new EnemySpawnConfig(TeaP1Constants.P1BNpcBaseId.JagdDoll, Targetable: true, Placement: new Placement(new Vector3(0f, 0f, 16f), 0f)))!;
+            addsId = add.EntityId.ToString("X8");
+            world.BotAttacks.First = enemy => enemy == add;
+        });
+
+        var hits = played.Run.Rows.Where(row => row["kind"] == "ability" && row["target"].StartsWith('4')).ToLookup(row => row["target"] == addsId, row => row["actor_name"]);
+        PartyRole[] ranged = [WhiteMage, Scholar, Bard, BlackMage];
+        Assert.That(hits[true].Distinct(), Is.EquivalentTo(ranged.Select(role => PartyPresets.Standard[(int)role].Name)));
+        Assert.That(hits[false].Distinct(), Is.EquivalentTo(Bots.Except(ranged).Select(role => PartyPresets.Standard[(int)role].Name)));
+    }
+
     // ── Facing ──────────────────────────────────────────────────────────
 
     // The model turns to the boss; the sim's own rotation, which gazes and cones read, doesn't.
@@ -531,57 +615,5 @@ public class BotAttacksTests
             Probe = probe => used = probe.Fake.Timeline.Rows.Count(row => row["kind"] == "cast" && names.Contains(row["actor_name"])),
         });
         Assert.That(used, Is.Zero);
-    }
-
-    // ── What two fights ask of them ─────────────────────────────────────
-
-    // TOP P2: a Packet Filter keeps its holder from hurting one of the two.
-    [Test]
-    public void NobodyHitsTheOmegaTheirPacketFilterShields()
-    {
-        var struck = new HashSet<(bool M, bool Filtered)>();
-        var seen = 0;
-        ScenarioRun.Execute(typeof(TopP2OmegaMFScenario), 0, 3, new ScenarioRunOptions
-        {
-            StopAt = 75f, Configure = config => config.BotRotations = true,
-            Probe = probe =>
-            {
-                var rows = probe.Fake.Timeline.Rows;
-                for (; seen < rows.Count; seen++)
-                {
-                    var row = rows[seen];
-                    if (row["kind"] != "ability" || probe.World.Children.OfType<SimEnemy>().FirstOrDefault(enemy => enemy.EntityId.ToString("X8") == row["target"]) is not { } omega) continue;
-                    if (probe.World.Party.AllMembers().OfType<SimPartyNpc>().FirstOrDefault(bot => bot.EntityId.ToString("X8") == row["actor"]) is not { } bot) continue;
-                    if (!bot.HasStatus(TopP2Constants.P2StatusId.PacketFilterM) && !bot.HasStatus(TopP2Constants.P2StatusId.PacketFilterF)) continue;
-                    var m = omega.SpawnConfig.BNpcBaseId == TopConstants.BNpcBaseId.OmegaM;
-                    struck.Add((m, bot.HasStatus(m ? TopP2Constants.P2StatusId.PacketFilterM : TopP2Constants.P2StatusId.PacketFilterF)));
-                }
-            },
-        });
-        Assert.That(struck, Is.EquivalentTo(new[] { (true, false), (false, false) }));
-    }
-
-    // TEA P4: only the player is judged, but a bot casting through Ordained Stillness would teach the wrong thing.
-    [Test]
-    public void EveryoneIsStillAsOrdainedStillnessResolves()
-    {
-        var names = PartyPresets.Standard.Select(preset => preset.Name).ToHashSet();
-        var used = new List<float>();
-        var resolved = new List<float>();
-        ScenarioRun.Execute(typeof(TeaP4PerfectAlexanderScenario), 0, 4, new ScenarioRunOptions
-        {
-            StopAt = 60f, Configure = config => config.BotRotations = true, Overrides = overrides => ((TeaP4PerfectAlexanderStateOverrides)overrides).FirstOrder = TeaP4Order.Stillness,
-            Probe = probe =>
-            {
-                var rows = probe.Fake.Timeline.Rows;
-                used = rows.Where(row => names.Contains(row["actor_name"]) && row["kind"] is "cast" or "ability" && names.Contains(row["actor_name"]))
-                    .Select(row => float.Parse(row["t"], CultureInfo.InvariantCulture)).ToList();
-                resolved = rows.Where(row => row["kind"] == "ability" && row["id"] is "18558" or "18559" or "18560" or "18561")
-                    .Select(row => float.Parse(row["t"], CultureInfo.InvariantCulture)).ToList();
-            },
-        });
-        Assert.That(resolved, Is.Not.Empty);
-        Assert.That(used.Where(at => at > resolved[0] - 1.4f && at < resolved[0] + 0.2f), Is.Empty);
-        Assert.That(used.Any(at => at < resolved[0] - 2f), Is.True);
     }
 }

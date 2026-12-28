@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Native.Interfaces;
@@ -22,7 +23,21 @@ public static class JobRotations
 
     // For the level the duty syncs to. Null for a job no preset seats.
     public static JobRotation? Of(byte classJob, byte level)
-        => Jobs.GetValueOrDefault((JobId)classJob) is { } rotation ? AtLevel(rotation, level) : null;
+    {
+        if (Jobs.GetValueOrDefault((JobId)classJob) is not { } rotation) return null;
+        if (rotation == BlackMage && level < FlareStarAt) rotation = EarlierBlackMage;
+        return AtLevel(rotation, level);
+    }
+
+    // The traits that add a charge to what the sheet gives.
+    public static int Charges(uint action, byte level) => action switch
+    {
+        LifeSurge when level >= 88 => 2,
+        Bloodletter when level >= 84 => 3,
+        _ => Math.Max(1, (int)(Natives.Data.Action(action)?.MaxCharges ?? 0)),
+    };
+
+    private const byte FlareStarAt = 100;
 
     // Below level 76 a monk is that much slower.
     private const byte GreasedLightningAt = 76;
@@ -36,6 +51,7 @@ public static class JobRotations
         Loop = rotation.Loop.Select(steps => AtLevel(steps, level)).ToArray(),
         OnTheMove = rotation.OnTheMove.Select(action => KnownAt(action, level)).Where(action => action != 0 && CastSeconds(action, level) == 0f).ToArray(),
         Fallback = KnownAt(rotation.Fallback, level),
+        AsReady = rotation.AsReady.Select(action => KnownAt(action, level)).Where(action => action != 0).ToArray(),
         Hastener = KnownAt(rotation.Hastener, level),
     };
 
@@ -47,14 +63,14 @@ public static class JobRotations
         {
             var weaves = step.Weaves.Select(weave => KnownAt(weave, level)).Where(weave => weave != 0).ToArray();
             var otherwise = KnownAt(step.Otherwise, level);
-            var action = KnownAt(step.Action, level) is var own and not 0 ? own : otherwise;
+            var action = step.OnlyWith != 0 && KnownAt(step.OnlyWith, level) == 0 ? 0 : KnownAt(step.Action, level) is var own and not 0 ? own : otherwise;
             if (action != 0)
                 known.Add(step with
                 {
                     Action = action,
                     Weaves = weaves,
                     Otherwise = action == otherwise ? 0 : otherwise,
-                    CastSeconds = step.CastSeconds ?? CastSeconds(action, level),
+                    CastSeconds = level >= step.InstantFrom ? 0f : step.CastSeconds ?? CastSeconds(action, level),
                 });
             else if (known.Count > 0)
                 known[^1] = known[^1] with { Weaves = known[^1].Weaves.Concat(weaves).Distinct().Take(MostWeaves).ToArray() };
@@ -105,12 +121,18 @@ public static class JobRotations
         [Supplication] = new([Atonement]),
         [Sepulchre] = new([Supplication]),
         [GlareIv] = new([PresenceOfMind], Uses: 3),
-        [EnergyDrain] = new([Aetherflow], Always, Uses: 3, AtPull: true),
+        [EnergyDrain] = new([Aetherflow], Always, Uses: 3),
         [BanefulImpaction] = new([ChainStratagem]),
         [RaidenThrust] = new([Drakesbane]),
         [WyrmwindThrust] = new([RaidenThrust], Always),
         [MirageDive] = new([Jump, HighJump], 15f),
         [Nastrond] = new([Geirskogul], 20f),
+        [LeapingOpo] = new([DragonKick], Always),
+        [Bootshine] = new([DragonKick], Always),
+        [RisingRaptor] = new([TwinSnakes], Always),
+        [TrueStrike] = new([TwinSnakes], Always),
+        [PouncingCoeurl] = new([Demolish], Always, Uses: 2),
+        [SnapPunch] = new([Demolish], Always, Uses: 2),
         [ElixirField] = new([PerfectBalance]),
         [FlintStrike] = new([PerfectBalance]),
         [TornadoKick] = new([PerfectBalance]),
@@ -126,13 +148,22 @@ public static class JobRotations
         [RadiantEncore] = new([RadiantFinale]),
     };
 
-    // Not again within these seconds: what it left on the target, or what it is paid with, isn't due yet.
+    // Not again within these seconds: what it left on the target isn't due yet.
     public static readonly IReadOnlyDictionary<uint, float> Apart = new Dictionary<uint, float>
     {
-        [Dia] = 20f, [AeroIi] = 20f, [AfflatusRapture] = 20f,
-        [Biolysis] = 20f, [BioIi] = 20f,
-        [Xenoglossy] = 20f,
+        [Dia] = 20f, [AeroIi] = 20f, [Biolysis] = 20f, [BioIi] = 20f,
     };
+
+    private static readonly ActionPrice Lily = new(20f, 3), Polyglot = new(30f, 2);
+
+    public static readonly IReadOnlyDictionary<uint, ActionPrice> Prices = new Dictionary<uint, ActionPrice>
+    {
+        [AfflatusSolace] = Lily, [AfflatusRapture] = Lily,
+        [Foul] = Polyglot, [Xenoglossy] = Polyglot,
+    };
+
+    // What puts one more on the gauge at once.
+    public static readonly IReadOnlyDictionary<uint, ActionPrice> Pays = new Dictionary<uint, ActionPrice> { [Amplifier] = Polyglot };
 
     private static RotationStep Use(uint action, params uint[] weaves) => new(action, weaves);
 
@@ -146,9 +177,9 @@ public static class JobRotations
     private const uint HeavySwing = 31, Maim = 37, StormsPath = 42, StormsEye = 45, Tomahawk = 46, Infuriate = 52, FellCleave = 3549, Upheaval = 7387,
         InnerRelease = 7389, InnerChaos = 16465, PrimalWrath = 36924;
 
-    private static readonly RotationStep[] Path = [Use(HeavySwing), Use(Maim, Upheaval), Use(StormsPath, Upheaval)];
-    private static readonly RotationStep[] Eye = [Use(HeavySwing), Use(Maim, Upheaval), Use(StormsEye, Upheaval)];
-    private static readonly RotationStep[] Beast = [Use(FellCleave, Upheaval)];
+    private static readonly RotationStep[] Path = [Use(HeavySwing), Use(Maim), Use(StormsPath)];
+    private static readonly RotationStep[] Eye = [Use(HeavySwing), Use(Maim), Use(StormsEye)];
+    private static readonly RotationStep[] Beast = [Use(FellCleave)];
 
     private static readonly JobRotation Warrior = new(2.5f, Melee,
         Opener:
@@ -157,10 +188,11 @@ public static class JobRotations
             Use(FellCleave, PrimalWrath, Infuriate), Use(InnerChaos).Or(FellCleave),
         ],
         BurstOn: InnerRelease,
-        Bursts: [[Use(FellCleave, InnerRelease, Upheaval), Use(FellCleave), Use(FellCleave), Use(FellCleave, PrimalWrath, Infuriate), Use(InnerChaos).Or(FellCleave)]],
+        Bursts: [[Use(FellCleave, InnerRelease), Use(FellCleave), Use(FellCleave), Use(FellCleave, PrimalWrath, Infuriate), Use(InnerChaos).Or(FellCleave)]],
         Loop: [Path, Eye, Beast, Path, Path, Beast, Eye, Path])
     {
         Fallback = Tomahawk,
+        AsReady = [Upheaval],
     };
 
     // ── Paladin ─────────────────────────────────────────────────────────
@@ -182,11 +214,12 @@ public static class JobRotations
         Loop:
         [
             [
-                Use(FastBlade), Use(RiotBlade), Use(RoyalAuthority, Expiacion, CircleOfScorn), Use(Atonement), Use(Supplication), Use(Sepulchre), Use(HolySpirit),
+                Use(FastBlade), Use(RiotBlade), Use(RoyalAuthority), Use(Atonement), Use(Supplication), Use(Sepulchre), Use(HolySpirit),
             ],
         ])
     {
         Fallback = ShieldLob,
+        AsReady = [Expiacion, CircleOfScorn],
     };
 
     // ── White mage ──────────────────────────────────────────────────────
@@ -194,23 +227,25 @@ public static class JobRotations
     private const uint AeroIi = 132, MedicaIi = 133, PresenceOfMind = 136, Assize = 3571, StoneIv = 7431, LucidDreaming = 7562, AfflatusSolace = 16531, Dia = 16532,
         Glare = 16533, AfflatusRapture = 16534, AfflatusMisery = 16535, GlareIii = 25859, GlareIv = 37009, MedicaIii = 37010;
 
+    private static readonly RotationStep DiaIfDue = Use(Dia).Or(GlareIii);
+
     private static readonly JobRotation WhiteMage = new(2.4f, Ranged,
         Opener: [Use(GlareIii)],
         BurstOn: PresenceOfMind,
         Bursts: [[Use(Dia, PresenceOfMind, Assize).Or(GlareIii), Use(GlareIv).Or(GlareIii), Use(GlareIv).Or(GlareIii), Use(GlareIv).Or(GlareIii)]],
         Loop:
         [
-            [Use(GlareIii), Use(GlareIii), Use(AfflatusSolace), Use(GlareIii, LucidDreaming), Use(GlareIii), Use(GlareIii)],
-            [Use(Dia, Assize).Or(GlareIii), Use(GlareIii), Use(GlareIii), Use(GlareIii), Use(GlareIii), Use(GlareIii)],
-            [Use(GlareIii), Use(AfflatusRapture), Use(GlareIii), Use(GlareIii), Use(GlareIii), Use(GlareIii)],
-            [Use(Dia, Assize).Or(GlareIii), Use(GlareIii), Use(GlareIii), Use(AfflatusSolace), Use(AfflatusMisery), Use(GlareIii)],
-            [Use(GlareIii), Use(MedicaIii), Use(GlareIii), Use(GlareIii, LucidDreaming), Use(GlareIii), Use(GlareIii)],
-            [Use(Dia, Assize).Or(GlareIii), Use(GlareIii), Use(GlareIii), Use(AfflatusRapture), Use(GlareIii), Use(GlareIii)],
-            [Use(GlareIii), Use(GlareIii), Use(AfflatusSolace), Use(GlareIii), Use(GlareIii), Use(GlareIii)],
-            [Use(Dia, Assize).Or(GlareIii), Use(GlareIii), Use(GlareIii), Use(GlareIii), Use(GlareIii), Use(GlareIii)],
+            [DiaIfDue, Use(GlareIii), Use(GlareIii), Use(GlareIii, LucidDreaming), Use(GlareIii), Use(GlareIii)],
+            [DiaIfDue, Use(GlareIii), Use(AfflatusSolace), Use(GlareIii), Use(GlareIii), Use(GlareIii)],
+            [DiaIfDue, Use(AfflatusRapture), Use(GlareIii), Use(GlareIii), Use(GlareIii), Use(GlareIii)],
+            [DiaIfDue, Use(GlareIii), Use(GlareIii), Use(AfflatusSolace), Use(GlareIii), Use(GlareIii)],
+            [DiaIfDue, Use(MedicaIii), Use(GlareIii), Use(GlareIii, LucidDreaming), Use(GlareIii), Use(GlareIii)],
+            [DiaIfDue, Use(GlareIii), Use(AfflatusRapture), Use(AfflatusMisery), Use(GlareIii), Use(GlareIii)],
+            [DiaIfDue, Use(GlareIii), Use(AfflatusSolace), Use(GlareIii), Use(GlareIii), Use(GlareIii)],
         ])
     {
         OnTheMove = [Dia, AfflatusRapture],
+        AsReady = [Assize],
     };
 
     // ── Scholar ─────────────────────────────────────────────────────────
@@ -218,25 +253,28 @@ public static class JobRotations
     private const uint Aetherflow = 166, EnergyDrain = 167, Succor = 186, BroilIi = 7435, ChainStratagem = 7436, Biolysis = 16540, BroilIii = 16541, BioIi = 17865,
         RuinIi = 17870, BroilIv = 25865, BanefulImpaction = 37012, Concitation = 37013;
 
+    private static readonly RotationStep BiolysisIfDue = Use(Biolysis).Or(BroilIv);
+
     private static readonly JobRotation Scholar = new(2.4f, Ranged,
-        Opener: [Use(BroilIv), Use(Biolysis)],
+        Opener: [Use(BroilIv), Use(Biolysis, Aetherflow)],
         BurstOn: ChainStratagem,
         Bursts:
         [
             [
-                Use(BroilIv, ChainStratagem), Use(BroilIv, BanefulImpaction), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain),
-                Use(BroilIv, Aetherflow), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain),
+                Use(BroilIv, ChainStratagem), Use(BroilIv, BanefulImpaction), Use(BroilIv, Aetherflow), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain),
+                Use(BroilIv, EnergyDrain),
             ],
         ],
         Loop:
         [
-            [Use(Biolysis).Or(BroilIv), Use(BroilIv, Aetherflow), Use(BroilIv, EnergyDrain), Use(BroilIv, LucidDreaming), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain)],
-            [Use(BroilIv), Use(Concitation), Use(BroilIv, Aetherflow), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain)],
-            [Use(Biolysis).Or(BroilIv), Use(BroilIv, Aetherflow), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain), Use(BroilIv)],
-            [Use(BroilIv), Use(BroilIv, Aetherflow), Use(BroilIv, EnergyDrain), Use(BroilIv, EnergyDrain), Use(Concitation), Use(BroilIv, EnergyDrain)],
+            [BiolysisIfDue, Use(BroilIv), Use(BroilIv), Use(BroilIv, LucidDreaming), Use(BroilIv), Use(BroilIv)],
+            [BiolysisIfDue, Use(Concitation), Use(BroilIv), Use(BroilIv), Use(BroilIv), Use(BroilIv)],
+            [BiolysisIfDue, Use(BroilIv), Use(BroilIv), Use(BroilIv), Use(BroilIv), Use(BroilIv)],
+            [BiolysisIfDue, Use(BroilIv), Use(BroilIv), Use(BroilIv), Use(Concitation), Use(BroilIv)],
         ])
     {
         Fallback = RuinIi,
+        AsReady = [Aetherflow, EnergyDrain],
     };
 
     // ── Dragoon ─────────────────────────────────────────────────────────
@@ -246,22 +284,21 @@ public static class JobRotations
         RaidenThrust = 16479, HeavensThrust = 25771, ChaoticSpring = 25772, WyrmwindThrust = 25773, Drakesbane = 36952, LanceBarrage = 36954, SpiralBlow = 36955;
 
     private static readonly JobRotation Dragoon = new(2.5f, Melee,
-        Opener: [],
+        Opener:
+        [
+            Use(TrueThrust), Use(SpiralBlow, LanceCharge), Use(ChaoticSpring, BattleLitany, Geirskogul), Use(WheelingThrust, HighJump, LifeSurge),
+            Use(Drakesbane, Nastrond, MirageDive),
+        ],
         BurstOn: 0,
         Bursts: [],
         Loop:
         [
-            [
-                Use(RaidenThrust, WyrmwindThrust).Or(TrueThrust), Use(SpiralBlow, LanceCharge, BattleLitany), Use(ChaoticSpring, Geirskogul, HighJump),
-                Use(WheelingThrust, MirageDive, LifeSurge), Use(Drakesbane, Nastrond),
-            ],
-            [
-                Use(RaidenThrust).Or(TrueThrust), Use(LanceBarrage, LanceCharge, LifeSurge), Use(HeavensThrust, Geirskogul, HighJump), Use(FangAndClaw, MirageDive),
-                Use(Drakesbane, Nastrond),
-            ],
+            [Use(RaidenThrust).Or(TrueThrust), Use(LanceBarrage, LifeSurge), Use(HeavensThrust), Use(FangAndClaw, LifeSurge), Use(Drakesbane)],
+            [Use(RaidenThrust, WyrmwindThrust).Or(TrueThrust), Use(SpiralBlow), Use(ChaoticSpring), Use(WheelingThrust, LifeSurge), Use(Drakesbane)],
         ])
     {
         Fallback = PiercingTalon,
+        AsReady = [LanceCharge, BattleLitany, Geirskogul, HighJump, MirageDive, Nastrond],
     };
 
     // ── Monk ────────────────────────────────────────────────────────────
@@ -270,33 +307,31 @@ public static class JobRotations
         ElixirField = 3545, ForbiddenChakra = 3547, RiddleOfFire = 7395, Brotherhood = 7396, RiddleOfWind = 25766, RisingPhoenix = 25768, PhantomRush = 25769,
         FlintStrike = 25882, LeapingOpo = 36945, RisingRaptor = 36946, PouncingCoeurl = 36947, ElixirBurst = 36948, WindsReply = 36949, FiresReply = 36950;
 
-    // Both start and end in the first form. The first blitz is lunar at the pull, and from then on the one both nadi open.
+    // Of each form the button that spends what the other one gave, or that other one.
+    private static RotationStep Opo(params uint[] weaves) => Use(LeapingOpo, weaves).Or(DragonKick);
+    private static readonly RotationStep Raptor = Use(RisingRaptor).Or(TwinSnakes);
+    private static readonly RotationStep Coeurl = Use(PouncingCoeurl).Or(Demolish);
+
+    // Every string starts and ends in the first form. The first blitz is lunar at the pull, and from then on the one both nadi open.
     private static RotationStep[] Brotherhoods(uint firstBlitz) =>
     [
-        Use(DragonKick, PerfectBalance), Use(LeapingOpo, Brotherhood, RiddleOfFire), Use(DragonKick, ForbiddenChakra), Use(LeapingOpo),
-        Use(firstBlitz, RiddleOfWind, ForbiddenChakra), Use(DragonKick), Use(WindsReply), Use(FiresReply, PerfectBalance, ForbiddenChakra), Use(LeapingOpo),
-        Use(DragonKick), Use(LeapingOpo, ForbiddenChakra), Use(ElixirBurst), Use(DragonKick, ForbiddenChakra), Use(TwinSnakes), Use(Demolish),
+        Opo(PerfectBalance), Opo(Brotherhood, RiddleOfFire), Opo(ForbiddenChakra), Opo(), Use(firstBlitz, RiddleOfWind, ForbiddenChakra), Opo(),
+        Use(WindsReply), Use(FiresReply, PerfectBalance, ForbiddenChakra), Opo(), Opo(), Opo(ForbiddenChakra), Use(ElixirBurst), Opo(ForbiddenChakra),
+        Raptor, Coeurl,
     ];
 
+    // Fire's Reply leaves its user in no form, which the step after it takes for the first.
     private static readonly RotationStep[] SolarBurst =
     [
-        Use(DragonKick, PerfectBalance), Use(LeapingOpo, RiddleOfFire), Use(TwinSnakes), Use(Demolish), Use(RisingPhoenix, ForbiddenChakra), Use(DragonKick),
-        Use(FiresReply, ForbiddenChakra), Use(LeapingOpo), Use(RisingRaptor), Use(PouncingCoeurl),
+        Opo(PerfectBalance), Opo(RiddleOfFire), Raptor, Coeurl, Use(RisingPhoenix, ForbiddenChakra), Opo(), Use(FiresReply, ForbiddenChakra),
+        Opo() with { OnlyWith = FiresReply }, Raptor, Coeurl,
     ];
 
     private static readonly JobRotation Monk = new(1.95f, Melee,
         Opener: Brotherhoods(ElixirBurst),
         BurstOn: RiddleOfFire,
         Bursts: [SolarBurst, Brotherhoods(PhantomRush)],
-        Loop:
-        [
-            [Use(LeapingOpo, ForbiddenChakra), Use(RisingRaptor), Use(PouncingCoeurl)],
-            [Use(DragonKick), Use(TwinSnakes), Use(PouncingCoeurl)],
-            [Use(LeapingOpo, ForbiddenChakra), Use(RisingRaptor), Use(Demolish)],
-            [Use(DragonKick), Use(TwinSnakes), Use(PouncingCoeurl)],
-            [Use(LeapingOpo, ForbiddenChakra), Use(RisingRaptor), Use(PouncingCoeurl)],
-            [Use(DragonKick), Use(TwinSnakes), Use(Demolish)],
-        ]);
+        Loop: [[Opo(ForbiddenChakra), Raptor, Coeurl], [Opo(), Raptor, Coeurl]]);
 
     // ── Bard ────────────────────────────────────────────────────────────
 
@@ -312,23 +347,26 @@ public static class JobRotations
         [
             [
                 Use(BurstShot, WanderersMinuet, RagingStrikes), Use(RefulgentArrow, RadiantFinale, BattleVoice), Use(RadiantEncore, Barrage, HeartbreakShot).Or(BurstShot),
-                Use(RefulgentArrow, EmpyrealArrow, PitchPerfect), Use(ResonantArrow, Sidewinder).Or(BurstShot), Use(BurstShot, HeartbreakShot),
-                Use(ApexArrow, PitchPerfect).Or(BurstShot), Use(BlastArrow).Or(BurstShot), Use(IronJaws, EmpyrealArrow, PitchPerfect),
+                Use(RefulgentArrow, PitchPerfect), Use(ResonantArrow).Or(BurstShot), Use(BurstShot, HeartbreakShot), Use(ApexArrow, PitchPerfect).Or(BurstShot),
+                Use(BlastArrow).Or(BurstShot), Use(IronJaws, PitchPerfect),
             ],
         ],
         Loop:
         [
-            [Use(BurstShot, HeartbreakShot), Use(RefulgentArrow), Use(BurstShot, EmpyrealArrow), Use(BurstShot, PitchPerfect)],
-            [Use(BurstShot), Use(BurstShot, HeartbreakShot), Use(RefulgentArrow, EmpyrealArrow), Use(BurstShot, PitchPerfect)],
-            [Use(BurstShot, MagesBallad), Use(RefulgentArrow, HeartbreakShot), Use(BurstShot, EmpyrealArrow), Use(BurstShot, HeartbreakShot)],
-            [Use(BurstShot), Use(BurstShot, HeartbreakShot), Use(RefulgentArrow, EmpyrealArrow), Use(BurstShot, HeartbreakShot, Sidewinder)],
-            [Use(IronJaws, HeartbreakShot), Use(BurstShot, EmpyrealArrow), Use(ApexArrow, HeartbreakShot).Or(BurstShot), Use(BlastArrow).Or(RefulgentArrow)],
-            [Use(BurstShot, HeartbreakShot), Use(RefulgentArrow, EmpyrealArrow), Use(BurstShot, HeartbreakShot), Use(BurstShot)],
-            [Use(BurstShot, EmpyrealArrow), Use(BurstShot, HeartbreakShot), Use(RefulgentArrow, ArmysPaeon), Use(BurstShot)],
-            [Use(BurstShot, EmpyrealArrow), Use(RefulgentArrow), Use(BurstShot, HeartbreakShot), Use(BurstShot)],
-            [Use(IronJaws, EmpyrealArrow), Use(BurstShot), Use(RefulgentArrow, HeartbreakShot), Use(BurstShot)],
-            [Use(BurstShot, EmpyrealArrow), Use(BurstShot), Use(RefulgentArrow), Use(BurstShot)],
-        ]);
+            [Use(BurstShot, HeartbreakShot), Use(RefulgentArrow), Use(BurstShot), Use(BurstShot, PitchPerfect)],
+            [Use(BurstShot), Use(BurstShot, HeartbreakShot), Use(RefulgentArrow), Use(BurstShot, PitchPerfect)],
+            [Use(BurstShot, MagesBallad), Use(RefulgentArrow, HeartbreakShot), Use(BurstShot), Use(BurstShot, HeartbreakShot)],
+            [Use(BurstShot), Use(BurstShot, HeartbreakShot), Use(RefulgentArrow), Use(BurstShot, HeartbreakShot)],
+            [Use(IronJaws, HeartbreakShot), Use(BurstShot), Use(ApexArrow, HeartbreakShot).Or(BurstShot), Use(BlastArrow).Or(RefulgentArrow)],
+            [Use(BurstShot, HeartbreakShot), Use(RefulgentArrow), Use(BurstShot, HeartbreakShot), Use(BurstShot)],
+            [Use(BurstShot), Use(BurstShot, HeartbreakShot), Use(RefulgentArrow, ArmysPaeon), Use(BurstShot)],
+            [Use(BurstShot), Use(RefulgentArrow), Use(BurstShot, HeartbreakShot), Use(BurstShot)],
+            [Use(IronJaws), Use(BurstShot), Use(RefulgentArrow, HeartbreakShot), Use(BurstShot)],
+            [Use(BurstShot), Use(BurstShot), Use(RefulgentArrow), Use(BurstShot)],
+        ])
+    {
+        AsReady = [EmpyrealArrow, Sidewinder],
+    };
 
     // ── Black mage ──────────────────────────────────────────────────────
 
@@ -337,22 +375,37 @@ public static class JobRotations
 
     private static readonly RotationStep[] UmbralIce = [Quickened(BlizzardIii), Use(BlizzardIv), Use(Paradox), Use(HighThunder, Triplecast)];
 
+    // Paradox under fire makes the next one instant.
+    private static readonly RotationStep FireAgain = Quickened(FireIii) with { InstantFrom = 90 };
+
     // As far as the mana goes from full, with three umbral hearts.
     private static readonly RotationStep[] FireSpells =
         [Use(FireIv), Use(FireIv), Use(FireIv), Use(Paradox).Or(FireIv), Use(FireIv), Use(FireIv), Use(FireIv), Use(FlareStar)];
+    private static readonly RotationStep[] FireSpellsWithThunder =
+        [Use(FireIv), Use(FireIv), Use(FireIv), Use(Paradox).Or(FireIv), Use(HighThunder), Use(FireIv), Use(FireIv), Use(FireIv), Use(FlareStar)];
 
     private static readonly JobRotation BlackMage = new(2.4f, Ranged,
         Opener:
         [
-            Use(FireIii), Use(HighThunder, Amplifier, Triplecast), Use(FireIv), Use(FireIv), Use(FireIv), Use(FireIv), Use(Despair, Manafont), Use(FireIv),
-            Use(FireIv), Use(FlareStar), Use(Xenoglossy, Triplecast), Use(FireIv), Use(FireIv), Use(Paradox).Or(FireIv), Use(HighThunder), Use(FireIv), Use(FireIv), Use(Despair),
+            Use(FireIii), Use(HighThunder, Amplifier, Triplecast), Use(FireIv), Use(FireIv), Use(FireIv), Use(FireIv), Use(FireIv), Use(Xenoglossy, Manafont, Triplecast),
+            Use(FireIv), Use(FlareStar), Use(FireIv), Use(FireIv), Use(FireIv), Use(HighThunder), Use(FireIv), Use(FireIv), Use(FireIv), Use(FlareStar), Use(Despair),
         ],
         BurstOn: Manafont,
-        Bursts: [[.. UmbralIce, Quickened(FireIii), .. FireSpells, Use(Despair, Manafont), .. FireSpells, Use(Despair), Use(Xenoglossy, Amplifier)]],
-        Loop: [[.. UmbralIce, Quickened(FireIii), .. FireSpells, Use(Despair), Use(Xenoglossy, Amplifier)]])
+        Bursts: [[.. UmbralIce, FireAgain, .. FireSpells, Use(Despair, Manafont), .. FireSpellsWithThunder, Use(Despair), Use(Xenoglossy, Amplifier)]],
+        Loop: [[.. UmbralIce, FireAgain, .. FireSpells, Use(Despair), Use(Xenoglossy, Amplifier)]])
     {
         OnTheMove = [Xenoglossy],
         Hastener = Triplecast,
+    };
+
+    // Before Flare Star nothing asks for two times six Fire IV.
+    private static readonly JobRotation EarlierBlackMage = BlackMage with
+    {
+        Opener =
+        [
+            Use(FireIii), Use(HighThunder, Amplifier, Triplecast), Use(FireIv), Use(FireIv), Use(FireIv), Use(FireIv), Use(Despair, Manafont), Use(FireIv),
+            Use(FireIv), Use(Xenoglossy, Triplecast), Use(FireIv), Use(FireIv), Use(Paradox).Or(FireIv), Use(HighThunder), Use(FireIv), Use(FireIv), Use(Despair),
+        ],
     };
 
     // Last, so that everything it lists is there.

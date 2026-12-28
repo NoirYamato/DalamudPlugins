@@ -22,6 +22,10 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     // The way the model faces while it looks at somebody (LookAt), in place of the sim's, which the mechanics go on reading.
     private float? shownRotation;
 
+    // Where it stood as it looked. A look outlasts an order to where the character is already, a walk doesn't.
+    private Vector3 lookedFrom;
+    internal const float AStep = 0.05f;
+
     // Turned some way on purpose, rather than by the way it walked. A walk ends it.
     private bool aimed;
 
@@ -118,7 +122,11 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
         model.Turn(newRotation);
     }
 
-    void INavigated.Turn(float newRotation) => Turn(newRotation);
+    void INavigated.Turn(float newRotation)
+    {
+        if (shownRotation is not null && !aimed && position.FlatDistance(lookedFrom) < AStep) rotation = newRotation;
+        else Turn(newRotation);
+    }
 
     public override void Face(Vector3 target)
     {
@@ -131,6 +139,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     {
         var way = target - position;
         if (way.X * way.X + way.Z * way.Z < 1e-6f) return;
+        lookedFrom = position;
         shownRotation = MathF.Atan2(way.X, way.Z);
         model.Turn(shownRotation.Value);
     }
@@ -140,7 +149,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
 
     public override void MoveTo(Vector3 target, float speed, float? finalRotation)
     {
-        aimed = finalRotation is not null;
+        aimed = finalRotation is not null || aimed && position.FlatDistance(target) < AStep;
         navigator.MoveTo(target, speed, finalRotation);
     }
 

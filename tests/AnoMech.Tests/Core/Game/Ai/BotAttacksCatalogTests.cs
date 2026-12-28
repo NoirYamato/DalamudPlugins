@@ -10,7 +10,15 @@ public class BotAttacksCatalogTests
     private const string CancelCast = "0xF";
     private const string Carry = "0xF1";
 
-    private readonly record struct Stance(float Time, string Who, Vector3 Position, float Rotation, bool Casts, bool Dead);
+    // The client walks a confused player at the model they chase, and a model that has turned stops a hair from where it did.
+    private const float AHair = 0.001f;
+
+    private readonly record struct Stance(float Time, string Who, Vector3 Position, float Rotation, bool Casts, bool Dead)
+    {
+        public bool IsAs(Stance other)
+            => (Time, Who, Casts, Dead) == (other.Time, other.Who, other.Casts, other.Dead) && Vector3.Distance(Position, other.Position) < AHair
+               && MathF.Abs(MathF.IEEERemainder(Rotation - other.Rotation, MathF.Tau)) < AHair;
+    }
 
     private sealed record Watched(ScenarioRun Run, List<Stance> Frames, IReadOnlyList<Dictionary<string, string>> Rows);
 
@@ -25,8 +33,8 @@ public class BotAttacksCatalogTests
         {
             Assert.That(with.Run.Passed, with.Run.ToString);
             Assert.That(with.Run.Warnings, Is.EqualTo(without.Run.Warnings));
-            Assert.That(FirstDifference(without.Frames, with.Frames), Is.Null, $"seed {seed}: somebody stands, faces, casts or lives otherwise");
-            Assert.That(FirstDifference(Told(without), Told(with)), Is.Null, $"seed {seed}: something else reached the client");
+            Assert.That(FirstDifference(without.Frames, with.Frames, (one, other) => one.IsAs(other)), Is.Null, $"seed {seed}: somebody stands, faces, casts or lives otherwise");
+            Assert.That(FirstDifference(Told(without), Told(with), (one, other) => one == other), Is.Null, $"seed {seed}: something else reached the client");
             Assert.That(FirstMissing(Used(without), Used(with)), Is.Null, $"seed {seed}: a bot didn't use what its strat has it use");
             Assert.That(Used(with), Has.Count.GreaterThan(Used(without).Count));
         });
@@ -65,10 +73,10 @@ public class BotAttacksCatalogTests
     private static string Text(Dictionary<string, string> row)
         => string.Join("|", row.Where(cell => !(cell.Key == "p" && row["id"] == Carry)).Select(cell => $"{cell.Key}={cell.Value}"));
 
-    private static string? FirstDifference<T>(List<T> one, List<T> other)
+    private static string? FirstDifference<T>(List<T> one, List<T> other, Func<T, T, bool> same)
     {
         for (var i = 0; i < Math.Max(one.Count, other.Count); i++)
-            if (i >= one.Count || i >= other.Count || !Equals(one[i], other[i]))
+            if (i >= one.Count || i >= other.Count || !same(one[i], other[i]))
                 return $"#{i}: {(i < one.Count ? one[i] : "none")} became {(i < other.Count ? other[i] : "none")}";
         return null;
     }

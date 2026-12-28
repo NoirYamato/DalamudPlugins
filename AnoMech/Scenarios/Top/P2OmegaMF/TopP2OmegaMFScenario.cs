@@ -67,8 +67,7 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         (omegaM, omegaF) = SpawnTheOmegas(parts.First);
         state.OmegaM = omegaM;
         state.OmegaF = omegaF;
-        world.BotAttacks.Spares = (member, omega) => omega == omegaM && member.HasStatus(P2StatusId.PacketFilterM)
-                                                     || omega == omegaF && member.HasStatus(P2StatusId.PacketFilterF);
+        world.BotAttacks.Spares = ItsPacketFilterShieldsIt;
         soFar = parts.First == TopP2OmegaMFPart.Firewall ? TopFightSoFar.After(world, TopFightSoFar.Omega) : null;
         soFar?.Show([omegaM, omegaF]);
         if (selectedAi is { } index) ((IScenarioAi<TopP2OmegaMFState>)AiStrats[index]).Run(state, world);
@@ -160,6 +159,11 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         return PerRole.All.Where(role => world.Party.Get(role)?.IsAlive() == true)
             .OrderBy(role => Lean(world.Party.Get(role)!)).Take(4).ToList();
     }
+
+    // Each shields whoever is in its form, and the two trade forms in Party Synergy.
+    private static bool ItsPacketFilterShieldsIt(SimCharacter member, SimEnemy omega)
+        => omega.HasStatus(StatusId.OmegaM_D7E) && member.HasStatus(P2StatusId.PacketFilterM)
+           || omega.HasStatus(StatusId.OmegaF) && member.HasStatus(P2StatusId.PacketFilterF);
 
     // Packet Filters only show: the Omegas' damage isn't played.
     private void FilterTheParty() => FilterTheParty(FilteredByF);

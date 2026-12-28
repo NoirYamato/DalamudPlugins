@@ -176,6 +176,11 @@ internal sealed class TfvFight
         World.Announce($"{at} takes no damage from {colour} Vengeance; step into a pool of {needs.ToString().ToLowerInvariant()}.");
     }
 
+    // The one its colour can't hurt, and the Flameborn, which go after whoever hits them.
+    public bool LeavesAlone(SimCharacter member, SimEnemy enemy)
+        => TfvVengeance.ColourOf(member) is { } colour && (enemy == Grief && colour != TfvColour.Light || enemy == Eater && colour != TfvColour.Dark)
+           || Flames.Up.Any(flame => flame.Enemy == enemy);
+
     public static bool IsSupport(PartyRole role) => role is PartyRole.MainTank or PartyRole.RegenHealer;
 
     public void Bar(float at, Func<SimEnemy?> boss, uint actionId) => Clock.Add(at, () => boss()?.Cast(actionId, animationLock: BarsHoldHim));
