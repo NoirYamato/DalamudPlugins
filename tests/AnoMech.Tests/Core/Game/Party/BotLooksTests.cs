@@ -73,8 +73,9 @@ public class BotLooksTests
     [Test]
     public void ASeedDealsOnePartyAndAnotherSeedAnother()
     {
-        Assert.That(BotLooks.Deal(5), Is.EqualTo(BotLooks.Deal(5)));
-        Assert.That(BotLooks.Deal(5), Is.Not.EqualTo(BotLooks.Deal(6)));
+        var party = BotLooks.Deal(5);
+        Assert.That(BotLooks.Deal(5), Is.EqualTo(party));
+        Assert.That(BotLooks.Deal(6), Is.Not.EqualTo(party));
     }
 
     // Over a stay's runs, and as the player moves to another seat: the seat they took back in between has its face again.
