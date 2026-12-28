@@ -88,11 +88,15 @@ public sealed class SimParty : ISimObject
     private readonly PartySlot?[] seated = new PartySlot?[8];
     private SimPlayer? player;
 
+    // Dealt once a stay, so a seat has the same face in every run of it.
+    private IReadOnlyList<byte[]?>? looks;
+
     // A kept bot goes back to its spawn-ring spot; puppets stay where their owners stand.
-    internal void Apply(IReadOnlyList<PartySlot?> roster, PartySeats seats, SimWorld world)
+    internal void Apply(IReadOnlyList<PartySlot?> roster, PartySeats seats, int? looksSeed, SimWorld world)
     {
         this.world = world;
         Seats = seats;
+        looks ??= BotLooks.Deal(looksSeed ?? BotLooks.NextSeed());
         for (int i = 0; i < slots.Length; i++)
         {
             var role = (PartyRole)i;
@@ -113,7 +117,7 @@ public sealed class SimParty : ISimObject
                 player ??= new SimPlayer(world.Coordinates, world.Obstacles);
                 SetSlot(role, player);
             }
-            else if (slot is not null && PartyCreator.Spawn(slot, world, role, placement) is { } member)
+            else if (slot is not null && PartyCreator.Spawn(slot, world, role, placement, looks[i]) is { } member)
             {
                 SetSlot(role, member);
             }
@@ -290,6 +294,7 @@ public sealed class SimParty : ISimObject
             seated[i] = null;
         }
         player = null;
+        looks = null;
         confusedChases.Clear();
         actionHandlers.Clear();
         Natives.PartyHud.Clear();

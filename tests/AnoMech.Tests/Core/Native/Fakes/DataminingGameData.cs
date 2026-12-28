@@ -14,6 +14,8 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
     private static readonly Lazy<Sheet> BNpcBases = Load("BNpcBase");
     private static readonly Lazy<Sheet> BNpcCustomizes = Load("BNpcCustomize");
     private static readonly Lazy<Sheet> BNpcNames = Load("BNpcName");
+    private static readonly Lazy<Sheet> CharaMakeCustomizes = Load("CharaMakeCustomize");
+    private static readonly Lazy<Sheet> CharaMakeTypes = Load("CharaMakeType");
     private static readonly Lazy<Sheet> ClassJobs = Load("ClassJob");
     private static readonly Lazy<Sheet> ClassJobCategories = Load("ClassJobCategory");
     private static readonly Lazy<Sheet> Knockbacks = Load("Knockback");
@@ -123,6 +125,25 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
         => ContentFinderConditions.Value.Row(contentFinderConditionId) is { } row
             ? new ContentFinderConditionRow(contentFinderConditionId, row.Byte("ClassJobLevelSync"), row.UInt("Image"))
             : null;
+
+    // Every run deals its party from these, so each row is built once.
+    private static readonly ConcurrentDictionary<uint, CharaMakeTypeRow?> CharaMakeTypeRows = new();
+    private const int CharaMakeMenus = 28;
+    private const int SubMenuParams = 100;
+    private const int SubMenuGraphics = 10;
+
+    public CharaMakeTypeRow? CharaMakeType(uint charaMakeTypeId) => CharaMakeTypeRows.GetOrAdd(charaMakeTypeId, BuildCharaMakeType);
+
+    private static CharaMakeTypeRow? BuildCharaMakeType(uint charaMakeTypeId)
+        => CharaMakeTypes.Value.Row(charaMakeTypeId) is { } row
+            ? new CharaMakeTypeRow(charaMakeTypeId, row.Byte("Race"), row.Byte("Tribe"), row.Byte("Gender"),
+                [.. Enumerable.Range(0, CharaMakeMenus).Select(i => $"CharaMakeStruct[{i}]").Where(menu => row.UInt($"{menu}.Menu") != 0)
+                    .Select(menu => new CharaMakeMenu(row.UInt($"{menu}.Customize"), (CharaMakeMenuType)row.Byte($"{menu}.SubMenuType"), row.Byte($"{menu}.SubMenuNum"),
+                        [.. Enumerable.Range(0, SubMenuParams).Select(i => row.UInt($"{menu}.SubMenuParam[{i}]"))],
+                        [.. Enumerable.Range(0, SubMenuGraphics).Select(i => row.Byte($"{menu}.SubMenuGraphic[{i}]"))]))])
+            : null;
+
+    public byte? CharaMakeFeature(uint charaMakeCustomizeId) => CharaMakeCustomizes.Value.Row(charaMakeCustomizeId)?.Byte("FeatureID");
 
     // A column per ClassJob, named by its Abbreviation.
     public bool ClassJobCategoryIncludes(uint classJobCategoryId, byte classJob)

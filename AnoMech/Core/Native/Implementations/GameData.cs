@@ -1,10 +1,13 @@
 using System;
+using System.Linq;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using Lumina.Excel;
 using LuminaAction = Lumina.Excel.Sheets.Action;
 using LuminaBNpcBase = Lumina.Excel.Sheets.BNpcBase;
 using LuminaBNpcName = Lumina.Excel.Sheets.BNpcName;
+using LuminaCharaMakeCustomize = Lumina.Excel.Sheets.CharaMakeCustomize;
+using LuminaCharaMakeType = Lumina.Excel.Sheets.CharaMakeType;
 using LuminaClassJob = Lumina.Excel.Sheets.ClassJob;
 using LuminaKnockback = Lumina.Excel.Sheets.Knockback;
 using LuminaModelChara = Lumina.Excel.Sheets.ModelChara;
@@ -124,6 +127,17 @@ internal sealed class GameData : IGameData
         => Plugin.DataManager.GetExcelSheet<LuminaContentFinderCondition>().TryGetRow(contentFinderConditionId, out var row)
             ? new ContentFinderConditionRow(contentFinderConditionId, row.ClassJobLevelSync, row.Image)
             : null;
+
+    // Menu 0 is a place no menu fills.
+    public CharaMakeTypeRow? CharaMakeType(uint charaMakeTypeId)
+        => Plugin.DataManager.GetExcelSheet<LuminaCharaMakeType>().TryGetRow(charaMakeTypeId, out var row)
+            ? new CharaMakeTypeRow(charaMakeTypeId, (byte)row.Race.RowId, (byte)row.Tribe.RowId, (byte)row.Gender,
+                [.. row.CharaMakeStruct.Where(menu => menu.Menu.RowId != 0).Select(menu => new CharaMakeMenu(
+                    menu.Customize, (CharaMakeMenuType)menu.SubMenuType, menu.SubMenuNum, [.. menu.SubMenuParam], [.. menu.SubMenuGraphic]))])
+            : null;
+
+    public byte? CharaMakeFeature(uint charaMakeCustomizeId)
+        => Plugin.DataManager.GetExcelSheet<LuminaCharaMakeCustomize>().TryGetRow(charaMakeCustomizeId, out var row) ? row.FeatureID : null;
 
     // A bool column per ClassJob row, in row order, after Name.
     public bool ClassJobCategoryIncludes(uint classJobCategoryId, byte classJob)

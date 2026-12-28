@@ -38,6 +38,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - `WalkPlan`: `amr/shishio.md`, and beside `WayRound` in `amt/lone-swordmaster.md`. `UcobP3PuddleMap`: `ucob/p3.md`.
 - `NearestClear` is no shared piece: each UWU strat and TFV's has a method of its own by that name; Titan's: `uwu/p3.md`.
 - `AiLooks`, `ClearFloor`, `SeatDeal`: `four-player.md`. `AiMove.BySeat` and `Stack`, `PhaseMoves`: `upstream-changes.md`.
+- `BotLooks`, the race, face and hair of each seat's stand-in: `bot-looks.md`.
 - `UmadBots`, which walks every bot to where its strat wants it each tick: how it drives them is in `dmu/p1.md`.
 - `ForcedMarch`: `four-player.md`, with `atItsPace` in `aai/lala.md`; walking a human's client through a march: `tea/p4-final-word.md`.
 - `Automarks`, the signs of a raid's automarker, and `SignLog`: `top/p3.md`. The Automarkers setting: `upstream-changes.md`.

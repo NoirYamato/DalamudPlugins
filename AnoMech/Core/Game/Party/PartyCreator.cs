@@ -24,10 +24,10 @@ internal static class PartyCreator
     // The level cap, for a territory the duty sync doesn't cover.
     private const byte UnsyncedLevel = 100;
 
-    public static ISimPartyMember? Spawn(PartySlot slot, SimWorld world, PartyRole role, Placement placement) => slot switch
+    public static ISimPartyMember? Spawn(PartySlot slot, SimWorld world, PartyRole role, Placement placement, byte[]? look) => slot switch
     {
-        BotSlot bot => SpawnBot(bot.Preset, world, role, placement),
-        PuppetSlot puppet => SpawnPuppet(puppet.Preset, world, role, placement),
+        BotSlot bot => SpawnBot(bot.Preset with { Customize = look }, world, role, placement),
+        PuppetSlot puppet => SpawnPuppet(puppet.Preset with { Customize = look }, world, role, placement),
         _ => null,
     };
 

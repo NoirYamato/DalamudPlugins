@@ -161,9 +161,13 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         var equipment = (uint*)((byte*)common + 0x1FC);
         for (var i = 0; i < Math.Min(EquipmentSlotCount, appearance.Equipment?.Length ?? 0); i++)
             equipment[i] = appearance.Equipment![i];
+        if (appearance.Customize is { } body) WriteCustomize(common, body);
+    }
+
+    private static void WriteCustomize(CommonSpawnData* common, byte[] body)
+    {
         var customize = (byte*)common + 0x252;
-        for (var i = 0; i < Math.Min(CustomizeLength, appearance.Customize?.Length ?? 0); i++)
-            customize[i] = appearance.Customize![i];
+        for (var i = 0; i < Math.Min(CustomizeLength, body.Length); i++) customize[i] = body[i];
     }
 
     // The values every captured server spawn of another player carries.
@@ -205,13 +209,14 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         common.ClassJobId = preset.ClassJob;
         common.Position = placement.Position;
         common.Rotation = MathUtil.QuantizeRotation(MathUtil.NormalizeRotation(placement.Rotation));
-        WriteCustomize(ref common.CustomizeData);
+        if (preset.Customize is { } body) WriteCustomize(&packet.Common, body);
+        else WriteCustomize(ref common.CustomizeData);
         WriteEquipment(&packet, preset, Plugin.DataManager.GetExcelSheet<Item>());
         // SpawnPlayerPacket.Common (+0x20) . _name (+0x232, 32 bytes)
         GameObjectHelper.WriteName((byte*)&packet + 0x20 + 0x232, 32, preset.Name);
 
         var id = DoppelEntityIdBase + (uint)idx;
-        DiagnosticLog.Info($"[BattleCharas.SpawnDoppel] job {preset.ClassJob} level {level} -> index {idx}, entity 0x{id:X}, pos {placement.Position}, rot {placement.Rotation:F3}.");
+        DiagnosticLog.Info($"[BattleCharas.SpawnDoppel] job {preset.ClassJob} level {level} body {Convert.ToHexString(preset.Customize ?? [])} -> index {idx}, entity 0x{id:X}, pos {placement.Position}, rot {placement.Rotation:F3}.");
         try
         {
             PacketDispatcher.HandleSpawnPlayerPacket(id, &packet);

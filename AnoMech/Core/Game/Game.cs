@@ -114,7 +114,7 @@ public sealed class Game : IDisposable
         var player = Natives.BattleCharas.LocalPlayer;
         if (!player.Exists) return;
         var seats = p.Scenario.Phase.Zone.Seats;
-        World.SeatParty(p.Party.Roster(player.ClassJob, seats), seats);
+        World.SeatParty(p.Party.Roster(player.ClassJob, seats), seats, p.Party.LooksSeed);
     }
 
     public void Reset() => Plugin.Framework.Run(() =>

@@ -15,6 +15,11 @@ public interface IGameData
     TransformationRow? Transformation(uint transformationId);
     TerritoryTypeRow? TerritoryType(uint territoryId);
     ContentFinderConditionRow? ContentFinderCondition(uint contentFinderConditionId);
+    CharaMakeTypeRow? CharaMakeType(uint charaMakeTypeId);
+
+    // The customize byte a CharaMakeCustomize row stands for: a hairstyle's or a face paint's.
+    byte? CharaMakeFeature(uint charaMakeCustomizeId);
+
     bool ClassJobCategoryIncludes(uint classJobCategoryId, byte classJob);
 
     // Null for a missing row or an empty name.

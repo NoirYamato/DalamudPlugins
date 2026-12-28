@@ -1,3 +1,4 @@
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 
 namespace AnoMech.Tests;
@@ -50,6 +51,9 @@ internal sealed class FakeGame
 
     public static FakeGame Create() => new();
 
+    // The seed a stay's looks are dealt from: one of its own, so that a run's packets repeat.
+    public int LooksSeed { get; set; } = 1;
+
     // Points Natives and Plugin.Framework at this client's fakes.
     public void Activate()
     {
@@ -71,6 +75,7 @@ internal sealed class FakeGame
         Natives.Waymarks = waymarks;
         Natives.Bgm = bgm;
         Natives.ActorFreeze = ActorFreeze;
+        BotLooks.NextSeed = () => LooksSeed;
         DalamudServices.Install(nameof(Plugin.Framework), Framework);
     }
 

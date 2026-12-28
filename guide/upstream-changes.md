@@ -303,6 +303,10 @@ change:
   `SelectScenario` and `Dispose` keep the setup;
 - the menu's renames (Setup memory and Rotate): `Scenarios/ScenarioRenames.cs`, which `SetupMemory.Load` and
   `Configuration.Upgrade` ask, so a setup kept under an entry's old name, and the last pick, follow it to its new one;
+- the bots' looks (`guide/bot-looks.md`): `Core/Game/Party/BotLooks.cs` and `CharaMakeTypeRow.cs`; in upstream's `PartyMemberPreset`,
+  `Customize`, which `BattleCharas.SpawnDoppel` writes in place of its Lalafell; `IPartyProvider.LooksSeed`, handed on by `Game`,
+  `ScenarioSession` and `SimWorld` to `SimParty.Apply`, which deals the looks and gives them to `PartyCreator.Spawn`; in `IGameData`,
+  `CharaMakeType` and `CharaMakeFeature`; and in the test fakes, their rows, the doppel's body and `FakeGame.LooksSeed`;
 - the interface (`guide/interface.md`),
   NoirMech's own from top to bottom since 2026-12-24: the kit in `Look/`, every file in `Windows/` but
   the debug windows, `Scenarios/SettingsGrid.cs` on the kit's rows and every `*SettingsWindow.cs` drawn through it;

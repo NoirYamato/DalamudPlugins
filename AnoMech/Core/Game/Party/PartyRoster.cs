@@ -20,6 +20,9 @@ public interface IPartyProvider
 {
     // Indexed by PartyRole; null leaves the seat empty, as it is for every seat outside `seats`.
     IReadOnlyList<PartySlot?> Roster(uint playerJob, PartySeats seats);
+
+    // What the doppels' looks are dealt from, where every client has to see the same party.
+    int? LooksSeed => null;
 }
 
 // Single player: bots in every other seat, or nobody for Solo.
