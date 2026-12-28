@@ -54,10 +54,9 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
     private const float KefkaRisesAt = 56.6f;
 
     public const float BowelsAt = 17.6f;
-    // UNVERIFIED: when the crystals stand.
-    private const float CrystalsStandAt = 22.6f;
+    private const float CrystalsStandAt = 22.83f;
+    // The winds come with them.
     public const float ElementsAt = 22.55f;
-    private const float WindsAt = 23.7f;
     private const float ElementHitsAfter = 0.12f;
     public const float CrystalsAnswerAfter = 1.03f;
     private const float CycloneAfter = 2f;
@@ -251,9 +250,8 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
         if (walls) Heroes(member => member is ISimPartyMember seat && Sides(traded).Contains(seat.Role));
         if (part == UmadP3ExdeathChaosPart.LimitCut)
         {
-            windCrystal = SpawnCrystal(EObjId.WindCrystal, UmadP3LimitCutScenario.WindCrystalLayoutId(state.LimitCut.BossSpot),
-                EObjId.WindCrystalArg2, state.WindCrystal);
-            GiveWinds(WindsAt + P3Duration.Wind - state.StartsAt);
+            windCrystal = SpawnCrystal(EObjId.WindCrystal, EObjId.WindCrystalArg2, state.WindCrystal);
+            GiveWinds(ElementsAt + P3Duration.Wind - state.StartsAt);
         }
     }
 
@@ -337,34 +335,31 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
         clock.Add(BowelsAt, () => chaos.Enemy?.Cast(UmadP3Actions.BowelsOfAgony));
         clock.Add(CrystalsStandAt, () =>
         {
-            var fire = CornerOf(state.FireCrystal);
-            var water = CornerOf(state.WaterCrystal);
-            fireCrystal = SpawnCrystal(P3EObjId.FireCrystal, P3EObjId.FireCrystalLayoutIdBase + fire, P3EObjId.FireCrystalArg2, state.FireCrystal);
-            waterCrystal = SpawnCrystal(P3EObjId.WaterCrystal, P3EObjId.WaterCrystalLayoutIdBase + water, P3EObjId.WaterCrystalArg2, state.WaterCrystal);
-            windCrystal = SpawnCrystal(EObjId.WindCrystal, UmadP3LimitCutScenario.WindCrystalLayoutId(state.LimitCut.BossSpot),
-                EObjId.WindCrystalArg2, state.WindCrystal);
+            fireCrystal = SpawnCrystal(P3EObjId.FireCrystal, P3EObjId.FireCrystalArg2, state.FireCrystal);
+            waterCrystal = SpawnCrystal(P3EObjId.WaterCrystal, P3EObjId.WaterCrystalArg2, state.WaterCrystal);
+            windCrystal = SpawnCrystal(EObjId.WindCrystal, EObjId.WindCrystalArg2, state.WindCrystal);
         });
         clock.Add(ElementsAt, () =>
         {
             Give(state.FireHolders, P3StatusId.Entropy, state.LastsFor(UmadP3Element.Fire));
             Give(state.WaterHolders, P3StatusId.DynamicFluid, state.LastsFor(UmadP3Element.Water));
+            GiveWinds(P3Duration.Wind);
         });
-        clock.Add(WindsAt, () => GiveWinds(P3Duration.Wind));
     }
 
-    // NE, SE, SW, NW, as the crystals' layout ids go.
-    private static uint CornerOf(Vector2 crystal) => (crystal.X > 0f, crystal.Y > 0f) switch
+    // Each corner has one placement, whichever crystal stands there; upstream names them for the wind one.
+    private static uint CrystalLayoutId(Vector2 crystal) => (crystal.X > 0f, crystal.Y > 0f) switch
     {
-        (true, false) => 0,
-        (true, true) => 1,
-        (false, true) => 2,
-        _ => 3,
+        (true, false) => EObjId.WindCrystalNeLayoutId,
+        (true, true) => EObjId.WindCrystalSeLayoutId,
+        (false, true) => EObjId.WindCrystalSwLayoutId,
+        _ => EObjId.WindCrystalNwLayoutId,
     };
 
-    private SimEventObject? SpawnCrystal(uint eObjId, uint layoutId, uint arg2, Vector2 at)
+    private SimEventObject? SpawnCrystal(uint eObjId, uint arg2, Vector2 at)
         => world.SpawnEventObject(new EventObjectSpawnConfig
         {
-            EObjId = eObjId, LayoutId = layoutId, TargetableStatus = 5, Arg2 = arg2,
+            EObjId = eObjId, LayoutId = CrystalLayoutId(at), EventId = EObjId.PropEventId, TargetableStatus = 5, Arg2 = arg2,
             Placement = new Placement(Lift(at), 0f).Face(Vector3.Zero),
         });
 

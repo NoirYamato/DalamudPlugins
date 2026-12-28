@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using AnoMech.Core;
 using AnoMech.Core.Game;
@@ -94,6 +95,68 @@ public class UmadP3ExdeathChaosScenarioTests
     }
 
     // ---- the elements and their crystals
+
+    private const uint FireCrystal = 2015290;
+    private const uint WaterCrystal = 2015291;
+    private const uint WindCrystal = 2015292;
+
+    [Test]
+    public void EachCrystalHasItsCornersPlacement([Values(1, 3, 5, 7)] int bossSpot, [Values] bool fireOnTheRight)
+    {
+        var played = UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(Random.Shared.Next(), o =>
+        {
+            Pin(o);
+            o.LimitCutPin.BossSpot = bossSpot;
+            o.FireOnTheRight = fireOnTheRight;
+        }, stopAt: 24f);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (crystal, arg2) in new[] { (FireCrystal, 0x410003u), (WaterCrystal, 0x420003u), (WindCrystal, 0x430003u) })
+            {
+                var props = played.Props(crystal);
+                Assert.That(props, Has.Count.EqualTo(1), $"{crystal}");
+                if (props.Count != 1) continue;
+                Assert.That(UmadPlayed.Time(props[0]), Is.EqualTo(22.83f).Within(0.05f), $"{crystal}");
+                Assert.That(props[0]["detail"], Does.Contain($"layout=0x{LayoutAt(props[0]):X} event=0x800375D2 ").And.Contain("targetable=5 ")
+                    .And.Contain("timeline_state=0 ").And.EndsWith($"arg2=0x{arg2:X}"), $"{crystal}");
+            }
+        });
+    }
+
+    [Test]
+    public void TheElementsAndTheWindsAreGivenAtOnce()
+    {
+        var played = UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(Random.Shared.Next(), Pin, stopAt: 24f);
+
+        var given = new[] { P3StatusId.Entropy, P3StatusId.DynamicFluid, StatusId.Headwind, StatusId.Tailwind }.SelectMany(played.Gains).ToList();
+
+        Assert.That(given, Has.Count.EqualTo(12));
+        Assert.That(given.Select(UmadPlayed.Time), Is.All.EqualTo(Fight.ElementsAt).Within(0.05f));
+    }
+
+    [Test]
+    public void ARunFromLimitCutLaysTheWindCrystalAWholeRunDoes()
+    {
+        var seed = Random.Shared.Next();
+        var whole = UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(seed, stopAt: 24f).Props(WindCrystal);
+        var later = UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(seed,
+            o => o.StartFrom = UmadP3ExdeathChaosPart.LimitCut, stopAt: 1f).Props(WindCrystal);
+
+        Assert.That(later.Select(Look), Is.EqualTo(whole.Select(Look)).And.Not.Empty);
+
+        static (string, string, string) Look(Dictionary<string, string> prop) => (prop["x"], prop["z"], prop["detail"]);
+    }
+
+    // The game's own placement for the corner a crystal was laid on.
+    private static uint LayoutAt(Dictionary<string, string> prop)
+        => (float.Parse(prop["x"], CultureInfo.InvariantCulture) > 100f, float.Parse(prop["z"], CultureInfo.InvariantCulture) > 100f) switch
+        {
+            (true, false) => 0xBC1865,
+            (true, true) => 0xBC1866,
+            (false, true) => 0xBC1867,
+            _ => 0xBC1868,
+        };
 
     [Test]
     public void TwoPlayersApartAtTheFireCrystalKillEachOther()

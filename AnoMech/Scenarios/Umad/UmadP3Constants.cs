@@ -23,9 +23,7 @@ public static class UmadP3Constants
     {
         public const uint FireCrystal = 2015290;
         public const uint WaterCrystal = 2015291;
-        // UNVERIFIED, all four: the wind crystal's own ids run on from these. The layout ids go NE, SE, SW, NW.
-        public const uint FireCrystalLayoutIdBase = 0xBC185D;
-        public const uint WaterCrystalLayoutIdBase = 0xBC1861;
+        // UNVERIFIED, both: the wind crystal's own runs on from these.
         public const uint FireCrystalArg2 = 0x00410003;
         public const uint WaterCrystalArg2 = 0x00420003;
     }
