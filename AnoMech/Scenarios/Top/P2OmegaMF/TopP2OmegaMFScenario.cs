@@ -67,6 +67,8 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         (omegaM, omegaF) = SpawnTheOmegas(parts.First);
         state.OmegaM = omegaM;
         state.OmegaF = omegaF;
+        world.BotAttacks.Spares = (member, omega) => omega == omegaM && member.HasStatus(P2StatusId.PacketFilterM)
+                                                     || omega == omegaF && member.HasStatus(P2StatusId.PacketFilterF);
         soFar = parts.First == TopP2OmegaMFPart.Firewall ? TopFightSoFar.After(world, TopFightSoFar.Omega) : null;
         soFar?.Show([omegaM, omegaF]);
         if (selectedAi is { } index) ((IScenarioAi<TopP2OmegaMFState>)AiStrats[index]).Run(state, world);

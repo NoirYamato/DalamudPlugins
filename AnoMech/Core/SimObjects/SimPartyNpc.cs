@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Collections.Generic;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Geometry;
@@ -42,6 +43,8 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
             return;
         }
         if (!this.IsAlive() || ActionsLocked) return;
+        // A strat that finds the way again every frame asks for it each time.
+        if (actionId == JobActions.Sprint && HasStatus(JobActions.SprintStatus)) return;
         if (LimitBreakLock.Seconds(actionId) is { } limitBreakLock)
         {
             HoldForLimitBreak(limitBreakLock);
@@ -59,6 +62,26 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         sprintsOnceFree = false;
         if (MoveDestination is not null) UseAction(JobActions.Sprint);
     }
+
+    // ── The rotation it shows (BotAttacks) ──────────────────────────────
+
+    private SimulatedMotion Stands => (SimulatedMotion)Motion;
+
+    internal float ShownRotation => Stands.ShownRotation;
+
+    // Turned some way by its strat, and not walked since.
+    internal bool Aimed => Stands.Aimed;
+
+    // The model has caught up with its walk. A turn sent before that would slow it.
+    internal bool HasArrived => Proxy is { } chara && Vector3.DistanceSquared(chara.Position, Coordinates.ToGlobal(Position)) < 0.01f;
+
+    // The model alone.
+    internal void LookAt(SimCharacter target) => Stands.LookAt(target.Position);
+
+    // Its hands are its own: nothing holds, throws or changes it, and the client has it.
+    internal bool FreeToAttack
+        => !Dead && !PacketSpawnPending && Proxy is { Exists: true } && !HeldByLimitBreak && !ActorControl.Confused && !Motion.IsForcedMoving
+           && !AnyActiveStatusRow(row => row.LockActions || row.LockControl || row.Transfiguration);
 
     // Not before the client has the bot, which would lose it.
     private void ShowWeapon()
@@ -89,6 +112,7 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
 
     public void OnKilled(bool byEnvironment)
     {
+        Casting.DropShown();
         GoDown(byEnvironment);
     }
 }

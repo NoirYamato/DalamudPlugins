@@ -27,7 +27,7 @@ internal sealed class PracticeRun : IDisposable
         Fake.BattleCharas.Player.ClassJob = (byte)job;
         Game? game = null;
         DalamudServices.Install(nameof(Plugin.Log), TraceLog.Create(() => game?.World.Events.Elapsed ?? 0f));
-        DalamudServices.Install(nameof(Plugin.Config), new Configuration());
+        DalamudServices.Install(nameof(Plugin.Config), new Configuration { BotRotations = false });
         Chat = ChatLog.Create();
         DalamudServices.Install(nameof(Plugin.ChatGui), Chat);
         Game = game = new Game();

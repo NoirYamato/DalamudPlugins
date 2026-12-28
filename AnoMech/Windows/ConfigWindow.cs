@@ -86,6 +86,9 @@ internal sealed class ConfigWindow : GlassWindow, IDisposable
         Setting("Fight music", "Play the fight's own music during a run.", !configuration.SuppressBgm, on => configuration.SuppressBgm = !on);
         Setting("Turn off auto-restart after a failed run", "On: a failed run turns auto-restart off.\nOff: auto-restart stays on and restarts after a failed run too.",
             configuration.AutoDisableAutoRestart, on => Plugin.Practice.AutoDisableAutoRestart = configuration.AutoDisableAutoRestart = on);
+        Setting("Bots play their rotation",
+            "The bots face the boss and use their job's actions on it between mechanics. It is only for show: nothing takes damage. Not in multiplayer.",
+            configuration.BotRotations, on => configuration.BotRotations = on);
         Setting("Success and failure marks", "Show the game's own mark over a mechanic that went right or wrong, in place of the failure banner.",
             configuration.EnableMechanicResultMarks, on => configuration.EnableMechanicResultMarks = on);
         Rows.End();

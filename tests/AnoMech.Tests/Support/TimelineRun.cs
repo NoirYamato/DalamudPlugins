@@ -104,7 +104,7 @@ internal static class TimelineRun
         fake.Timeline.Source = () => log.LastFired;
         fake.BattleCharas.Player.ClassJob = PartyPresets.Standard[(int)options.PlayerRole].ClassJob;
         DalamudServices.Install(nameof(Plugin.Log), log);
-        var config = new Configuration();
+        var config = new Configuration { BotRotations = false };
         options.Configure?.Invoke(config);
         DalamudServices.Install(nameof(Plugin.Config), config);
         var chat = ChatLog.Create();

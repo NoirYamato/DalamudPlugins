@@ -172,6 +172,7 @@ public sealed class ScenarioSession
         world.Failed += OnMechanicFailed;
         Plugin.Log.Info($"Game: {Scenario.Name} seed {seed}");
         world.ApplyParty(roster, zone.Seats, run.Party.LooksSeed);
+        if (Mode == SessionMode.Local) world.BotAttacks.Start();
         instance.ApplyPhase(phase);
         Natives.Director.Commence();
         // zone.Run also creates the arena boundary PlacePlayer's out-of-arena check reads, so that
@@ -224,6 +225,7 @@ public sealed class ScenarioSession
         finishedElapsed = (finishedElapsed ?? 0f) + deltaSeconds;
         if (finishedElapsed < MechanicResultSettleSeconds) return;
         resultReported = true;
+        world.BotAttacks.Stop();
         if (HasFailed)
         {
             SettleFailure();

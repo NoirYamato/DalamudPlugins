@@ -12,14 +12,14 @@ namespace AnoMech.Core.SimObjects;
 // ActionEffect that plays the release, and the interrupt. Holds the animation lock that roots
 // the caster after a release. Positions in and out are scenario-local; they go world-space only
 // at the proxy.
-public sealed class SimCast : ISimObject
+public sealed partial class SimCast : ISimObject
 {
     private readonly SimCharacter parent;
     private readonly Coordinates coordinates;
 
     private float remainingAnimationLock;
 
-    public bool IsCasting => parent.Proxy?.IsCasting ?? false;
+    public bool IsCasting => !showing && (parent.Proxy?.IsCasting ?? false);
 
     // Read live from CastInfo against the bar's own length.
     public float Progress
@@ -56,7 +56,8 @@ public sealed class SimCast : ISimObject
 
     public void NativeCast(uint actionId, ActionType actionType, float omenDelay, float castTime, bool interruptible, float? rotation = null, Vector3? position = null, GameObjectId? targetId = null, GameObjectId? ballistaId = null)
     {
-        var castRotation = rotation ?? parent.Rotation;
+        TakeOver(castTime);
+        var castRotation = rotation ?? Facing;
         parent.Proxy?.ReceiveActorCast(new ActorCastData(
             actionId, actionType, castTime, omenDelay, interruptible,
             castRotation, coordinates.ToGlobal(position ?? parent.Position), targetId, ballistaId));
@@ -75,7 +76,8 @@ public sealed class SimCast : ISimObject
     {
         if (parent.Proxy is not { Exists: true } chara) return 0;
 
-        var effectRotation = rotation ?? parent.Rotation;
+        TakeOver(animationLock);
+        var effectRotation = rotation ?? Facing;
         var sequence = chara.ReceiveActionEffect(new ActionEffectData(
             actionId, actionType, animationLock, spellId, animationVariation, flags,
             // Retail's position is the world origin for an action aimed at a character.

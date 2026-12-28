@@ -44,7 +44,12 @@ internal sealed class GameData : IGameData
             row.TargetArea,
             row.IsPlayerAction,
             row.ClassJobLevel,
-            row.ClassJobCategory.RowId);
+            row.ClassJobCategory.RowId)
+        {
+            Range = row.Range,
+            RecastSeconds = row.Recast100ms / 10f,
+            MaxCharges = row.MaxCharges,
+        };
     }
 
     public KnockbackRow? Knockback(uint knockbackId)

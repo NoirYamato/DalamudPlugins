@@ -35,7 +35,7 @@ internal static class PartyCreator
         => preset with { Customize = look, Weapon = BotWeapons.Of(preset.ClassJob, world.Map.TerritoryId) };
 
     // Everyone in the duty is synced to its level, as the player is.
-    private static byte Level(SimWorld world) => Natives.Data.DutyLevel(world.Map.TerritoryId) ?? UnsyncedLevel;
+    internal static byte Level(SimWorld world) => Natives.Data.DutyLevel(world.Map.TerritoryId) ?? UnsyncedLevel;
 
     private static SimPartyNpc? SpawnBot(PartyMemberPreset preset, SimWorld world, PartyRole role, Placement placement)
     {

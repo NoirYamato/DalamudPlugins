@@ -122,7 +122,7 @@ internal sealed record ScenarioRun(
         }
 
         DalamudServices.Install(nameof(Plugin.Log), log);
-        var config = new Configuration();
+        var config = new Configuration { BotRotations = false };
         options.Configure?.Invoke(config);
         DalamudServices.Install(nameof(Plugin.Config), config);
         var chat = ChatLog.Create();
