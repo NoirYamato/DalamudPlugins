@@ -18,6 +18,7 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
     private static readonly Lazy<Sheet> CharaMakeTypes = Load("CharaMakeType");
     private static readonly Lazy<Sheet> ClassJobs = Load("ClassJob");
     private static readonly Lazy<Sheet> ClassJobCategories = Load("ClassJobCategory");
+    private static readonly Lazy<Sheet> Items = Load("Item");
     private static readonly Lazy<Sheet> Knockbacks = Load("Knockback");
     private static readonly Lazy<Sheet> ModelCharas = Load("ModelChara");
     private static readonly Lazy<Sheet> ModelSkeletons = Load("ModelSkeleton");
@@ -55,6 +56,11 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
     // Every action a player presses outside PvP.
     public static IEnumerable<uint> PlayerActionIds()
         => Actions.Value.Ids.Where(id => Actions.Value.Row(id) is { } row && row.Bool("IsPlayerAction") && !row.Bool("IsPvP"));
+
+    // Who a weapon or shield is for, where it's worn (EquipSlotCategory: 1 the main hand, 2 the off hand, 13 both) and its item
+    // level.
+    public static (uint ClassJobCategory, uint Slot, uint ItemLevel)? Item(uint itemId)
+        => Items.Value.Row(itemId) is { } row ? (row.UInt("ClassJobCategory"), row.UInt("EquipSlotCategory"), row.UInt("LevelItem")) : null;
 
     public KnockbackRow? Knockback(uint knockbackId)
         => Knockbacks.Value.Row(knockbackId) is { } row

@@ -19,6 +19,11 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     // Told to sprint while its limit break still holds it, it presses Sprint as the walk that waited for the hold sets off.
     private bool sprintsOnceFree;
 
+    // Out for the length of a run. Sent only once it changes what the client shows: a restart puts it away and takes it out
+    // again on one frame.
+    internal bool WeaponDrawn { get; set; }
+    private bool? weaponShownDrawn = false;
+
     internal SimPartyNpc(IBattleCharaProxy proxy, Coordinates coordinates, PartyRole role, byte classJob, string name, ObstacleField obstacles)
         : base(proxy, coordinates,
             self => new SimulatedMotion(() => self.Proxy, coordinates, self.ActorControl, obstacles, turnSpeed: null, npc: false))
@@ -49,9 +54,25 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     public override void Tick(float deltaSeconds)
     {
         base.Tick(deltaSeconds);
+        ShowWeapon();
         if (!sprintsOnceFree || HeldByLimitBreak) return;
         sprintsOnceFree = false;
         if (MoveDestination is not null) UseAction(JobActions.Sprint);
+    }
+
+    // Not before the client has the bot, which would lose it.
+    private void ShowWeapon()
+    {
+        if (weaponShownDrawn == WeaponDrawn || PacketSpawnPending || Dead) return;
+        weaponShownDrawn = WeaponDrawn;
+        ActorControl.SetWeaponDrawn(WeaponDrawn);
+    }
+
+    // UNVERIFIED which way a revive leaves the weapon, so it is sent again.
+    internal override void ClearRunState()
+    {
+        if (Dead) weaponShownDrawn = null;
+        base.ClearRunState();
     }
 
     public override void Despawn()

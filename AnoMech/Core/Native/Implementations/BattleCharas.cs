@@ -212,6 +212,7 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         if (preset.Customize is { } body) WriteCustomize(&packet.Common, body);
         else WriteCustomize(ref common.CustomizeData);
         WriteEquipment(&packet, preset, Plugin.DataManager.GetExcelSheet<Item>());
+        WriteWeapon(&packet.Common, preset.Weapon, Plugin.DataManager.GetExcelSheet<Item>());
         // SpawnPlayerPacket.Common (+0x20) . _name (+0x232, 32 bytes)
         GameObjectHelper.WriteName((byte*)&packet + 0x20 + 0x232, 32, preset.Name);
 
@@ -263,6 +264,20 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         ApplyItem(packet, DrawDataContainer.EquipmentSlot.Hands, preset.Hands, itemSheet);
         ApplyItem(packet, DrawDataContainer.EquipmentSlot.Legs, preset.Legs, itemSheet);
         ApplyItem(packet, DrawDataContainer.EquipmentSlot.Feet, preset.Feet, itemSheet);
+    }
+
+    // A weapon's ModelMain is a WeaponModelId without its stains. What a job holds in the other hand is its ModelSub, but for
+    // a Paladin's shield, an item of its own.
+    private static void WriteWeapon(CommonSpawnData* common, BotWeapon weapon, ExcelSheet<Item> itemSheet)
+    {
+        if (weapon.MainHand == 0) return;
+        if (!itemSheet.TryGetRow(weapon.MainHand, out var main))
+        {
+            Plugin.Log.Warning($"BattleCharas: Item row {weapon.MainHand} for a weapon not found");
+            return;
+        }
+        common->MainhandWeaponModel.Value = main.ModelMain;
+        common->OffhandWeaponModel.Value = weapon.Shield != 0 && itemSheet.TryGetRow(weapon.Shield, out var shield) ? shield.ModelMain : main.ModelSub;
     }
 
     private static void ApplyItem(SpawnPlayerPacket* packet, DrawDataContainer.EquipmentSlot slot, uint itemRowId, ExcelSheet<Item> itemSheet)
