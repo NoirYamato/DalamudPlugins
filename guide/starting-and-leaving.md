@@ -49,7 +49,11 @@ listing's end; a chat line, a toast and a sound for a ready check and for the la
 - After a patch that does so: read the new map from the game's exe (`ModuleImage.FromFile`, `ProtocolReceiver.Read`) and
   line it up with the last one in `ClientReceiverMaps`. karashiiro/FFXIVOpcodes names some 170 opcodes of every version, and
   a name whose place moved shows where a packet came or went; a list fresh after a patch can still be wrong. Then look at
-  what the game does with each party packet, since that names it whatever its place.
+  what the game does with each party packet, since that names it whatever its place. In 2026.11.25's exe all nine do what
+  `PartyNews` reads: the receive switch (`PacketDispatcher.OnReceivePacket`) has a case of its own for the party event, the
+  party list and the notice, and sends places 21 to 31, 33 to 37 and 39 on to a second switch on the opcode, in the
+  cross-world party's handler, where each has its own code (the disband reads nothing of its packet, the ready check says
+  log message 3790, the roster reads eight entries of 0x58).
 - `PartyNews` turns packets into lines. It checks each one's contents (a name reads as a first and a last name, a content id
   is a member's or begins like the player's own, a listing's end is one of the game's eight messages for it), so a packet a
   patch moved there is passed over. Only a disband says nothing to check it by, so it counts only in a cross-world party.
