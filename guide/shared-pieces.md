@@ -60,6 +60,8 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - `IStartsFromAPart`, `StartFromPick`: `start-from.md`. A part enum's numbers are what kept setups hold: `fru/p3.md`.
 - Changing a config default for saved configs (`NoirMechVersion`), `SettingsGrid`: `interface.md`.
 - Every way to start or refuse a run (`StartRefusal`, `StartBlockedReason`): `beside-anomech.md`.
+- A first start's wait for its arena (`FirstStart`, `ArenaLoad`, `IZoneControl.HasLoaded`), the real party's news during a stay
+  (`PartyWatch`, `ProtocolReceiver`): `starting-and-leaving.md`.
 
 ## Traps
 - What is sent to an actor the client doesn't have yet is lost: `what-the-client-needs.md`.

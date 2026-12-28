@@ -30,7 +30,8 @@ detached worktree.
 - The v0.5.2.0 merge settled its five so:
   - `Game.cs`: v0.5.2.0's `EnterAndStart`, which draws no seed before a zone-in now that the party's ring is no longer
     jittered, so `RunStarted` hands on the params as asked by itself and NoirMech's `asked` went; NoirMech's pause,
-    holds and fall check (`!UserPaused`) stay;
+    holds and fall check (`!UserPaused`) stay (its fixed wait after a zone-in has since gone,
+    `guide/starting-and-leaving.md`);
   - `GamePackets.cs` and `PacketReplay.cs`: v0.5.2.0's, whose `SpawnNpcPacket` carries the spawn's `AnimationState`
     itself, as NoirMech's did (`PacketRecorder.cs` merged clean on the same line);
   - `ScenarioCatalog.cs`: upstream's DSR P3 Nidhogg after TOP, where upstream puts it, with TEA still last and

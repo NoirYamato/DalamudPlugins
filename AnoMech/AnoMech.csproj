@@ -28,5 +28,6 @@
     <PackageReference Include="NAudio.Core" Version="2.2.1" />
     <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
     <PackageReference Include="NVorbis" Version="0.10.5" />
+    <Reference Include="Iced" Private="false" />
   </ItemGroup>
 </Project>

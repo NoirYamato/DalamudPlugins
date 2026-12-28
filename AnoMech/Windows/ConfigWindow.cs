@@ -132,7 +132,7 @@ internal sealed class ConfigWindow : GlassWindow, IDisposable
         });
 #if DEBUG
         Setting("Safe mode (debug)",
-            "On: you're cut off from server traffic while in the sim zone, and won't see players joining or leaving the party, ready checks, or duty pops.\n"
+            "On: you're cut off from server traffic while in the sim zone: ready checks and party changes are only told in chat, and duty pops not at all.\n"
             + "Off: server packets reach the engine, so you'll see them. It's easier to break the sim zone this way. You still can't send anything to the server while in the instance.",
             configuration.SafeMode, on => configuration.SafeMode = on);
 #endif

@@ -92,6 +92,7 @@ public sealed unsafe partial class ZoneControl
         TickZoneChangeLatch();
         TickSessionGuard();
         TickSendHold();
+        partyWatch.Tick();
     }
 
     private static bool Zoning() => Plugin.Condition[ConditionFlag.BetweenAreas] || Plugin.Condition[ConditionFlag.BetweenAreas51];
@@ -317,7 +318,8 @@ public sealed unsafe partial class ZoneControl
     }
 #endif
     // Dalamud's territory follows real zone-ins only (the sim's own loads leave it on the inn),
-    // so anything else is one. GameMain's reads 0 after the sim's load, so it is only logged.
+    // so anything else is one. GameMain's follows the sim's loads and reads 0 through one, so the
+    // guard only logs it.
     private uint innClientTerritory;
     private uint loadedTerritory;
     private uint lastNativeTerritory;
@@ -411,7 +413,7 @@ public sealed unsafe partial class ZoneControl
     {
         var native = NativeTerritory();
         if (native == lastNativeTerritory) return;
-        DiagnosticLog.Info($"[ZoneGuard] GameMain territory {lastNativeTerritory} -> {native}, {Stopwatch.GetElapsedTime(guardArmedAt).TotalSeconds:F2}s into the stay (logged only).");
+        DiagnosticLog.Info($"[ZoneGuard] GameMain territory {lastNativeTerritory} -> {native}, {Stopwatch.GetElapsedTime(guardArmedAt).TotalSeconds:F2}s into the stay.");
         lastNativeTerritory = native;
     }
 
@@ -493,11 +495,7 @@ public sealed unsafe partial class ZoneControl
             }
             // Ran out during the stay, so ready on the server: ready here too, even if a press in the
             // run restarted it.
-            else if (recast->IsActive)
-            {
-                recast->IsActive = false;
-                recast->Elapsed = 0f;
-            }
+            else if (recast->IsActive) RecastTimes.Finish(recast);
         }
         return $"action sequence {from} -> {saved.Used}, recasts restored";
     }

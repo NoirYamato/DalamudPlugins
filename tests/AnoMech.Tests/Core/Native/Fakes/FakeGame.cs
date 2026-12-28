@@ -87,6 +87,7 @@ internal sealed class FakeGame
         update(deltaSeconds);
         WalkSteeredPlayer(deltaSeconds);
         BattleCharas.Tick(deltaSeconds);
+        Zone.Frame();
     }
 
     private void WalkSteeredPlayer(float deltaSeconds)

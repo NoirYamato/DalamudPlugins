@@ -9,7 +9,7 @@ namespace AnoMech.Core.Game;
 
 // High-level orchestrator: owns the World, holds the scenario catalog, and routes UI calls to
 // the current InstanceSession (the zone stay) and ScenarioSession (the run inside it).
-public sealed class Game : IDisposable
+public sealed partial class Game : IDisposable
 {
     public EventScheduler Events { get; } = new();
     public SimWorld World { get; }  
@@ -57,48 +57,38 @@ public sealed class Game : IDisposable
     }
 
 
-    // Resolves once the zone has finished loading, so everything after it can talk to the zone
-    // directly; a zone still loading after ZoneLoadTimeoutSeconds is left again.
+    // Resolves once the zone takes packets, so everything after it can talk to the zone directly; the
+    // arena may still be loading (ArenaLoad). A zone not there after ZoneLoadTimeoutSeconds is left again.
     public void ZoneIn(IZone zone, SessionMode mode, Action<string?>? resolved = null)
         => Deferred(() => ZoneInNow(zone, mode), refusal =>
         {
-            if (refusal != null || instance!.IsReady) resolved?.Invoke(refusal);
-            else zoneLoad = (resolved, 0f);
+            if (refusal != null) resolved?.Invoke(refusal);
+            else AwaitZone(resolved);
         });
+
+    private void AwaitZone(Action<string?>? resolved)
+    {
+        if (instance!.IsReady) resolved?.Invoke(null);
+        else zoneLoad = (resolved, 0f);
+    }
 
     public void StartScenario(RunScenarioParams p, Action<string?>? resolved = null)
         => Deferred(() => StartScenarioNow(p), resolved);
 
-    private const float ZoneLoadTimeoutSeconds = 15f;
+    private const float ZoneLoadTimeoutSeconds = 60f;
     private (Action<string?>? Resolved, float Waited)? zoneLoad;
-
-    private static readonly TimeSpan ZoneInStartDelay = TimeSpan.FromSeconds(2);
 
     // Zones in first unless already staying in the run's zone in `mode`; a stay entered in another
     // mode refuses the run rather than playing it there. A fresh zone-in prepares the run once the
-    // zone has loaded and waits ZoneInStartDelay before it starts.
+    // zone takes packets and starts it once the arena is up.
     public void EnterAndStart(RunScenarioParams p, SessionMode mode, Action<string?>? resolved = null)
-    {
-        var zone = p.Scenario.Phase.Zone;
-        if (Zone == zone && Mode == mode)
+        => Deferred(() => EnterAndStartNow(p, mode, resolved), refusal =>
         {
-            StartScenario(p, resolved);
-            return;
-        }
-        ZoneIn(zone, mode, refusal =>
-        {
-            if (refusal != null)
-            {
-                resolved?.Invoke(refusal);
-                return;
-            }
-            PrepareRunNow(p);
-            Plugin.Framework.RunOnTick(() => StartScenario(p, resolved), ZoneInStartDelay);
+            if (refusal != null) resolved?.Invoke(refusal);
         });
-    }
 
     // The stage a run starts on, set before it: the phase applied and the party seated, so the
-    // doppels are standing by the time the run talks to them.
+    // doppels are standing by the time the run talks to them. Resolves once the arena has loaded.
     public void PrepareRun(RunScenarioParams p, Action<string?>? resolved = null)
         => Deferred(() =>
         {
@@ -106,7 +96,11 @@ public sealed class Game : IDisposable
             if (zoneLoad is not null) return $"{p.Scenario.Phase.Zone.PlaceName()} is still loading";
             PrepareRunNow(p);
             return null;
-        }, resolved);
+        }, refusal =>
+        {
+            if (refusal != null) resolved?.Invoke(refusal);
+            else AnswerOnceLoaded(resolved);
+        });
 
     private void PrepareRunNow(RunScenarioParams p)
     {
@@ -198,6 +192,7 @@ public sealed class Game : IDisposable
     
     private void EndRun()
     {
+        firstStart = null;
         if (run is { } ending)
         {
             // The party outlives the run, so nothing of the halt may stay on it.
@@ -222,6 +217,7 @@ public sealed class Game : IDisposable
             zoneLoad = null;
             load.Resolved?.Invoke("left the zone before it finished loading");
         }
+        AnswerStage("left the zone before it finished loading");
     }
 
     private void TickZoneLoad(float deltaSeconds)
@@ -241,6 +237,7 @@ public sealed class Game : IDisposable
         }
         zoneLoad = null;
         Plugin.Log.Warning($"Game: {instance.Zone.PlaceName()} didn't finish loading within {ZoneLoadTimeoutSeconds:F0}s; leaving.");
+        RefuseFirstStart("the zone didn't finish loading");
         LeaveNow();
         load.Resolved?.Invoke("the zone didn't finish loading");
     }
@@ -256,6 +253,7 @@ public sealed class Game : IDisposable
         }
         instance?.Tick(deltaSeconds);
         TickZoneLoad(deltaSeconds);
+        TickArenaLoad();
         // Nothing kills during a pause: a fall is only caught.
         if (instance?.CatchFall() == true && run is not null && !UserPaused)
             World.Party.Player?.Die(SimCharacterDeathExtensions.Environment, "Fell off the arena");
