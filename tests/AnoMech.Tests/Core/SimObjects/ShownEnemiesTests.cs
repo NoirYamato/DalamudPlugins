@@ -93,6 +93,36 @@ public class ShownEnemiesTests
         Assert.That(shown, Is.EqualTo(new[] { targetable }));
     }
 
+    // Its name is orange until someone of the party strikes it, which nothing in a run does.
+    [Test]
+    public void AnEnemyIsThePlayersFromTheFrameTheClientHasIt([Values] bool engaged)
+    {
+        var run = TaggerOf(new EnemySpawnConfig(P1BNpcBaseId.LiquidHand, Engaged: engaged));
+
+        Assert.That(run, Is.EqualTo(((FakeBattleCharas)Natives.BattleCharas).Player.EntityId));
+    }
+
+    [TestCase(false, SpawnVisibility.Visible)]
+    [TestCase(true, SpawnVisibility.InvisibleHelper)]
+    public void AnAllyAndAnUnseenHelperAreNobodys(bool hostile, SpawnVisibility visibility)
+        => Assert.That(TaggerOf(new EnemySpawnConfig(P1BNpcBaseId.LiquidHand, IsHostile: hostile, Visibility: visibility)), Is.Zero);
+
+    // Who the client has as the first to strike an enemy, a frame after it has it.
+    private static uint TaggerOf(EnemySpawnConfig config)
+    {
+        uint? tagger = null;
+        var run = TimelineRun.Execute(world =>
+        {
+            SimEnemy? enemy = null;
+            world.Events.Add(0.5f, () => ((FakeBattleCharas)Natives.BattleCharas).PacketSpawnFrames = (8, 8));
+            world.Events.Add(1f, () => enemy = world.SpawnEnemy(config));
+            world.Events.Add(1f + 10 * ScenarioRun.FrameSeconds, () => tagger = ((FakeBattleCharas)Natives.BattleCharas).ActorAt(enemy!.Proxy!.Slot)!.Tagger.ObjectId);
+        }, new TimelineRunOptions { Phase = TeaZone.P1 });
+
+        Assert.That(run.Passed, run.ToString);
+        return tagger!.Value;
+    }
+
     private static bool ShownTargetable(SimEnemy enemy) => (enemy.Proxy!.TargetableStatus & 0x01) != 0;
 
     private const byte Human = 1;

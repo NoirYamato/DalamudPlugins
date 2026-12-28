@@ -280,6 +280,11 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     public byte TargetableStatus => Actor?.TargetableStatus ?? 0;
 
+    public void SetTagger(GameObjectId tagger)
+    {
+        if (Actor is { } a) a.Tagger = tagger;
+    }
+
     // ── Statuses ─────────────────────────────────────────────────────────────
 
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)

@@ -29,6 +29,7 @@ internal sealed class FakeCharacter(uint entityId, string name)
     public uint Mana { get; set; }
     public uint MaxMana { get; set; }
     public byte TargetableStatus { get; set; }
+    public GameObjectId Tagger { get; set; }
     public byte ModelState { get; set; }
     public bool HasDrawObject { get; set; }
     public bool IsDrawObjectVisible { get; set; }
