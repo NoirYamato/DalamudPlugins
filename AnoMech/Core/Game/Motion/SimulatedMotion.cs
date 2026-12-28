@@ -19,6 +19,16 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     private Vector3 position;
     private float rotation;
 
+    // The way the model faces while it looks at somebody (LookAt), in place of the sim's, which the mechanics go on reading.
+    private float? shownRotation;
+
+    // Where it stood as it looked. A look outlasts an order to where the character is already, a walk doesn't.
+    private Vector3 lookedFrom;
+    internal const float AStep = 0.05f;
+
+    // Turned some way on purpose, rather than by the way it walked. A walk ends it.
+    private bool aimed;
+
     // False until the sim gives the character a transform; the first tick with a model adopts
     // the model's instead, so a turn can't drag it to the origin.
     private bool placed;
@@ -80,6 +90,8 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     public override void SetPlacement(Placement placement)
     {
         placed = true;
+        shownRotation = null;
+        aimed = false;
         position = placement.Position;
         rotation = placement.Rotation;
         model.SetPos(placement.Position, placement.Rotation);
@@ -99,15 +111,47 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     // still aims where it faced; only the model turns at the turn speed.
     public override void TurnTo(float newRotation)
     {
+        aimed = true;
+        Turn(newRotation);
+    }
+
+    private void Turn(float newRotation)
+    {
         rotation = newRotation;
+        shownRotation = null;
         model.Turn(newRotation);
     }
 
-    void INavigated.Turn(float newRotation) => TurnTo(newRotation);
+    void INavigated.Turn(float newRotation)
+    {
+        if (shownRotation is not null && !aimed && position.FlatDistance(lookedFrom) < AStep) rotation = newRotation;
+        else Turn(newRotation);
+    }
 
-    public override void Face(Vector3 target) => navigator.Face(target);
+    public override void Face(Vector3 target)
+    {
+        aimed = true;
+        navigator.Face(target);
+    }
 
-    public override void MoveTo(Vector3 target, float speed, float? finalRotation) => navigator.MoveTo(target, speed, finalRotation);
+    // For show only (BotAttacks): the model turns, Rotation stays.
+    internal void LookAt(Vector3 target)
+    {
+        var way = target - position;
+        if (way.X * way.X + way.Z * way.Z < 1e-6f) return;
+        lookedFrom = position;
+        shownRotation = MathF.Atan2(way.X, way.Z);
+        model.Turn(shownRotation.Value);
+    }
+
+    internal float ShownRotation => shownRotation ?? rotation;
+    internal bool Aimed => aimed;
+
+    public override void MoveTo(Vector3 target, float speed, float? finalRotation)
+    {
+        aimed = finalRotation is not null || aimed && position.FlatDistance(target) < AStep;
+        navigator.MoveTo(target, speed, finalRotation);
+    }
 
     public override void Follow(SimCharacter? target, float speed) => navigator.Follow(target, speed, forced: false);
 
@@ -149,12 +193,13 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
                 // flag animates it at the march's pace).
                 forcedFlags = ActorMoveFlags.Walk;
                 rotation = march.Heading;
+                shownRotation = null;
                 model.Face(march.Heading);
                 break;
             }
             case ForcedMove.Carry carry:
                 navigator.Clear();
-                actorControl.CarryTo(coordinates.ToGlobal(carry.To), rotation, carry.Timeline);
+                actorControl.CarryTo(coordinates.ToGlobal(carry.To), ShownRotation, carry.Timeline);
                 forcedMove = Trajectory.Carry(position, carry.To);
                 forcedByActorControl = true;
                 model.Assume(carry.To);
@@ -168,6 +213,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
                 forcedMove = Trajectory.Slide(position, slide.To, slide.DurationSeconds);
                 forcedByActorControl = true;
                 rotation = heading;
+                shownRotation = null;
                 model.Assume(slide.To, heading);
                 break;
             }
@@ -207,7 +253,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     public override void Settle()
     {
         if (!placed || (forcedMove is not null && forcedByActorControl)) return;
-        model.Face(rotation);
+        model.Face(ShownRotation);
         if (forcedMove is not null) model.Glide(position, forcedFlags, forcedSpeed, now: true);
         else model.Glide(position, ActorMoveFlags.None, stepping ? stepSpeed : 0f, now: true);
         model.Flush(0f);

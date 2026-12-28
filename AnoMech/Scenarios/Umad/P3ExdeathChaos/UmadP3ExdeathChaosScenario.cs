@@ -141,6 +141,7 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
         fireCrystal = waterCrystal = windCrystal = null;
 
         SetTheStage();
+        world.BotAttacks.Spares = TheirDecisiveBattleIsWithTheOther;
         strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP3ExdeathChaosState>)AiStrats[idx] : null;
         strat?.Run(state, world);
 
@@ -301,6 +302,10 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
     {
         foreach (var member in Living()) member.AddStatus(epic(member) ? StatusId.EpicHero : StatusId.FatedHero);
     }
+
+    private static bool TheirDecisiveBattleIsWithTheOther(SimCharacter member, SimEnemy boss)
+        => boss.HasStatus(StatusId.EpicVillain) && member.HasStatus(StatusId.FatedHero)
+           || boss.HasStatus(StatusId.FatedVillain) && member.HasStatus(StatusId.EpicHero);
 
     private void FirewallFalls()
     {

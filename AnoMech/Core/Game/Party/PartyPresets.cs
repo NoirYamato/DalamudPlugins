@@ -65,4 +65,6 @@ public sealed record PartyMemberPreset(
     uint Legs,
     uint Feet,
     // The 26 CustomizeData bytes, put on as the seat is filled; without them a doppel is a Lalafell.
-    byte[]? Customize = null);
+    byte[]? Customize = null,
+    // Item rows, as the gear's; BotWeapons' for the seat's job.
+    BotWeapon Weapon = default);

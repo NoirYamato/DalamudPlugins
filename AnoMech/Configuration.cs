@@ -41,6 +41,9 @@ public class Configuration : IPluginConfiguration
     public bool AutoCollapseWhileRunning { get; set; } = true;
     public bool AutoDisableAutoRestart { get; set; } = true;
 
+    // The bots attack between mechanics, for show (BotAttacks).
+    public bool BotRotations { get; set; } = true;
+
     // Where the main window's run buttons stand while it shows only them; null until they have stood anywhere.
     public Vector2? CompactRunViewSpot { get; set; }
     public string LastSelectedScenario { get; set; } = "";

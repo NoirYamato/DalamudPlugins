@@ -6,6 +6,7 @@ using System.Numerics;
 using AnoMech.Core;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
@@ -35,6 +36,9 @@ public sealed class SimWorld : ISimObject, IDisposable
     // No members outside a zone stay. Ticked before the children, which reference it.
     public SimParty Party { get; } = new();
     public IEnumerable<ISimObject> Children => children;
+
+    // What the bots show between the strat's own orders. Ticked before them, so that a turn goes out with the frame's move.
+    public BotAttacks BotAttacks { get; }
     // Root container — Game owns its lifetime; no parent reaps it.
     public bool IsActive => true;
     public EventScheduler Events { get; }
@@ -70,6 +74,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     {
         Events = events;
         Coordinates = new Coordinates(() => ScenarioOrigin);
+        BotAttacks = new BotAttacks(this);
     }
 
     // A fixed end is just the character; dynamic ends are End.Passable(...) /
@@ -245,6 +250,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     public void Tick(float deltaSeconds)
     {
         Map.Tick();
+        BotAttacks.Tick(deltaSeconds);
         Party.Tick(deltaSeconds);
         children.Update(deltaSeconds);
         enemyList.Tick(children.OfType<SimEnemy>(), deltaSeconds);
@@ -285,6 +291,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     public void Despawn()
     {
         SimEvents.Clear();
+        BotAttacks.Stop();
         children.Despawn();
         enemyList.Clear();
         Obstacles.Clear();

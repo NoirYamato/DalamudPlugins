@@ -22,8 +22,14 @@ public sealed class TeaP4Ordained(TeaP4PerfectAlexander fight)
     internal const string MovedUnderStillness =
         "Moved, cast or attacked as Ordained Stillness took effect: everyone must be doing nothing at all as it resolves";
 
+    // The bots stop attacking this long before Stillness resolves, and for a moment past it.
+    private const float BotsHoldStillFor = 1.5f, AndPastItFor = 0.3f;
+
     public void Resolve(float resolvesAt, TeaP4Order order, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => fight.At(resolvesAt, () =>
+    {
+        if (order == TeaP4Order.Stillness)
+            fight.At(resolvesAt - BotsHoldStillFor, () => fight.World.BotAttacks.HoldFire(BotsHoldStillFor + AndPastItFor), file, line);
+        fight.At(resolvesAt, () =>
         {
             fight.Presses.CatchUp();
             if (!fight.Played || fight.World.Party.Player is not { } player || !player.IsAlive()) return;
@@ -39,4 +45,5 @@ public sealed class TeaP4Ordained(TeaP4PerfectAlexander fight)
             verdicts.Kill(player, failed.ActionId, order == TeaP4Order.Motion ? StoodStillUnderMotion : MovedUnderStillness);
             verdicts.Deal();
         }, file, line);
+    }
 }

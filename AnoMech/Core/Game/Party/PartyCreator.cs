@@ -26,13 +26,16 @@ internal static class PartyCreator
 
     public static ISimPartyMember? Spawn(PartySlot slot, SimWorld world, PartyRole role, Placement placement, byte[]? look) => slot switch
     {
-        BotSlot bot => SpawnBot(bot.Preset with { Customize = look }, world, role, placement),
-        PuppetSlot puppet => SpawnPuppet(puppet.Preset with { Customize = look }, world, role, placement),
+        BotSlot bot => SpawnBot(Outfit(bot.Preset, world, look), world, role, placement),
+        PuppetSlot puppet => SpawnPuppet(Outfit(puppet.Preset, world, look), world, role, placement),
         _ => null,
     };
 
+    private static PartyMemberPreset Outfit(PartyMemberPreset preset, SimWorld world, byte[]? look)
+        => preset with { Customize = look, Weapon = BotWeapons.Of(preset.ClassJob, world.Map.TerritoryId) };
+
     // Everyone in the duty is synced to its level, as the player is.
-    private static byte Level(SimWorld world) => Natives.Data.DutyLevel(world.Map.TerritoryId) ?? UnsyncedLevel;
+    internal static byte Level(SimWorld world) => Natives.Data.DutyLevel(world.Map.TerritoryId) ?? UnsyncedLevel;
 
     private static SimPartyNpc? SpawnBot(PartyMemberPreset preset, SimWorld world, PartyRole role, Placement placement)
     {

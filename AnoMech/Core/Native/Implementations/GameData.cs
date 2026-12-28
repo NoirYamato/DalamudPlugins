@@ -50,6 +50,9 @@ internal sealed class GameData : IGameData
             PreservesCombo = row.PreservesCombo,
             CostType = (byte)row.PrimaryCostType,
             Cost = row.PrimaryCostValue,
+            Range = row.Range,
+            RecastSeconds = row.Recast100ms / 10f,
+            MaxCharges = row.MaxCharges,
         };
     }
 

@@ -237,6 +237,7 @@ public sealed partial class UwuP4UltimaScenario
     private void GraniteGaol(float s)
     {
         SimEnemy? gaol = null;
+        world.BotAttacks.First = enemy => enemy == gaol;
         When(s + 23.17f, () =>
         {
             if (Get(state.Gaoled) is not { } jailed) return;

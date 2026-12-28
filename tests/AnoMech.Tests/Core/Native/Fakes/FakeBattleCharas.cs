@@ -194,8 +194,10 @@ internal sealed class FakeBattleCharas : IBattleCharas
         return string.Join("/", parts);
     }
 
-    // A doppel's look in a test: its preset's gear rows standing in for their models, on its body.
+    // A doppel's look in a test: its preset's gear and weapon rows standing in for their models, on its body.
     internal static NpcAppearance DoppelAppearance(PartyMemberPreset preset) => new(
+        MainHand: preset.Weapon.MainHand,
+        OffHand: preset.Weapon.Shield,
         Equipment: [preset.Head, preset.Body, preset.Hands, preset.Legs, preset.Feet, 0, 0, 0, 0, 0],
         Customize: preset.Customize ?? [3, 1, 1, 50, 5, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 50, 1, 50, 0, 1]);
 

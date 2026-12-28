@@ -130,6 +130,7 @@ public sealed class UwuP3TitanScenario : IScenario, IStartsFromAPart
         autos = new BossAutoAttacks(world, () => titan, Actions.TitanAutoAttack);
         titan = null;
         gaols.Clear();
+        world.BotAttacks.First = gaol => gaols.TryGetValue(gaol, out var jailed) && jailed == state.JailedHealer;
         sludges.Clear();
         titanChargesAt = null;
         Array.Clear(bombs);

@@ -31,4 +31,10 @@ public sealed record ActionRow(
     // What pressing it costs and how much of it (JobActions.CostGauges).
     public byte CostType { get; init; }
     public ushort Cost { get; init; }
+
+    // Yalms between the hitboxes; -1 for as far as the job's own weapon reaches.
+    public sbyte Range { get; init; }
+    public float RecastSeconds { get; init; }
+    // Before the traits that add some; 0 for an action without charges.
+    public byte MaxCharges { get; init; }
 }

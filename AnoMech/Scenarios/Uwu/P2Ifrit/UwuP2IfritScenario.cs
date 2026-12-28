@@ -77,6 +77,7 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
         state = new UwuP2IfritState(world.Rng, party, settingsWindow.Overrides);
         ifrit = null;
         nails.Clear();
+        world.BotAttacks.First = nail => nail == nails.FirstOrDefault(left => left is { Dead: false });
         autos = new BossAutoAttacks(world, () => ifrit, Actions.IfritAutoAttack);
 
         if (selectedAi is { } idx && idx < AiStrats.Count)

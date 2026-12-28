@@ -74,6 +74,8 @@ public sealed partial class FruP2UsurperScenario : IScenario, IStartsFromAPart
         ResetMirrorMirror();
         ResetLightRampant();
         ResetIntermission();
+        world.BotAttacks.Spares = (_, enemy) => darkCrystals.Contains(enemy);
+        world.BotAttacks.First = enemy => lightCrystals.Contains(enemy);
         autos = new BossAutoAttacks(world, () => usurper, P2Actions.AutoAttack, SwingEvery, SwingEvery);
 
         if (selectedAi is { } idx && idx < AiStrats.Count)
