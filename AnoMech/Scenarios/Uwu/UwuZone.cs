@@ -21,6 +21,9 @@ public sealed class UwuZone : IZone
     // The ring of fire round the arena after Titan's fall, and the sky behind the gold `UwuUtils.UpdateArena` brings.
     public const byte RingOfFireWeather = 25;
     public const byte UltimasWeather = 95;
+    // The director's value from zone-in until Ultima wakes, with the stone floor and its gold hidden. UNVERIFIED in game:
+    // that it hides them again.
+    private const byte UltimasFloorHidden = 0x40;
     public const ushort LahabreasTrack = 569;
     public const ushort UltimasTrack = 547;
     // Ifrit's and Titan's phases open in the arena and track the primal before left, which turn to their own as their
@@ -66,10 +69,10 @@ public sealed class UwuZone : IZone
         TakeOffWhatUltimaLeft(world);
     }
 
-    // The zone outlives a run, and retail's reset takes the gauge off. UNVERIFIED: that 0 hides the gold again.
+    // The zone outlives a run, and retail's reset takes both off.
     private static void TakeOffWhatUltimaLeft(SimWorld world)
     {
-        new UwuUtils(world).UpdateArena(0);
+        new UwuUtils(world).UpdateArena(UltimasFloorHidden);
         world.Map.DirectorUpdate(UwuConstants.UltimaAether.Category, UwuConstants.UltimaAether.Row, UwuConstants.UltimaAether.Gone);
     }
 

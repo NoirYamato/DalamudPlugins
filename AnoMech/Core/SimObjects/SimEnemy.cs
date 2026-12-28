@@ -437,10 +437,15 @@ public sealed class SimEnemy : SimNpc
         events.Add(FadeOutDuration, Despawn);
     }
 
+    // Nothing in a run strikes an enemy, so each is the player's from its spawn on. Every frame, as what the client is still
+    // sent about it could take that away again.
+    private bool IsStruck => SpawnConfig is { IsHostile: true, Visibility: not SpawnVisibility.InvisibleHelper };
+
     public override void Tick(float deltaSeconds)
     {
         base.Tick(deltaSeconds);
         if (targetUnshown) ShowTarget();
+        if (IsStruck) Proxy?.SetTagger(Natives.BattleCharas.LocalPlayer.GameObjectId);
         TickTimelineWatch(deltaSeconds);
         TickPacketSpawnCheckpoints();
 

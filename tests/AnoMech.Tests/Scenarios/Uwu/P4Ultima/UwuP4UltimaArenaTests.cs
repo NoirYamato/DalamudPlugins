@@ -1,4 +1,6 @@
 using System.Globalization;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Uwu;
 using AnoMech.Scenarios.Uwu.P1Garuda;
 using AnoMech.Scenarios.Uwu.P4Ultima;
@@ -16,6 +18,7 @@ public class UwuP4UltimaArenaTests
     private const float Annihilation = 189.77f;
     private const float Suppression = 247.66f;
     private const float Boom = 306.71f;
+    private const uint FloorHidden = 0x40;
 
     private sealed record Sent(float At, string Id, uint Value);
 
@@ -62,7 +65,7 @@ public class UwuP4UltimaArenaTests
             Assert.That(weathers.Select(sent => sent.At), Is.EqualTo(new[] { 0f, 84.18f }).Within(0.05f));
             Assert.That(tracks.Select(sent => sent.Id), Is.EqualTo(new[] { "569", "547" }));
             Assert.That(tracks.Select(sent => sent.At), Is.EqualTo(new[] { 0f, 41.45f }).Within(0.05f));
-            Assert.That(golds.Select(sent => sent.Value), Is.EqualTo(new[] { 0u, 1u }));
+            Assert.That(golds.Select(sent => sent.Value), Is.EqualTo(new[] { FloorHidden, 1u }));
             Assert.That(golds.Select(sent => sent.At), Is.EqualTo(new[] { 0f, 84.18f }).Within(0.05f));
         });
     }
@@ -75,7 +78,7 @@ public class UwuP4UltimaArenaTests
         var gauge = Gauge(rows);
         Assert.Multiple(() =>
         {
-            Assert.That(golds.Select(sent => sent.Value), Is.EqualTo(new[] { 0u, 1u, 2u, 4u }));
+            Assert.That(golds.Select(sent => sent.Value), Is.EqualTo(new[] { FloorHidden, 1u, 2u, 4u }));
             Assert.That(golds.Select(sent => sent.At), Is.EqualTo(new[] { 0f, 84.18f, Predation + 69.07f, Suppression + 22.2f }).Within(0.05f));
             Assert.That(gauge.Select(sent => sent.Id), Is.All.EqualTo($"0x{UltimaAether.Row:X}"));
             Assert.That(gauge[0], Is.EqualTo(new Sent(gauge[0].At, gauge[0].Id, UltimaAether.Gone)));
@@ -95,10 +98,10 @@ public class UwuP4UltimaArenaTests
     }
 
     // Everything the parts before have left shows within the first second, and nothing of the ring of fire does.
-    [TestCase(UwuP4Part.Predation, 0u, new uint[] { 0, 1 })]
-    [TestCase(UwuP4Part.Annihilation, 2000u, new uint[] { 0, 1, 2 })]
-    [TestCase(UwuP4Part.Suppression, 3400u, new uint[] { 0, 1, 2 })]
-    [TestCase(UwuP4Part.AethericBoom, 4600u, new uint[] { 0, 1, 2, 4 })]
+    [TestCase(UwuP4Part.Predation, 0u, new[] { FloorHidden, 1u })]
+    [TestCase(UwuP4Part.Annihilation, 2000u, new[] { FloorHidden, 1u, 2u })]
+    [TestCase(UwuP4Part.Suppression, 3400u, new[] { FloorHidden, 1u, 2u })]
+    [TestCase(UwuP4Part.AethericBoom, 4600u, new[] { FloorHidden, 1u, 2u, 4u })]
     public void ALaterStartOpensOnTheGoldItsTrackAndTheGaugeSoFar(UwuP4Part from, uint gauge, uint[] golds)
     {
         var rows = Play(typeof(UwuP4UltimaScenario), stopAt: 2f, from: from);
@@ -119,8 +122,21 @@ public class UwuP4UltimaArenaTests
         var rows = Play(typeof(UwuP1GarudaScenario), stopAt: 2f);
         Assert.Multiple(() =>
         {
-            Assert.That(Golds(rows).Select(sent => sent.Value), Is.EqualTo(new[] { 0u }));
+            Assert.That(Golds(rows).Select(sent => sent.Value), Is.EqualTo(new[] { FloorHidden }));
             Assert.That(Gauge(rows).Select(sent => sent.Value), Is.EqualTo(new[] { UltimaAether.Gone }));
         });
+    }
+
+    [Test]
+    public void TheNextRunHidesTheFloorThatTheLastOneShowed([Values] bool onUltimaAgain)
+    {
+        using var stay = new PracticeRun(world => new UwuUtils(world).UpdateArena(4), phase: UwuZone.UltimaWeapon);
+        stay.StartInZone(stay.Params());
+        stay.For(1f);
+        stay.Game.StartScenario(new RunScenarioParams(new TimelineScenario(onUltimaAgain ? UwuZone.UltimaWeapon : UwuZone.Garuda, PracticeRun.Clean),
+            new LocalPartyProvider(), null, 0, null));
+        stay.For(1f);
+
+        Assert.That(Golds(stay.Fake.Timeline.Rows).Select(sent => sent.Value), Is.EqualTo(new[] { FloorHidden, 4u, FloorHidden }));
     }
 }

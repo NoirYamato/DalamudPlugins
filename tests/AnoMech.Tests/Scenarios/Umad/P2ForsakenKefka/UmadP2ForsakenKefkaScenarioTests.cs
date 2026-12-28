@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
@@ -206,6 +207,88 @@ public class UmadP2ForsakenKefkaScenarioTests
                     Assert.That(bursts.Min(seen => Vector2.Distance(seen, burst)), Is.LessThan(0.1f), $"slot {slot} at {burst}");
         });
     }
+
+    private const uint TrineThatPointsEast = 2015154;
+    private const uint TrineThatPointsWest = 2015155;
+
+    // The seven as the game lays them, by their middle on the floor.
+    [Test]
+    public void EveryTrineIsLaidAsTheOneThatBurstsThere([Values] bool middlePointsEast)
+    {
+        (float X, float Z, uint EObj, uint Layout)[] trines =
+        [
+            (2.89f, -15f, TrineThatPointsEast, 0xBC17E6), (14.43f, -5f, TrineThatPointsWest, 0xBC17E3),
+            (11.55f, 10f, TrineThatPointsEast, 0xBC17F1), (-2.89f, 15f, TrineThatPointsWest, 0xBC17E0),
+            (-14.43f, 5f, TrineThatPointsEast, 0xBC17ED), (-11.55f, -10f, TrineThatPointsWest, 0xBC17F5),
+            (0f, 0f, middlePointsEast ? TrineThatPointsEast : TrineThatPointsWest, 0xBC17E1),
+        ];
+
+        var laid = LaidTrines(o => o.MiddlePointsEast = middlePointsEast).Laid;
+
+        Assert.That(laid, Has.Count.EqualTo(trines.Length));
+        Assert.Multiple(() =>
+        {
+            foreach (var (x, z, eObj, layout) in trines)
+            {
+                var there = laid.Where(prop => Vector2.Distance(Middle(prop), new Vector2(x, z)) < 0.02f).ToList();
+                Assert.That(there, Has.Count.EqualTo(1), $"at {x}, {z}");
+                Assert.That(there[0]["id"], Is.EqualTo($"{eObj}"), $"at {x}, {z}");
+                Assert.That(there[0]["detail"], Does.Contain($"layout=0x{layout:X} event=0x800375D2 ").And.Contain("targetable=5 ")
+                    .And.Contain("timeline_state=2 "), $"at {x}, {z}");
+            }
+        });
+    }
+
+    [Test]
+    public void TheTrinesAreLaidInTheThreeSetsTheyBurstIn()
+    {
+        var laid = LaidTrines().Laid;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(laid.Select(UmadPlayed.Time),
+                Is.EqualTo(new[] { At(146.09f), At(146.09f), At(146.09f), At(148.1f), At(150.1f), At(150.1f), At(150.1f) }).Within(0.05f));
+            Assert.That(laid.Select(prop => prop["detail"].Split("arg2=")[1]),
+                Is.EqualTo(new[] { "0x410003", "0x420003", "0x430003", "0x440003", "0x450003", "0x460003", "0x470003" }));
+            Assert.That(laid.Select(Middle).ToArray(), Is.EqualTo(new[] { 0, 2, 4, 1, 3, 5, UmadP2TrineLattice.Middle }.Select(UmadP2TrineLattice.Centre))
+                .Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.02f));
+        });
+    }
+
+    [Test]
+    public void EachTrineFallsSettlesGoesOffAndLeaves()
+    {
+        var (played, laid) = LaidTrines();
+        float[] burstsAt = [157.84f, 157.84f, 157.84f, 159.85f, 161.85f, 161.85f, 161.85f];
+
+        Assert.That(laid, Has.Count.EqualTo(burstsAt.Length));
+        Assert.Multiple(() =>
+        {
+            foreach (var (prop, burst) in laid.Zip(burstsAt))
+            {
+                var beats = played.BeatsOf(prop);
+                Assert.That(beats.Select(beat => beat["kind"] == "ac" ? beat["p"] : beat["kind"]),
+                    Is.EqualTo(new[] { (0x10u, 0x20u), (0x40u, 0x80u), (0x4u, 0x8u) }.Select(beat => SimTimeline.Params(beat.Item1, beat.Item2)).Append("despawn")));
+                Assert.That(beats.Select(UmadPlayed.Time),
+                    Is.EqualTo(new[] { At(burst - 10.6f), At(burst - 9.1f), At(burst - 0.1f), At(burst + 1.1f) }).Within(0.05f));
+            }
+        });
+    }
+
+    private static (UmadPlayed Played, List<Dictionary<string, string>> Laid) LaidTrines(Action<UmadP2ForsakenKefkaStateOverrides>? set = null)
+    {
+        var played = UmadPlayed.Of<UmadP2ForsakenKefkaScenario, UmadP2ForsakenKefkaStateOverrides>(Random.Shared.Next(), o =>
+        {
+            Pin(o);
+            o.StartFrom = UmadP2ForsakenKefkaPart.Trines;
+            set?.Invoke(o);
+        }, stopAt: At(165f));
+        return (played, [.. played.Props(TrineThatPointsEast).Concat(played.Props(TrineThatPointsWest)).OrderBy(prop => prop["detail"].Split("arg2=")[1])]);
+    }
+
+    private static Vector2 Middle(Dictionary<string, string> prop) => new(Coordinate(prop, "x") - 100f, Coordinate(prop, "z") - 100f);
+
+    private static float Coordinate(Dictionary<string, string> row, string axis) => float.Parse(row[axis], CultureInfo.InvariantCulture);
 
     [TestCase(UmadP2TrinePattern.Apart, 0)]
     [TestCase(UmadP2TrinePattern.TwoAndOne, 1)]

@@ -111,7 +111,7 @@ public sealed class FruP1FatebreakerLpduAi : IScenarioAi<FruP1FatebreakerState>
         new(101.8f, FallOfFaithFirstLineUps, Jitter: 0.05f),
         new(108.0f, () => FallOfFaithLineUp(north: true, front: state.FallOfFaith[2], back: state.FallOfFaith[0]), Jitter: 0.05f),
         new(111.0f, () => FallOfFaithLineUp(north: false, front: state.FallOfFaith[3], back: state.FallOfFaith[1]), Jitter: 0.05f),
-        new(115.0f, Uptime),
+        new(115.4f, Uptime),
         new(136.0f, TowerStaging, Jitter: 0.1f),
         new(142.5f, StepInForTheThrowIntoTheTowers, Jitter: 0.1f),
         new(144.3f, () => TanksBackForBurnMark(fire: false), Jitter: 0.1f),

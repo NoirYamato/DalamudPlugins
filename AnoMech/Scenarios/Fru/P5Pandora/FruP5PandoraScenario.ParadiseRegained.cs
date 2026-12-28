@@ -16,8 +16,8 @@ namespace AnoMech.Scenarios.Fru.P5Pandora;
 // The first two cycles go on to Paradise Regained (three two-player towers, each of the first two going off with a wing
 // cleave on her target and a buster on the wing's bait) and Polarizing Strikes (four rounds of a light and a dark line
 // stack on the two nearest her, each echoed where it went). Upstream's Paradise Regained scenario's events and rules,
-// moved onto the phase's clock, its second wing 0.18 s sooner, as the game plays it. Pandora, Ryne and Gaia speak
-// through the first cycle's only.
+// moved onto the phase's clock, its second wing 0.18 s sooner and both its cleaves 15° narrower, as the game plays them.
+// Pandora, Ryne and Gaia speak through the first cycle's only.
 public sealed partial class FruP5PandoraScenario
 {
     private const uint NoActor = 0xE0000000;
@@ -148,7 +148,7 @@ public sealed partial class FruP5PandoraScenario
     }
 
     private void WingCleave(FruP5ParadiseRegainedState wings, int wing)
-        => pandora?.Cast(wings.IsDark(wing) ? Actions.WingsCleaveDark : Actions.WingsCleaveLight);
+        => pandora?.Cast(wings.IsDark(wing) ? FruP5Actions.WingsCleaveDark : FruP5Actions.WingsCleaveLight);
 
     private void WingBuster(FruP5ParadiseRegainedState wings, int wing)
     {

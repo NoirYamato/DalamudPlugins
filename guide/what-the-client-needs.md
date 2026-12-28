@@ -46,6 +46,14 @@ isn't drawn, and a monster with a weapon of its own has none.
 - `ShownEnemiesTests` fails on any human or demihuman of any fight on the menu, from the pull or a later start, that
   spawns with neither. `SpawnedLooksTests` has the rule itself.
 
+## An enemy's name
+The client colours an enemy's name by whether it is in combat and by who struck it first, which the server says in a packet
+of its own: yellow out of combat, orange in combat and struck by nobody, red once struck by the player or their party.
+Nothing in a run strikes an enemy, so all stayed orange. `SimEnemy` has every hostile one but the unseen helpers tagged by
+the client's own player (`IBattleCharaProxy.SetTagger`), each frame, on a peer's client too. In-game check owed: red names
+and target rings in every fight, on a peer too, and an ally's name as it was (FRU's Gaia and Ryne, and AMT's rocks,
+which the game's data puts on the players' side).
+
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to
 it before (`SimNpc.PacketSpawnPending`; `FakeBattleCharas.PacketSpawnFrames` models it, 0 frames unless a test asks).

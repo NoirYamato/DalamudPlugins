@@ -161,12 +161,12 @@ internal static unsafe class InstanceContentDirectorHelper
         uiState->DirectorTodo.IsShown = true;
     }
 
-    // Fire the three DirectorUpdate events the server sends at instance Commence
+    // Fire the two DirectorUpdate events the server sends at every instance Commence. It also sends 0x4000000C to a party with
+    // someone who hasn't cleared the duty, for which the client prints the tomestone bonus line.
     // Note: these IDs/params are TOP-specific — other content fires different values
     // (e.g. T=1045 uses 40000007 / 40000001-E10 / 80000004-E0F). Future work to parameterize.
     public static void Commence()
     {
-        ProcessDirectorUpdate(0x4000000C);
         ProcessDirectorUpdate(0x40000001, 0x1C20);
         ProcessDirectorUpdate(0x80000004, 0x1C1F);
     }

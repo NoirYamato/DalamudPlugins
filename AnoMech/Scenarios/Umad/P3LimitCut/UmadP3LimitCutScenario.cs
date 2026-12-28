@@ -191,7 +191,7 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
     // The bosses are held at the wind crystal, and the cyclone and thunder helpers sit on it.
     private Vector3 WindCrystalPos => OnCircle(SpotHeading(state.BossSpot), 14f);
 
-    internal static uint WindCrystalLayoutId(int spot) => spot switch
+    private uint WindCrystalLayoutId => state.BossSpot switch
     {
         1 => EObjId.WindCrystalSeLayoutId,
         3 => EObjId.WindCrystalNeLayoutId,
@@ -246,7 +246,7 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
         // The fire and water crystals faded when their elements resolved, before this window.
         windCrystal = world.SpawnEventObject(new EventObjectSpawnConfig
         {
-            EObjId = EObjId.WindCrystal, LayoutId = WindCrystalLayoutId(state.BossSpot), TargetableStatus = 5, Arg2 = EObjId.WindCrystalArg2,
+            EObjId = EObjId.WindCrystal, LayoutId = WindCrystalLayoutId, TargetableStatus = 5, Arg2 = EObjId.WindCrystalArg2,
             Placement = new Placement(WindCrystalPos, hold + MathF.PI),
         });
     }

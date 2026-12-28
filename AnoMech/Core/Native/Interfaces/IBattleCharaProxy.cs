@@ -98,6 +98,10 @@ public interface IBattleCharaProxy
 
     byte TargetableStatus { get; }
 
+    // Who struck it first. The client has an enemy in combat in red once that is its player or their party, and in orange
+    // while it is no one.
+    void SetTagger(GameObjectId tagger);
+
     // ── Statuses ─────────────────────────────────────────────────────────────
 
     // The server's status-list packet: statuses[i] lands in StatusManager slot i, slots past the

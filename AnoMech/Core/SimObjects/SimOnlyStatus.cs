@@ -15,5 +15,8 @@ public static class SimOnlyStatus
     // Bubble Net). A forced move still takes its holder along.
     public const ushort Held = 0xFFFE;
 
+    // Held where it stands as by Held, but free to act.
+    public const ushort Rooted = 0xFFFD;
+
     public static bool Is(ushort statusId) => statusId >= First;
 }

@@ -20,10 +20,12 @@ public static class UmadP2Constants
         // One points its first burst east, the other west.
         public const uint TrineEast = 2015154;
         public const uint TrineWest = 2015155;
-        // UNVERIFIED, all three: the statues' own ids run on into these.
-        public const uint TrineEntityIdBase = 0x4000EBD0;
-        public const uint TrineLayoutIdBase = 0xBC1797;
-        public const uint TrineArg2Serial = 0x5B;
+        // By UmadP2TrineLattice's slots; the middle one has the same whichever way it points.
+        public static readonly uint[] TrineLayoutIds = [0xBC17E6, 0xBC17E3, 0xBC17F1, 0xBC17E0, 0xBC17ED, 0xBC17F5, 0xBC17E1];
+        // The first one laid; the high word counts up in the order they are laid.
+        public const uint TrineArg2 = 0x00410003;
+        // The state they are laid in, before their first beat.
+        public const ushort TrineDormant = 2;
     }
 
     public static class P2LockonId

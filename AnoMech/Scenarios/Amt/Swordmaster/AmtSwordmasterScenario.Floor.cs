@@ -195,7 +195,8 @@ public sealed partial class AmtSwordmasterScenario
         state.StandingRocks.Clear();
         foreach (var stands in RocksStand())
         {
-            if (SpawnProp(BNpcBaseId.Rock, BNpcNameId.Rock, stands, targetable: true) is not { } rock) continue;
+            // On the players' side in the game's data.
+            if (SpawnProp(BNpcBaseId.Rock, BNpcNameId.Rock, stands, targetable: true, isHostile: false) is not { } rock) continue;
             rocks.Add((rock, SpawnOnTheFloor(EObjId.FireUnderARock, stands.Position.Flat())));
             itsHealth[rock] = 1f;
             state.StandingRocks.Add(rock);

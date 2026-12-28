@@ -26,6 +26,8 @@ public static class FruP1Actions
     public const float BlastburnPush = 12f;
     public const float BlastburnPushSpeed = 20f;
     public const float FettersSeconds = 4f;
+    // Whoever runs as the fetters go out runs on until they take hold. UNVERIFIED: when exactly that is.
+    public const float FettersTakeHold = 0.6f;
     public const float BleedSeconds = 15f;
     public const float PowderMarkSeconds = 16f;
 
@@ -166,8 +168,8 @@ public static class FruP1Actions
     public static readonly EnemyAction FloatingFetters = new(P1ActionId.FloatingFetters)
     {
         Cast = new() { AnimationLock = 0.6f },
-        Effects = [ApplyStatus(P1StatusId.FloatingFetters, FettersSeconds)],
-        Timing = new() { ImpactDelay = 0.6f },
+        Effects = [ApplyStatus(P1StatusId.FloatingFetters, FettersSeconds, statusParam: P1StatusId.FloatingFettersLift)],
+        Timing = new() { ImpactDelay = FettersTakeHold },
     };
 
     public static readonly EnemyAction SolemnChargeBoundOfFaith = new(P1ActionId.SolemnChargeBoundOfFaith) { Cast = new() { AnimationLock = 1.1f } };

@@ -255,8 +255,8 @@ public sealed partial class AmtSwordmasterScenario : IScenario, IStartsFromAPart
 
     private IReadOnlyList<SimCharacter> TheLiving => world.Party.ActiveMembers().Where(member => member.IsAlive()).ToList();
 
-    private SimEnemy? SpawnProp(uint baseId, uint nameId, Placement stands, bool targetable = false) => world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId,
-        NameId: nameId, Level: Level, Targetable: targetable, EnemyList: EnemyListMode.Never, Placement: stands));
+    private SimEnemy? SpawnProp(uint baseId, uint nameId, Placement stands, bool targetable = false, bool isHostile = true) => world.SpawnEnemy(new EnemySpawnConfig(
+        BNpcBaseId: baseId, NameId: nameId, Level: Level, Targetable: targetable, EnemyList: EnemyListMode.Never, Placement: stands, IsHostile: isHostile));
 
     // -- Near and Far from Heaven --
 

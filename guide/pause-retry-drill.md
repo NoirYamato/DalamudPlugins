@@ -14,7 +14,7 @@ ended for as long as it can still be paused; the window's status reads Paused.
   `ActorFreeze` stops the animations of every enemy and doppel (never the local player). Both halts hold the
   scene; only the user pause also locks the player. A halted run gets no `SimWorld.Tick`, so upstream's sim events
   (`IWorldEventListener`) queue nothing new and reach the scenario after the resume.
-- The player can walk but not act (`ILocalPlayerInput.ActionsBlocked` in the UseAction detours); auto-attacks
+- The player can walk, unless a status holds them (the death freeze lets a `Rooted` one go), but not act (`ILocalPlayerInput.ActionsBlocked` in the UseAction detours); auto-attacks
   stop. `UserActions` skips handler timers except those with `RunsWhilePaused` (`CastInterruptHandler`). On
   resume the player's activity is sampled before any event runs; standing outside the arena ring kills on the
   first resumed tick.

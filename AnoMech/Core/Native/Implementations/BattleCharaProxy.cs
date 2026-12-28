@@ -447,6 +447,16 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         }
     }
 
+    private const byte TaggedByACharacter = 1;
+
+    public void SetTagger(GameObjectId tagger)
+    {
+        var obj = Ptr;
+        if (obj == null) return;
+        obj->CombatTagType = TaggedByACharacter;
+        obj->CombatTaggerId = tagger;
+    }
+
     // ── Statuses ─────────────────────────────────────────────────────────────
 
     // Party members and enemies alike get the Double list retail sends to players; the handler

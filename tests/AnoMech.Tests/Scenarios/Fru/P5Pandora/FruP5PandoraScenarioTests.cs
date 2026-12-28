@@ -230,10 +230,32 @@ public class FruP5PandoraScenarioTests
 
     [TestCase(56.6f, -7f, -4f, ActionId.WingsCleaveDark)]
     [TestCase(60.1f, -7f, 4f, ActionId.WingsCleaveLight)]
+    // 7.5 degrees inside each edge.
+    [TestCase(56.6f, -7.93f, 1.04f, ActionId.WingsCleaveDark)]
+    [TestCase(56.6f, 7.39f, 3.06f, ActionId.WingsCleaveDark)]
+    [TestCase(60.1f, -7.93f, -1.04f, ActionId.WingsCleaveLight)]
+    [TestCase(60.1f, 10.16f, -4.21f, ActionId.WingsCleaveLight)]
     public void ANonTankInAWingCleaveDies(float at, float x, float z, uint cleave)
         => P5(MeleeDpsA)
             .TeleportAt(at, to: new(x, z))
             .ShouldKill(cleave, MeleeDpsA);
+
+    // M1 is a bot, which walks on to its next spot.
+    [TestCase(56.6f, -7.39f, 3.06f)]
+    [TestCase(60.1f, -7.39f, -3.06f)]
+    public void StandingFiftyDegreesPastTheTankIsOutsideAWingCleave(float at, float x, float z)
+    {
+        var run = ScenarioRun.Execute(typeof(FruP5PandoraScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MeleeDpsB,
+            WriteArtifactsOnFailure = false,
+            StopAt = 65f,
+            Overrides = o => Pin((FruP5PandoraStateOverrides)o),
+            Takeovers = [new Takeover(at, new Vector2(x, z), Bot: MeleeDpsA)],
+        });
+
+        Assert.That(run.Passed, run.ToString);
+    }
 
     [Test]
     public void OneTankTakingBothCleavesDies()

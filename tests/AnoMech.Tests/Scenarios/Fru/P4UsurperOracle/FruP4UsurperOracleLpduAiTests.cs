@@ -1,9 +1,11 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
 using AnoMech.Scenarios.Fru.P4UsurperOracle;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Fru.FruConstants;
 
 namespace AnoMech.Tests;
 
@@ -138,4 +140,42 @@ public class FruP4UsurperOracleLpduAiTests
             from seed in Enumerable.Range(0, 8)
             select ($"{debuffs[0]}, seed {seed}", Run(500 + seed * 4 + (int)debuffs[0], o => o.PlayerDebuffs = debuffs,
                 FruP4UsurperOraclePart.CrystallizeTime)));
+
+    // A player with Wyrmfang who waits in the middle finds a puddle still there for them once every bot has had its own.
+    [Test]
+    public void TheBotsLeaveALatePlayerTheirPuddle(
+        [Values(CrystallizeDebuff.BlueEruption, CrystallizeDebuff.BlueIce, CrystallizeDebuff.BlueDarkness, CrystallizeDebuff.BlueWater)] CrystallizeDebuff debuff,
+        [Values] CrystallizeCorner corner)
+    {
+        const float botsAreCleansed = 43f;
+        var left = 0;
+        var cleansed = false;
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), Lpdu, 600 + (int)debuff * 4 + (int)corner, new ScenarioRunOptions
+        {
+            GodMode = true,
+            WriteArtifactsOnFailure = false,
+            StopAt = botsAreCleansed + 0.5f,
+            Takeovers = [new Takeover(34f, new Vector2(0f, 0f))],
+            Overrides = o =>
+            {
+                var overrides = (FruP4UsurperOracleStateOverrides)o;
+                overrides.StartFrom = FruP4UsurperOraclePart.CrystallizeTime;
+                overrides.PlayerDebuffs = [debuff];
+                overrides.Corner = corner;
+            },
+            Probe = p =>
+            {
+                var me = p.World.Party.Player!;
+                if (p.Crossed(botsAreCleansed))
+                {
+                    var puddles = p.World.Children.OfType<SimEventObject>().Where(e => e.EObjRowId == EObjId.DragonPuddle && e.IsAlive).ToList();
+                    left = puddles.Count;
+                    if (left > 0) me.SetPosition(puddles[0].Position);
+                }
+                cleansed = !me.HasStatus(StatusId.Wyrmfang);
+            },
+        });
+        Assert.That(run.Failure, Is.Null);
+        Assert.That((left, cleansed), Is.EqualTo((1, true)));
+    }
 }
