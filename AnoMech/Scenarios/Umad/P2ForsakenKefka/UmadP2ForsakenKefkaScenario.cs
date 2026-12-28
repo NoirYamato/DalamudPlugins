@@ -25,11 +25,13 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
 
     public static readonly float[] EmbracesAt = [7.26f, 164.44f];
     public const float TrineAt = 141.99f;
-    // As he starts the cast; UNVERIFIED for when the client has them.
-    private const float TrinesLaidAt = TrineAt;
     public static readonly float[] BurstsAt = [157.84f, 159.85f, 161.85f];
-    private const float TrineShowsBefore = 10.7f;
-    private const float TrineGoneAfter = 3f;
+    // Each set is laid by itself, falls, settles and goes off, counted from its own burst.
+    private const float TrineLaidBefore = 11.75f;
+    private const float TrineFallsBefore = 10.6f;
+    private const float TrineSettlesBefore = 9.1f;
+    private const float TrineGoesOffBefore = 0.1f;
+    private const float TrineGoneAfter = 1.1f;
     public const float WingsAt = 148.1f;
     public const float WingsBusterBarAt = 158.29f;
     public const float WingsBusterAt = 162.34f;
@@ -61,7 +63,6 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
     private HeardInvulnerabilities? heard;
     private SimEnemy? kefka;
     private SimEnemy? jester;
-    private readonly List<SimEventObject> trines = [];
     private readonly UmadP2ForsakenScenario forsaken = new();
 
     internal UmadP2ForsakenKefkaState? State => state;
@@ -71,8 +72,6 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
         world = worldParam;
         state = new UmadP2ForsakenKefkaState(world.Rng, settingsWindow.Overrides);
         clock = new PhaseClock(world.Events, state.StartsAt);
-        foreach (var trine in trines) trine.Despawn();
-        trines.Clear();
         heard?.Dispose();
         heard = new HeardInvulnerabilities(world);
 
@@ -124,37 +123,35 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
     private void Trines()
     {
         clock.Add(TrineAt, () => kefka?.Cast(P2ActionId.Trine, animationLock: 3.1f));
+        var laid = 0u;
         for (var i = 0; i < state.Trines.Count; i++)
         {
             var burstsAt = BurstsAt[i];
             foreach (var slot in state.Trines[i])
             {
+                var nth = laid++;
                 SimEventObject? prop = null;
-                clock.Add(TrinesLaidAt, () => prop = Lay(slot));
-                clock.Add(burstsAt - TrineShowsBefore, () => prop?.PlayBeat(0x0010, 0x0020));
+                clock.Add(burstsAt - TrineLaidBefore, () => prop = Lay(slot, nth));
+                clock.Add(burstsAt - TrineFallsBefore, () => prop?.PlayBeat(0x0010, 0x0020));
+                clock.Add(burstsAt - TrineSettlesBefore, () => prop?.PlayBeat(0x0040, 0x0080));
+                clock.Add(burstsAt - TrineGoesOffBefore, () => prop?.PlayBeat(0x0004, 0x0008));
                 clock.Add(burstsAt, () => Burst(slot));
                 clock.Add(burstsAt + TrineGoneAfter, () => prop?.Despawn());
             }
         }
     }
 
-    private SimEventObject? Lay(int slot)
-    {
-        // The ring's last is laid as the ones that point east, and bursts as the ones that point west.
-        var east = slot == UmadP2TrineLattice.Ring - 1 || UmadP2TrineLattice.PointsEast(slot, state.MiddlePointsEast);
-        var prop = world.SpawnEventObject(new EventObjectSpawnConfig
+    private SimEventObject? Lay(int slot, uint nth)
+        => world.SpawnEventObject(new EventObjectSpawnConfig
         {
-            EObjId = east ? P2EObjId.TrineEast : P2EObjId.TrineWest,
-            LayoutId = P2EObjId.TrineLayoutIdBase + (uint)slot,
+            EObjId = UmadP2TrineLattice.PointsEast(slot, state.MiddlePointsEast) ? P2EObjId.TrineEast : P2EObjId.TrineWest,
+            LayoutId = P2EObjId.TrineLayoutIds[slot],
             EventId = EObjId.PropEventId,
-            EntityId = P2EObjId.TrineEntityIdBase + (uint)slot,
             TargetableStatus = 5,
-            Arg2 = ((P2EObjId.TrineArg2Serial + (uint)slot) << 16) | 0x3U,
+            Arg2 = P2EObjId.TrineArg2 + (nth << 16),
+            TimelineState = P2EObjId.TrineDormant,
             Placement = new Placement(Lift(UmadP2TrineLattice.Centre(slot)), 0f),
         });
-        if (prop is not null) trines.Add(prop);
-        return prop;
-    }
 
     private void Burst(int slot)
     {

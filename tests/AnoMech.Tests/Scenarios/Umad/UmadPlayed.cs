@@ -44,6 +44,16 @@ internal sealed class UmadPlayed
 
     public List<Dictionary<string, string>> Gains(ushort statusId) => Of("status_gain", statusId);
 
+    // Each time an event object of that row was laid.
+    public List<Dictionary<string, string>> Props(uint eObjId) => Of("eobj_spawn", eObjId);
+
+    // What the event object laid in `prop` played and when it went, up to the next one in its place.
+    public List<Dictionary<string, string>> BeatsOf(Dictionary<string, string> prop)
+    {
+        var after = rows.SkipWhile(r => !ReferenceEquals(r, prop)).Skip(1).Where(r => r.GetValueOrDefault("actor") == prop["actor"]).ToList();
+        return after.TakeWhile(r => r["kind"] != "eobj_spawn").ToList();
+    }
+
     // The slots set to `flags` while it ran, in order.
     public List<byte> MapEffects(uint flags) => rows.Where(r => r["kind"] == "map_effect" && r["detail"].EndsWith($"flags=0x{flags:X}", StringComparison.Ordinal))
         .Select(r => byte.Parse(r["id"], CultureInfo.InvariantCulture)).ToList();
