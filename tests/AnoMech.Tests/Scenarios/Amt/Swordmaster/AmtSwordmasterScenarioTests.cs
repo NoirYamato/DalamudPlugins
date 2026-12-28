@@ -396,17 +396,17 @@ public class AmtSwordmasterScenarioTests
             Assert.That(first.Where(r => MathF.Abs(Time(r) - Time(leg)) < 1f).Select(r => r["actor"]), Has.None.EqualTo(leg["actor"]));
     }
 
-    // A rock can be hit, and so be picked out.
+    // A rock can be hit, and so be picked out, but it is no enemy.
     [Test]
-    public void ARockCanBeTargeted()
+    public void ARockCanBeTargetedButIsNoEnemy()
     {
-        List<bool> rocks = [];
+        List<(bool, bool)> rocks = [];
         Play(AmtSwordmasterPart.Plummets, Random.Shared.Next(), Rolled, stopAt: 25f, probe: p =>
         {
-            if (p.Crossed(24f)) rocks.AddRange(State(p).StandingRocks.Select(rock => rock.Targetable));
+            if (p.Crossed(24f)) rocks.AddRange(State(p).StandingRocks.Select(rock => (rock.Targetable, rock.SpawnConfig.IsHostile)));
         });
 
-        Assert.That(rocks, Is.EqualTo(new[] { true, true }));
+        Assert.That(rocks, Is.EqualTo(new[] { (true, false), (true, false) }));
     }
 
     // As one clear's went: which swings land hangs on the tank's being in reach alone.
