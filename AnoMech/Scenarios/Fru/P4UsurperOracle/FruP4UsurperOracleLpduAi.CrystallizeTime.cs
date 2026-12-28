@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
@@ -21,6 +22,7 @@ public sealed partial class FruP4UsurperOracleLpduAi
     private const float AeroReach = 15f;
     private const float FragmentClearance = 9f;
     private const float CrystallizeEndsAt = 61f;
+    private const float HumansPuddleKeepOut = 1.5f;
 
     private static readonly PartyRole[] WestToEast =
     [
@@ -45,6 +47,7 @@ public sealed partial class FruP4UsurperOracleLpduAi
     private readonly HashSet<PartyRole> holdingClaw = [];
     private readonly HashSet<PartyRole> holdingFang = [];
     private readonly Dictionary<PartyRole, int> moveOrders = new();
+    private readonly Dictionary<PartyRole, CircleObstacle> humansPuddles = new();
 
     private FruP4CrystallizeTimeState Crystal => state.Crystallize;
 
@@ -57,6 +60,7 @@ public sealed partial class FruP4UsurperOracleLpduAi
         holdingClaw.Clear();
         holdingFang.Clear();
         moveOrders.Clear();
+        humansPuddles.Clear();
         AssignSidesByPriority();
         var ct = CrystallizeAt;
         clock.Add(ct + 15.5f, () => FollowRoute(Crystal.SlowNorthwest ? PRE_HG_1_NW : PRE_HG_1_NE, arriveBy: 22.7f));
@@ -97,6 +101,7 @@ public sealed partial class FruP4UsurperOracleLpduAi
             ReactToFangCleansed(bot, role);
         }
         ChasePuddles();
+        KeepBotsOffHumansPuddles();
     }
 
     private void AssignSidesByPriority()
@@ -220,6 +225,34 @@ public sealed partial class FruP4UsurperOracleLpduAi
         foreach (var (role, source) in puddleTargets)
             if (world.Party.Get(role) is { } bot && bot.IsAlive() && Crystal.DragonPuddles.TryGetValue(RoleOf(source), out var puddle))
                 bot.MoveTo(puddle, CrystallizeRunSpeed);
+    }
+
+    private void KeepBotsOffHumansPuddles()
+    {
+        foreach (var role in PerRole.All)
+        {
+            var puddle = PuddleAHumanNeeds(role);
+            if (humansPuddles.TryGetValue(role, out var kept) && kept.Center != puddle)
+            {
+                world.Obstacles.Remove(kept);
+                humansPuddles.Remove(role);
+            }
+            if (puddle is { } at && !humansPuddles.ContainsKey(role))
+                humansPuddles[role] = world.Obstacles.Add(new CircleObstacle(at, HumansPuddleKeepOut));
+        }
+    }
+
+    private Vector2? PuddleAHumanNeeds(PartyRole role)
+    {
+        if (!world.Party.IsHuman(role) || !world.Party.Get(role)!.HasStatus(StatusId.Wyrmfang)) return null;
+        var source = assignments[role] switch
+        {
+            CrystallizeTimeAssignment.Eruption => CrystallizeTimeAssignment.IceWest,
+            CrystallizeTimeAssignment.Darkness => CrystallizeTimeAssignment.IceEast,
+            CrystallizeTimeAssignment.Ice => CrystallizeTimeAssignment.AeroWest,
+            _ => CrystallizeTimeAssignment.AeroEast,
+        };
+        return Crystal.DragonPuddles.TryGetValue(RoleOf(source), out var puddle) ? new Vector2(puddle.X, puddle.Z) : null;
     }
 
     private Vector3 RewindSpot(PartyRole role)

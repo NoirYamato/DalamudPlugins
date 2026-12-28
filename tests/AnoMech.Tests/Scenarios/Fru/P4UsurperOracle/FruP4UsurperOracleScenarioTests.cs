@@ -396,6 +396,92 @@ public class FruP4UsurperOracleScenarioTests
             .TeleportAt(106.96f, to: new(0, 8))
             .ShouldKill(ActionId.Maelstrom, MainTank);
 
+    // Each head at a catch in the clears; the west one mirrors the east one.
+    [Test]
+    public void TheHeadsFlyWhereTheClearsCatchThem()
+    {
+        (float At, Vector2 East)[] catches = [(110.03f, new(12.18f, -2.14f)), (114.66f, new(7.94f, 9.74f))];
+        var heads = HeadsAt(catches.Select(c => c.At).ToArray(), out var run, out _);
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            foreach (var (at, east) in catches)
+            {
+                Assert.That(Vector2.Distance(heads[at].Single(h => h.X > 0f), east), Is.LessThan(0.3f), $"east at {at}");
+                Assert.That(Vector2.Distance(heads[at].Single(h => h.X < 0f), east * new Vector2(-1f, 1f)), Is.LessThan(0.3f), $"west at {at}");
+            }
+        });
+    }
+
+    // Nobody catches them: they pass each other in the south, vanish back in the north and wipe the party.
+    [Test]
+    public void HeadsNobodyCatchesFlyTheWholeLapAndWipeTheParty()
+    {
+        const float south = 117.66f, west = 124.65f, north = 131.06f;
+        var heads = HeadsAt([south, west, north, 135.5f], out var run, out var timeline, everyoneInTheMiddle: true);
+        Assert.Multiple(() =>
+        {
+            Assert.That(heads[south], Has.All.Matches<Vector2>(h => Vector2.Distance(h, new(0f, 13f)) < 0.6f), "in the south");
+            Assert.That(heads[west].Select(h => h.X).Order(), Is.EqualTo(new[] { -12.64f, 12.64f }).Within(0.4f), "crossed over");
+            Assert.That(heads[north], Has.Count.EqualTo(2).And.All.Matches<Vector2>(h => Vector2.Distance(h, new(0f, -13f)) < 0.4f), "back in the north");
+            Assert.That(heads[135.5f], Is.Empty, "gone");
+            Assert.That(Times(timeline, "ability", ActionId.JoylessDragonsong), Is.EqualTo(new[] { 135.23f - CrystallizePartAt }).Within(0.1f));
+            Assert.That(run.Warnings.Count(w => w.Contains("a dragon head kept a catch")), Is.EqualTo(8), "killed");
+        });
+    }
+
+    // An overlay that reads the debuffs looks for them then, however late the client has them.
+    [Test]
+    public void TheHourglassesStandAsTheDebuffsLand()
+    {
+        var standing = -1;
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 100f - CrystallizePartAt,
+            SpawnFrames = (6, 6),
+            SpawnsPerFrame = 3,
+            Overrides = o => ((FruP4UsurperOracleStateOverrides)o).StartFrom = FruP4UsurperOraclePart.CrystallizeTime,
+            Probe = p =>
+            {
+                if (standing >= 0 || !p.World.Party.ActiveMembers().Any(m => m.HasStatus(StatusId.Wyrmfang))) return;
+                standing = p.World.Children.OfType<SimEnemy>().Count(e => e.BNpcBaseId == BNpcBaseId.SorrowsHourglassP4 && !e.PacketSpawnPending);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(standing, Is.EqualTo(6));
+    }
+
+    private const float CrystallizePartAt = 84f;
+
+    private static Dictionary<float, List<Vector2>> HeadsAt(float[] times, out ScenarioRun run, out SimTimeline timeline, bool everyoneInTheMiddle = false)
+    {
+        var heads = new Dictionary<float, List<Vector2>>();
+        SimTimeline? played = null;
+        run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 137f - CrystallizePartAt,
+            GodMode = everyoneInTheMiddle,
+            WriteArtifactsOnFailure = !everyoneInTheMiddle,
+            Overrides = o => ((FruP4UsurperOracleStateOverrides)o).StartFrom = FruP4UsurperOraclePart.CrystallizeTime,
+            Probe = p =>
+            {
+                played ??= p.Fake.Timeline;
+                foreach (var at in times)
+                    if (p.Crossed(at - CrystallizePartAt))
+                        heads[at] = p.World.Children.OfType<SimEnemy>().Where(e => e.BNpcBaseId == BNpcBaseId.DrachenWanderer)
+                            .Select(e => new Vector2(e.Position.X, e.Position.Z)).ToList();
+                if (!everyoneInTheMiddle || p.Time < 15f) return;
+                foreach (var member in p.World.Party.ActiveMembers())
+                {
+                    member.StopMoving();
+                    member.SetPosition(new Vector3(0f, 0f, 3f));
+                }
+            },
+        });
+        timeline = played!;
+        return heads;
+    }
+
     [Test]
     public void FireworkOnFragmentFails()
         => P4(RegenHealer)

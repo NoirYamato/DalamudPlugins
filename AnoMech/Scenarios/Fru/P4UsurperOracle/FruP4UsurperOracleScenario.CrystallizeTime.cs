@@ -16,7 +16,8 @@ using Actions = AnoMech.Scenarios.Fru.FruActions;
 namespace AnoMech.Scenarios.Fru.P4UsurperOracle;
 
 // Crystallize Time: upstream's Crystallize Time scenario's timeline and rules on the phase's clock, its 0 falling at
-// 84.46. The bosses walk from their Akh Morn spots to the middle first, Spirit Taker jumps at the clears' moment, 0.36 s
+// 84.46. The bosses walk from their Akh Morn spots to the middle first, the hourglasses come before the debuffs, the
+// dragon heads fly as they do in the clears and not upstream's circle, Spirit Taker jumps at the clears' moment, 0.36 s
 // before upstream's, and both walk back to their Akh Morn spots after.
 public sealed partial class FruP4UsurperOracleScenario
 {
@@ -30,6 +31,9 @@ public sealed partial class FruP4UsurperOracleScenario
     // The ModelScale row the heads spawn at, and the Activate state that shrinks them at their first catch.
     private const byte DragonSpawnScale = 8;
     private const uint DragonShrunkState = 4;
+    private const float DragonSpeed = 2.94f;
+    // On Crystallize Time's own clock: a whole lap after they set off.
+    private const float DragonsVanishAt = 46.67f;
     private static readonly Vector3 UsurperCrystallizeSpot = new(0f, 0f, 5f);
 
     private readonly SimEnemy?[] hourglasses = new SimEnemy?[6];
@@ -77,11 +81,11 @@ public sealed partial class FruP4UsurperOracleScenario
         clock.Add(85.46f, () => usurper?.Cast(Actions.CrystallizeTimeUsurper));
         clock.Add(85.46f, () => oracle?.Cast(Actions.CrystallizeTimeOracle));
         clock.Add(90.46f, () => BattleTalk(oracle, 0xF, BNpcNameId.Oracle));
+        clock.Add(96.06f, SpawnHourglasses);
         clock.Add(CrystallizeAt + DebuffsAt, AssignDebuffs);
         clock.Add(96.26f, () => usurper?.AddStatus(StatusId.UsurperReturnWaiting, 113.26f - 96.26f, sourceObject: WaveReturnSource(second: false)));
         clock.Add(96.26f, () => usurper?.AddStatus(StatusId.UsurperReturnWaiting, 119.26f - 96.26f, sourceObject: WaveReturnSource(second: true)));
         clock.Add(96.26f, () => SetHourglassScenery(MapEffect.RelativityHourglassShow, 0, 1, 2, 3, 4, 5));
-        clock.Add(96.46f, SpawnHourglasses);
         clock.Add(96.46f, EdgeOfOblivion);
         clock.Add(98.56f, () => usurper?.SetTargetable(false));
         clock.Add(98.56f, () => usurper?.PlayActionTimeline(TimelineId.UsurperHide));
@@ -92,16 +96,19 @@ public sealed partial class FruP4UsurperOracleScenario
         clock.Add(CrystallizeAt + DragonsSpawnAt, SpawnDragons);
         clock.Add(101.36f, () => SetHourglassScenery(MapEffect.RelativityHourglassFlowing, 0, 1, 2, 3, 4, 5));
         clock.Add(104.36f, () => SetHourglassScenery(MapEffect.RelativityHourglassDraining, Crystal.HourglassPair(0)));
+        clock.Add(104.66f, () => FlyDragonsTo(9.19f, -9.19f));
         clock.Add(105.16f, () => speedTethers.ForEach(t => t.Despawn()));
         clock.Add(105.26f, SpeedUpAndSlowDownHourglasses);
         clock.Add(105.96f, () => Maelstrom(0));
         clock.Add(106.36f, () => SetHourglassScenery(MapEffect.RelativityHourglassDraining, Crystal.HourglassPair(1)));
+        clock.Add(107.43f, () => FlyDragonsTo(13f, 0f));
         clock.Add(108.26f, () => SetHourglassScenery(MapEffect.RelativityHourglassDraining, Crystal.HourglassPair(2)));
         clock.Add(108.26f, () => oracle?.PlayActionTimeline(TimelineId.OracleHide));
         clock.Add(108.36f, () => CastOnHolders(CrystallizeDebuff.BlueWater, Actions.DarkWater));
         clock.Add(110.26f, () => usurper?.SetPosition(Vector3.Zero));
         clock.Add(110.26f, () => usurper?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         clock.Add(110.36f, Fireworks);
+        clock.Add(110.81f, () => FlyDragonsTo(9.19f, 9.19f));
         clock.Add(111.46f, () => Maelstrom(1));
         clock.Add(112.46f, () => TurnToward(usurper, Crystal.WaveOrigin(false, 0)));
         clock.Add(112.46f, () => usurper?.Cast(ActionId.Unnamed, animationLock: 1.1f));
@@ -111,7 +118,9 @@ public sealed partial class FruP4UsurperOracleScenario
         clock.Add(113.66f, () => usurper?.SetRotation(WaveRotation(second: false)));
         clock.Add(113.66f, () => world.PlaceGroundVfx(VfxId.TidalLightOrigin, Crystal.WaveOrigin(false, 0)));
         clock.Add(113.76f, () => TidalLight(second: false));
+        clock.Add(114.20f, () => FlyDragonsTo(0f, 13f));
         clock.Add(116.41f, () => Maelstrom(2));
+        clock.Add(117.58f, () => FlyDragonsTo(-9.19f, 9.19f));
         clock.Add(118.86f, () => TurnToward(usurper, Crystal.WaveOrigin(true, 0)));
         clock.Add(118.86f, () => usurper?.Cast(ActionId.Unnamed, animationLock: 1.1f));
         clock.Add(119.26f, () => usurper?.AddStatus(StatusId.UsurperReturn, 136.26f - 119.26f, sourceObject: WaveReturnSource(second: true)));
@@ -119,26 +128,29 @@ public sealed partial class FruP4UsurperOracleScenario
         clock.Add(120.06f, () => usurper?.SetRotation(WaveRotation(second: true)));
         clock.Add(120.06f, () => world.PlaceGroundVfx(VfxId.TidalLightOrigin, Crystal.WaveOrigin(true, 0)));
         clock.Add(120.16f, () => TidalLight(second: true));
+        clock.Add(120.96f, () => FlyDragonsTo(-13f, 0f));
+        clock.Add(124.35f, () => FlyDragonsTo(-9.19f, -9.19f));
         clock.Add(127.36f, Quietus);
         clock.Add(127.36f, () => oracle?.SetPosition(new Placement(UsurperCrystallizeSpot, 0f)));
         clock.Add(127.46f, () => oracle?.PlayActionTimeline(TimelineId.OracleShow));
+        clock.Add(127.73f, () => FlyDragonsTo(0f, -13f));
         clock.Add(CrystallizeAt + ReturnSavedAt, SaveReturns);
         clock.Add(129.56f, () => oracle?.Cast(ActionId.SpiritTakerCast, animationLock: 0.2f));
         clock.Add(130.66f, () => TurnToward(usurper, Vector3.Zero));
         clock.Add(130.66f, () => usurper?.Cast(ActionId.Unnamed, animationLock: 1.1f));
+        clock.Add(CrystallizeAt + DragonsVanishAt, VanishHungryHeads);
         clock.Add(131.36f, () => MoveFacingTravel(usurper, Vector3.Zero));
         clock.Add(131.86f, () => usurper?.SetRotation(0f));
         clock.Add(131.96f, () => usurper?.Cast(ActionId.HallowedWingsCast, animationLock: 1.4f));
         clock.Add(132.60f, () => SpiritTaker(Crystal.SpiritTakerTarget, landsShort: false));
+        clock.Add(135.23f, PunishHungryHeads);
         clock.Add(CrystallizeAt + StunAt, () => LivingMembers().ForEach(m => m.AddStatus(StatusId.Stun, StunEndsAt - StunAt)));
         clock.Add(137.26f, Rewind);
         clock.Add(138.06f, () => PositionUsurperForWaves(second: false));
         clock.Add(138.16f, () => usurper?.Cast(Actions.HallowedWingsKnockback));
         clock.Add(140.76f, () => usurper?.Cast(Actions.HallowedWingsSwap));
-        clock.Add(141.06f, VanishHungryHeads);
         clock.Add(142.56f, () => PositionUsurperForWaves(second: true));
         clock.Add(142.76f, () => usurper?.Cast(Actions.HallowedWingsKnockback));
-        clock.Add(145.16f, PunishHungryHeads);
         clock.Add(146.96f, () => world.Map.SetWeather(WeatherId.Oracle, 0f));
         clock.Add(146.96f, () => world.Map.AddEffect(MapEffect.ThawFloor, MapEffect.OracleStage));
         clock.Add(146.96f, () => SetHourglassScenery(MapEffect.HourglassHide, 0, 1, 2, 3, 4, 5));
@@ -325,14 +337,20 @@ public sealed partial class FruP4UsurperOracleScenario
         TickPuddles(elapsed);
     }
 
-    // A head flies its half circle, catching the first player it touches without stopping, and vanishes after its
-    // second catch. Whoever it just caught has to step out of it before it can catch again. A head that reaches the
-    // south still hungry catches no one more.
+    // The heads fly from corner to corner of an octagon 13 y out, one either way round. One nobody has fed twice goes on
+    // past the south and up the other's side until it is back in the north.
+    private void FlyDragonsTo(float outward, float z)
+    {
+        for (var side = 0; side < 2; side++)
+            if (IsHungry(side)) dragons[side]?.MoveTo(new Vector3(side == 0 ? -outward : outward, 0f, z), DragonSpeed);
+    }
+
+    // A head catches the first player it touches without stopping, and vanishes after its second catch. Whoever it just
+    // caught has to step out of it before it can catch again.
     private void TickDragon(int side, float elapsed)
     {
-        if (dragons[side] is not { } head || dragonCatches[side] >= 2 || elapsed >= DragonsReachSouthAt) return;
+        if (dragons[side] is not { } head || dragonCatches[side] >= 2 || elapsed >= DragonsVanishAt) return;
         var position = head.Position;
-        head.MoveTo(DragonPosition(side, elapsed + 0.5f), DragonSpeed);
         var contact = dragonCatches[side] == 0 ? DragonInitialContactRadius : DragonContactRadius;
         if (lastCatcher[side] is { } previous
             && (Living(previous) is not { } catcher || Vector3.Distance(catcher.Position, position) > DragonInitialContactRadius))
@@ -350,13 +368,13 @@ public sealed partial class FruP4UsurperOracleScenario
         world.Events.Add(PuddleDelay, () => DropPuddle(caught.Role, position, elapsed + PuddleDelay, puddleIndex));
         if (dragonCatches[side] == 0) head.Activate(DragonShrunkState);
         if (++dragonCatches[side] < 2) return;
+        head.StopMoving();
         head.Cast(ActionId.DrachenWandererDisappear, animationLock: 4.1f);
         world.Events.Add(4.2f, head.Despawn);
     }
 
     private bool IsHungry(int side) => dragons[side] is not null && dragonCatches[side] < 2;
 
-    // UNVERIFIED: where a hungry head goes after the south; retail shows it only as it vanishes, back in the north.
     private void VanishHungryHeads()
     {
         for (var side = 0; side < 2; side++)
@@ -387,8 +405,8 @@ public sealed partial class FruP4UsurperOracleScenario
         Crystal.AddDragonPuddle(catcher, position);
     }
 
-    // A puddle cleanses Wyrmfang off the first player to step in it, but never its own catcher's; stepped in without
-    // Wyrmfang, it's simply spent.
+    // A puddle cleanses Wyrmfang off the first player to step in it, but never its own catcher's.
+    // UNVERIFIED: stepped in without Wyrmfang, it's simply spent.
     private void TickPuddles(float elapsed)
     {
         foreach (var (catcher, puddle) in puddles.ToList())
