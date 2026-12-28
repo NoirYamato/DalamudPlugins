@@ -296,6 +296,7 @@ public sealed class ScenarioSession
             Paused = true;
             // The clock that would let them go stops here.
             foreach (var human in PerRole.All.Where(world.Party.IsHuman)) world.Party.Get(human)?.HoldForLimitBreak(0f);
+            world.Party.Player?.RemoveStatus(SimOnlyStatus.Rooted);
             SettleFailure();
         });
     }

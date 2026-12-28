@@ -337,11 +337,12 @@ change:
   and an enemy spawned without an `Appearance` or a model of the
   scenario's wears its own row's (An enemy's gear and body, `guide/what-the-client-needs.md`);
 - in upstream's `IBattleCharaProxy` and what implements it, `SetTagger`, which `SimEnemy` calls each frame so that enemies'
-  names are red (An enemy's name, `guide/what-the-client-needs.md`); in its `InstanceContentDirectorHelper`, `Commence` leaves out
+  names are red (An enemy's name, `guide/what-the-client-needs.md`), with its `Tagger` in upstream's test fake `FakeCharacter.cs`; in its `InstanceContentDirectorHelper`, `Commence` leaves out
   0x4000000C, which the server sends only to a party with someone who hasn't cleared the duty and for which the client prints
   the tomestone bonus line;
-- a hold that leaves a player free to act (`guide/fru/p1.md`): `SimOnlyStatus.Rooted`, read in upstream's `SimCharacter` and
-  `SimPlayer`, and `MovementHeld` in its `ILocalPlayerInput` and `LocalPlayerInputHooks`. It isn't sent to a peer, as no
+- a hold that leaves a player free to act (`guide/fru/p1.md`): `SimOnlyStatus.Rooted`, read in upstream's `SimCharacter` and `SimPlayer`,
+  `MovementHeld` in its `ILocalPlayerInput`, `LocalPlayerInputHooks` and test fake `FakeLocalPlayerInput.cs`, and
+  `ScenarioSession`'s freeze letting them go. It isn't sent to a peer, as no
   fight that uses it plays in multiplayer;
 - an enemy spawned as a part of a boss, which the client then places on it (Cruise Chaser's Plasma Shield,
   TEA P2, `guide/tea/p2-verdict.md`,

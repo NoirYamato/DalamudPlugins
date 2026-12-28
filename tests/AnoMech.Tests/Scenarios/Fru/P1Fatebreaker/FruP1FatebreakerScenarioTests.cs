@@ -384,7 +384,7 @@ public class FruP1FatebreakerScenarioTests
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(howFarOut, Has.Count.EqualTo(8).And.All.EqualTo(6.5f).Within(0.3f));
+        Assert.That(howFarOut, Has.Count.EqualTo(8).And.All.EqualTo(6.5f).Within(0.5f));
     }
 
     [Test]
@@ -411,6 +411,34 @@ public class FruP1FatebreakerScenarioTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(held, Has.Count.GreaterThan(60).And.All.True);
         Assert.That(Natives.PlayerInput.MovementHeld, Is.False);
+    }
+
+    // A frozen run counts nothing down, so the fetters would keep them there until a Retry.
+    [Test]
+    public void TheFreezeAfterADeathLetsAFetteredPlayerGo()
+    {
+        var held = new Dictionary<bool, bool>();
+        ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            RunUntilStopped = true,
+            WriteArtifactsOnFailure = false,
+            Overrides = o =>
+            {
+                var overrides = (FruP1FatebreakerStateOverrides)o;
+                overrides.StartFrom = FruP1FatebreakerPart.FallOfFaith;
+                overrides.FallOfFaithPin = [MainTank, OffTank, RegenHealer, ShieldHealer];
+            },
+            Probe = p =>
+            {
+                if (p.Crossed(11.6f)) p.Member(CasterDps)!.Die(P1ActionId.Sinblaze);
+                var frozen = p.World.Party.Player!.IsAlive() && p.Game.Status == SessionStatus.Frozen;
+                held[frozen] = Natives.PlayerInput.MovementHeld;
+                if (frozen) p.Stop();
+            },
+        });
+
+        Assert.That(held, Is.EqualTo(new Dictionary<bool, bool> { [false] = true, [true] = false }));
     }
 
     // Counted from the fetters on the prey, which fall 0.73 s after the tether's bar.

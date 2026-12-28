@@ -16,9 +16,9 @@ using Actions = AnoMech.Scenarios.Fru.FruActions;
 namespace AnoMech.Scenarios.Fru.P4UsurperOracle;
 
 // Crystallize Time: upstream's Crystallize Time scenario's timeline and rules on the phase's clock, its 0 falling at
-// 84.46. The bosses walk from their Akh Morn spots to the middle first, the hourglasses come before the debuffs, the
-// dragon heads fly as they do in the clears and not upstream's circle, Spirit Taker jumps at the clears' moment, 0.36 s
-// before upstream's, and both walk back to their Akh Morn spots after.
+// 84.46. The bosses walk from their Akh Morn spots to the middle first, the hourglasses come before the debuffs for overlays
+// that look for them then (UNVERIFIED that the game's do), the dragon heads fly as they do in the clears and not upstream's
+// circle, Spirit Taker jumps at the clears' moment, 0.36 s before upstream's, and both walk back to their Akh Morn spots after.
 public sealed partial class FruP4UsurperOracleScenario
 {
     private const float PuddleLifetime = 17.8f;

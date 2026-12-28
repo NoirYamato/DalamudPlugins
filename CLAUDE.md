@@ -60,7 +60,7 @@ topic, and nothing loads it by itself.
 ## Features and the engine
 - Start from: `guide/start-from.md`. Later starts within a phase, `PhaseClock`, `LastSpots`, statuses carried in.
 - The fight so far: `guide/fight-so-far.md`. The earlier phases' stand-ins at a later phase's start.
-- What a hit shows before it lands, An enemy's gear and body, Sent before a spawn lands: `guide/what-the-client-needs.md`. What the
+- What a hit shows before it lands, An enemy's gear and body, An enemy's name, Sent before a spawn lands: `guide/what-the-client-needs.md`. What the
   game client must be sent, and when, for casts, looks and signs to show.
 - Spoken lines: `guide/spoken-lines.md`. Boss lines in a box, in chat and as barks, and the tables that hold them.
 - Limit breaks' lock: `guide/limit-breaks.md`. How long each limit break holds its user.
