@@ -13,7 +13,7 @@ using Actions = AnoMech.Scenarios.Top.TopP6Actions;
 namespace AnoMech.Tests;
 
 // A human tank's own mitigation under a Cosmo Dive buster and at Wild Charge's front, in the sim's terms
-// (Mitigation.Effective) 0.38 and 0.365, checked as an EnemyAction's MinMit is: the human's alone, only on a tank's job,
+// (Mitigation.Effective) 0.38 and 0.40, checked as an EnemyAction's MinMit is: the human's alone, only on a tank's job,
 // and only with "Require tank mitigation" and "Resolve your own actions" on. The human main tank presses its set, each
 // action as its client plays it, 5 s before the hit unless a test says otherwise, so the 4 s that Stem the Flow, Clarity
 // of Corundum and Knight's Resolve add are over:
@@ -105,6 +105,17 @@ public class TopP6TankMitigationTests
         var run = Play(CosmoDive1, job, [Rampart, ShortCooldown(job)], OnTheDivesBarEnd - late);
 
         Assert.That(run.Passed, run.ToString);
+    }
+
+    // Wild Charge asks more than a buster: the same press carries a gunbreaker or a paladin through it, not a warrior.
+    [TestCase(JobId.Warrior, false)]
+    [TestCase(JobId.Gunbreaker, true)]
+    [TestCase(JobId.Paladin, true)]
+    public void AFreshShortCooldownOnRampartIsEnoughForWildChargeOnSomeJobs(JobId job, bool lives)
+    {
+        var run = Play(WildCharge1, job, [Rampart, ShortCooldown(job)], before: 1f);
+
+        Assert.That(run.Passed, Is.EqualTo(lives), run.ToString);
     }
 
     [Test]

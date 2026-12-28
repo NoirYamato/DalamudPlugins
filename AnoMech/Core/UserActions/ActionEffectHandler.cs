@@ -1,3 +1,4 @@
+using System;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.Native.Interfaces;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -16,12 +17,22 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
     // The action whose cast bar runs, 0 for none.
     private uint castAction;
 
-    public void OnScenarioStart() => castAction = 0;
+    // The combo of the run before would go on in this one.
+    public void OnScenarioStart()
+    {
+        castAction = 0;
+        var am = ActionManager.Instance();
+        if (am != null) (am->Combo.Action, am->Combo.Timer) = (0, 0f);
+    }
+
     public void OnCastStart(ActionType actionType, uint actionId) => castAction = actionType == ActionType.Action ? actionId : 0;
     public void OnCastInterrupted(ActionType actionType, uint actionId) => castAction = 0;
 
     public void OnAction(ActionType actionType, uint actionId)
     {
+        var am = ActionManager.Instance();
+        if (am == null) return;
+        if (actionType == ActionType.Item) am->AnimationLock = MathF.Max(am->AnimationLock, ActionLock.OfItem);
         if (actionType != ActionType.Action) return;
         var cast = actionId == castAction;
         if (cast) castAction = 0;
@@ -29,8 +40,6 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
 
         var player = BattleCharaProxy.LocalPlayer;
         if (!player.Exists) return;
-        var am = ActionManager.Instance();
-        if (am == null) return;
         // SourceSequence makes the client treat it as that action resolving, and take its animation lock.
         var target = DeliveryTarget(player);
         var running = am->AnimationLock;

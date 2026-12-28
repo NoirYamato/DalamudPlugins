@@ -281,11 +281,14 @@ change:
   `PacketRecorder` and `MultiplayerManager.Acted.cs` read, and the lock in what `LimitBreakHandler` and
   `ActionEffectHandler` send;
 - the player's own actions (`guide/own-actions.md`): in `Core/UserActions/`, `ActionLock.cs`, `ActionLevel.cs`,
-  `SyncedTankCooldowns.cs`, `GaugeTimer.cs`, `Jobs/ReaperStateHandler.cs` and `Jobs/WarriorStateHandler.cs`; upstream's
+  `SyncedTankCooldowns.cs`, `GaugeTimer.cs`, `OwnActionEffects.cs`, `Jobs/ReaperStateHandler.cs` and
+  `Jobs/WarriorStateHandler.cs`, the last two in `UserActions.cs`' list; upstream's
   `Jobs/BlackMageStateHandler.cs`, `Jobs/SummonerStateHandler.cs` and `Jobs/SamuraiStateHandler.cs` rewritten in place (on a
-  conflict keep ours and check the replays); the Codas and Apex Arrow in its `Jobs/BardStateHandler.cs`; rows of its
-  `JobActions.cs`, whose costs, like its `PlayerCombo.cs`' prerequisites and its `CastTimeHandler.cs`' cast times, now come
-  from `ActionRow` (`ComboFrom`, `CostType`, `Cost`) so that tests can run them; the level 70 to 90 cooldowns in its
+  conflict keep ours and check the replays); the Codas, Apex Arrow and Repertoire in its `Jobs/BardStateHandler.cs`; Reawaken's end
+  and the level of the twins and Legacies in its `Jobs/ViperStateHandler.cs`; rows of its `JobActions.cs`, whose costs, like its
+  `PlayerCombo.cs`' prerequisites and its `CastTimeHandler.cs`' cast times, now come from `ActionRow` (`ComboFrom`,
+  `PreservesCombo`, `CostType`, `Cost`, filled in `GameData.cs`) so that tests can run them; Meikyo and the added steps in
+  `PlayerCombo.cs`; Lightspeed and Dualcast's right status in `CastTimeHandler.cs`; the level 70 to 90 cooldowns in its
   `Mitigation.cs`; and the pages in its `docs/`. In its test support, `FakeLocalPlayerInput.Execute` and an `ObjectTable` that
   knows nobody;
 - the pull-log reports (`guide/pull-logs.md`, `guide/pull-logs-tea.md`,

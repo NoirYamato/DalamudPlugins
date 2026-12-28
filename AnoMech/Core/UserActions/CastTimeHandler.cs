@@ -28,7 +28,8 @@ internal sealed class CastTimeHandler : IUserActionHandler
     private const ushort SwiftcastStatus = 167, DualcastStatus = 1249, TriplecastStatus = 1211;
     private const ushort Acceleration = 1238, Firestarter = 165, Thunderhead = 3870;
     private const ushort LightspeedStatus = 841;
-    private const uint SwiftcastAction = 7561, TriplecastAction = 7421, Foul = 7422;
+    private const uint SwiftcastAction = 7561, TriplecastAction = 7421, Foul = 7422, Despair = 16505;
+    private const int FoulAtOnce = 80, DespairAtOnce = 100;   // the levels of the traits that make them instant
     private const int LightspeedCutMs = 2500;
 
     // The hard cast in progress (0 = none), and whether resolving it grants Dualcast.
@@ -48,12 +49,17 @@ internal sealed class CastTimeHandler : IUserActionHandler
     public int? AdjustCastTime(ActionType actionType, uint actionId)
     {
         if (actionType != ActionType.Action || Plugin.Game?.Player is not { } player) return null;
-        if (!player.HasStatus(DualcastStatus) && !player.HasStatus(LightspeedStatus)) return null;
         if (Natives.Data.Action(actionId) is not { } row || !IsCastTimeSpell(row)) return null;
-        return player.HasStatus(DualcastStatus) ? 0 : Math.Max(0, (int)MathF.Round(row.CastSeconds * 1000f) - LightspeedCutMs);
+        if (player.HasStatus(DualcastStatus)) return 0;
+        // The client's own answer under Swiftcast is instant already.
+        if (!player.HasStatus(LightspeedStatus) || player.HasStatus(SwiftcastStatus)) return null;
+        return Math.Max(0, (int)MathF.Round(row.CastSeconds * 1000f) - LightspeedCutMs);
     }
 
-    private static bool IsCastTimeSpell(ActionRow row) => row.ActionCategory == 2 && row.CastSeconds > 0f && row.Id != Foul;
+    private static bool IsCastTimeSpell(ActionRow row) => row.ActionCategory == 2 && row.CastSeconds > 0f && !CastsAtOnce(row.Id);
+
+    private static bool CastsAtOnce(uint actionId)
+        => actionId == Foul && ActionLevel.OfPlayer >= FoulAtOnce || actionId == Despair && ActionLevel.OfPlayer >= DespairAtOnce;
 
     public void OnAction(ActionType actionType, uint actionId)
     {

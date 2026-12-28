@@ -52,6 +52,7 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
             row.UInt("ClassJobCategory"))
         {
             ComboFrom = row.UInt("ActionCombo"),
+            PreservesCombo = row.Bool("PreservesCombo"),
             CostType = row.Byte("PrimaryCostType"),
             Cost = (ushort)row.UInt("PrimaryCostValue"),
         };

@@ -6,8 +6,8 @@ namespace AnoMech.Tests;
 public class CastTimeTests
 {
     private const uint Lightspeed = 3606, FallMalefic = 25871, Ascend = 3603, Combust = 16554;
-    private const uint Verthunder = 25855;
-    private const ushort Dualcast = 1249;
+    private const uint Verthunder = 25855, SwiftcastAction = 7561, TriplecastAction = 7421, Despair = 16505, Foul = 7422;
+    private const ushort Dualcast = 1249, Swiftcast = 167, Triplecast = 1211;
 
     [Test]
     public void LightspeedTakesTwoAndAHalfSecondsOffEachCast()
@@ -49,5 +49,31 @@ public class CastTimeTests
 
         Assert.That(client.Player.HasStatus(Dualcast), Is.False);
         Assert.That(client.AdjustCastTime(ActionType.Action, Verthunder), Is.Null);
+    }
+
+    [Test]
+    public void SwiftcastMakesARaiseInstantUnderLightspeedToo()
+    {
+        using var client = new OwnActionsClient(JobId.Astrologian);
+        client.Press(Lightspeed);
+        client.Press(SwiftcastAction);
+        Assert.That(client.AdjustCastTime(ActionType.Action, Ascend), Is.Null, "the client's own answer, an instant");
+
+        client.Press(Ascend);
+
+        Assert.That((client.Player.HasStatus(Swiftcast), client.Player.HasStatus(841)), Is.EqualTo((false, true)));
+    }
+
+    [TestCase(Despair, (byte)100, 3)]
+    [TestCase(Despair, (byte)90, 2)]
+    [TestCase(Foul, (byte)90, 3)]
+    [TestCase(Foul, (byte)70, 2)]
+    public void ASpellThatIsInstantByItselfSpendsNoTriplecast(uint spell, byte level, int left)
+    {
+        using var client = new OwnActionsClient(JobId.BlackMage, level);
+        client.Press(TriplecastAction);
+        client.Press(spell);
+
+        Assert.That(client.Player.FindStatus(Triplecast)?.Stacks, Is.EqualTo(left));
     }
 }

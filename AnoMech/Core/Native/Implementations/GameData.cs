@@ -47,6 +47,7 @@ internal sealed class GameData : IGameData
             row.ClassJobCategory.RowId)
         {
             ComboFrom = row.ActionCombo.RowId,
+            PreservesCombo = row.PreservesCombo,
             CostType = (byte)row.PrimaryCostType,
             Cost = row.PrimaryCostValue,
         };

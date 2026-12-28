@@ -12,7 +12,7 @@ namespace AnoMech.Tests;
 // with its stacks, `-` one gone. A buff at zero was up before the pull.
 public class JobReplayTests
 {
-    private const float GaugeGrace = 0.3f, BuffGrace = 1.5f, TimerSlack = 1.5f;
+    private const float GaugeGrace = 0.3f, BuffGrace = 1.5f, TimerSlack = 1.5f, WithAPress = 0.003f;
 
     private static readonly string Folder = Path.Combine(Path.GetDirectoryName(Here())!, "Replays");
     private static string Here([CallerFilePath] string path = "") => path;
@@ -58,11 +58,11 @@ public class JobReplayTests
 
     private static readonly Dictionary<JobId, ushort[]> Buffs = new()
     {
-        [JobId.BlackMage] = [3870, 737],
+        [JobId.BlackMage] = [3870, 165, 737, 738, 1211, 167],
         [JobId.Summoner] = [2703, 3873, 3874, 2701, 2724, 2725, 2853, 4403],
         [JobId.Samurai] = [1233, 3856, 2959, 3855, 3852, 4216, 4217, 4218, 1298, 1299, 1236],
         [JobId.Reaper] = [2587, 2588, 2589, 2590, 2591, 2592, 2593, 2594, 2599, 2972, 3857, 3858, 3859, 3860, 3905],
-        [JobId.Warrior] = [1177, 1897, 2624, 3834, 3833, 3901],
+        [JobId.Warrior] = [1177, 1897, 2624, 2677, 3834, 3833, 3901],
         [JobId.Bard] = [128, 2692, 2722, 2964, 3862, 3863, 2216, 2217, 2218, 125, 141],
         [JobId.Viper] = [3645, 3646, 3647, 3648, 3649, 3650, 3657, 3658, 3659, 3660, 3665, 3666, 3668, 3669, 3670, 3671, 3672, 3772],
     };
@@ -74,6 +74,7 @@ public class JobReplayTests
     {
         private readonly Dictionary<ushort, int> game = [];
         private readonly ushort[] buffs = Buffs[job];
+        private readonly HashSet<ushort> given = [];
         private float now;
         private string pressed = "the pull";
         private Line? packet;
@@ -99,6 +100,7 @@ public class JobReplayTests
                 {
                     case 'c':
                         if (packet is not null) CheckGauge();
+                        CheckGiven();
                         CheckBuffs(i);
                         (pressed, lastPress) = (line.Value, line.At);
                         client.Press(uint.Parse(line.Value));
@@ -107,6 +109,7 @@ public class JobReplayTests
                     case 'g': packet = line; pressedNow |= line.At == lastPress; break;
                     case '+':
                         game[ushort.Parse(line.Value)] = Math.Max(line.Stacks, 1);
+                        if (line.At > 0f && line.At - lastPress < WithAPress) given.Add(ushort.Parse(line.Value));
                         if (line.At == 0f) client.Player.AddStatus(ushort.Parse(line.Value), 0f, (ushort)Math.Max(line.Stacks, 1));
                         break;
                     case '-' when line.Value == TengentsusForesight: hitUnderTengentsu = true; break;
@@ -154,6 +157,15 @@ public class JobReplayTests
         }
 
         private static float Seconds(byte[] gauge, int at) => BitConverter.ToUInt16(gauge, at) / 1000f;
+
+        // What came with a press itself: one the module doesn't give would else be spent by the next before the two are compared.
+        private void CheckGiven()
+        {
+            foreach (var buff in given)
+                if (buffs.Contains(buff) && buff != ImmortalSacrifice && game.ContainsKey(buff) && !client.Player.HasStatus(buff))
+                    Differ(now, $"{Natives.Data.StatusName(buff)} ({buff}) didn't come");
+            given.Clear();
+        }
 
         // Before each press, once whatever the last ones gave has had time to land.
         private void CheckBuffs(int index)

@@ -4,7 +4,7 @@ using AnoMech.Core.SimObjects;
 namespace AnoMech.Core.UserActions;
 
 // What the tanks' cooldowns grant in a duty synced below the traits that strengthen them, where JobActions' table has them at
-// level 100. Each is keyed by the base action and by the one it upgrades into, as the player's button isn't synced.
+// level 100. Each is keyed by the base action, which a synced button is, and by the one it upgrades into, which a bot can use.
 internal static class SyncedTankCooldowns
 {
     private const int EnhancedSheltron = 74, Mastery = 82, BigCooldown = 92, EnhancedReprisal = 98;

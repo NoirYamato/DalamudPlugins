@@ -310,11 +310,13 @@ internal static unsafe class JobActions
         // WAR
         [37] = [Combo(Gauge(WarBeast, 10))],   // Maim
         [42] = [Combo(Gauge(WarBeast, 20))],   // Storm's Path
-        [45] = [Combo(Gauge(WarBeast, 10), Status(2677, 30f))],   // Storm's Eye (+ Surging Tempest)
-        [52] = [Gauge(WarBeast, 50), Status(1897, 30f)],          // Infuriate (+ Nascent Chaos)
-        [16462] = [Combo(Status(2677, 30f), Gauge(WarBeast, 20))],  // Mythril Tempest → Surging Tempest + 20 Beast
-        [7389]  = [Status(1177, 15f, 3), Status(2624, 30f), Status(2663, 15f)],  // Inner Release (3 stk) + Primal Rend Ready + Inner Strength
-        [25753] = [Status(3834, 20f)],         // Primal Rend → Primal Ruination Ready
+        [45] = [Combo(Gauge(WarBeast, 10), Extend(2677, 30f, 60f))],   // Storm's Eye (+ Surging Tempest)
+        [52] = [Gauge(WarBeast, 50), Unlocks(16463, Status(1897, 30f))],          // Infuriate (+ Nascent Chaos)
+        [16462] = [Combo(Extend(2677, 30f, 60f), FromLevel(74, Gauge(WarBeast, 20)))],  // Mythril Tempest → Surging Tempest + 20 Beast
+        // Inner Release (3 stk) + Primal Rend Ready + Inner Strength, and ten seconds more of Surging Tempest
+        [7389]  = [Status(1177, 15f, 3), Unlocks(25753, Status(2624, 30f)), Status(2663, 15f), ExtendRunning(2677, 10f, 60f)],
+        [25753] = [Unlocks(36925, Status(3834, 20f))],   // Primal Rend → Primal Ruination Ready
+        [3549]  = [RecastCut(52, 5f)], [3550] = [RecastCut(52, 5f)], [16465] = [RecastCut(52, 5f)], [16463] = [RecastCut(52, 5f)],   // Fell Cleave, Decimate, Inner Chaos, Chaotic Cyclone → Infuriate's recast
         // mitigation:
         [43]    = [Status(409, 10f)],          // Holmgang
         [44]    = [Status(3832, 15f)], [36923] = [Status(3832, 15f)],   // Vengeance / Damnation → Damnation
@@ -395,23 +397,23 @@ internal static unsafe class JobActions
         [36972] = [Gauge(RprShroud, 10)],        // Executioner's Guillotine
         // status grants:
         [24389] = [Status(2587, 30f)], [24392] = [Status(2587, 30f)], [24390] = [Status(2587, 30f)], [24391] = [Status(2587, 30f)], // → Soul Reaver
-        [24395] = [Gauge(RprVoidShroud, 1), Status(2591, 30f)], [24396] = [Gauge(RprVoidShroud, 1), Status(2590, 30f)], // Void/Cross Reaping → +1 Void Shroud + Enhanced Cross/Void
-        [24397] = [Gauge(RprVoidShroud, 1)],   // Grim Reaping → +1 Void Shroud
-        [24394] = [Gauge(RprLemureShroud, 5), Status(2593, 30f), Status(3857, 30f)],  // Enshroud → 5 Lemure Shroud + Enshrouded + Oblatio
-        [24393] = [Status(3858, 30f, 2)],                  // Gluttony → Executioner (2 stk)
+        [24395] = [Unlocks(24399, Gauge(RprVoidShroud, 1)), Status(2591, 30f)], [24396] = [Unlocks(24399, Gauge(RprVoidShroud, 1)), Status(2590, 30f)], // Void/Cross Reaping → +1 Void Shroud + Enhanced Cross/Void
+        [24397] = [Unlocks(24399, Gauge(RprVoidShroud, 1))],   // Grim Reaping → +1 Void Shroud
+        [24394] = [Gauge(RprLemureShroud, 5), Status(2593, 30f), Unlocks(36969, Status(3857, 30f))],  // Enshroud → 5 Lemure Shroud + Enshrouded + Oblatio
+        [24393] = [Unlocks(36970, Status(3858, 30f, 2)), Before(36970, Status(2587, 30f, 2))],   // Gluttony → Executioner, before it Soul Reaver (2 stk)
         [24387] = [Status(2594, 0f)],                      // Soulsow (no-expiry)
         [24401] = [Status(2845, 10f), Status(2595, 10f)], [24402] = [Status(2845, 10f), Status(2595, 10f)], // Ingress/Egress → Enhanced Harpe + Threshold
         [24385] = [Status(3905, 30f), Unlocks(36973, Status(3859, 30f))],  // Plentiful Harvest → Ideal Host + Perfectio Occulta
         [24405] = [TargetStatus(2599, 20f), Unlocks(24385, TargetStatus(2600, 5f), Status(2972, 6f))],   // Arcane Circle + Circle of Sacrifice + Bloodsown Circle
 
         // SAM — Kenki only; Sen is a flag set, handled elsewhere if ever
-        [36963] = [Gauge(SamKenki, 5)],          // Gyofu (upgrades from Hakaze)
+        [7477]  = [Gauge(SamKenki, 5)], [36963] = [Gauge(SamKenki, 5)],   // Hakaze / Gyofu
         [7478]  = [Combo(Gauge(SamKenki, 5), Status(1298, 40f))],   // Jinpu (+ Fugetsu)
         [7479]  = [Combo(Gauge(SamKenki, 5), Status(1299, 40f))],   // Shifu (+ Fuka)
         [7480]  = [Combo(Gauge(SamKenki, 15))],  // Yukikaze
         [7481]  = [Combo(Gauge(SamKenki, 10))],  // Gekko
         [7482]  = [Combo(Gauge(SamKenki, 10))],  // Kasha
-        [25780] = [Gauge(SamKenki, 10)],         // Fuko (upgrades from Fuga)
+        [7483]  = [Gauge(SamKenki, 5)], [25780] = [Gauge(SamKenki, 10)],   // Fuga / Fuko
         [7484]  = [Combo(Gauge(SamKenki, 10), Status(1298, 40f))],  // Mangetsu (+ Fugetsu)
         [7485]  = [Combo(Gauge(SamKenki, 10), Status(1299, 40f))],  // Oka (+ Fuka)
         [7486]  = [Gauge(SamKenki, 10)],         // Enpi
@@ -473,25 +475,25 @@ internal static unsafe class JobActions
         [37014] = [Status(3884, 20f), Status(4327, 20f)],   // Seraphism → self-status (Manifestation/Accession/Seraphic Halo swaps)
 
         // VPR
-        [34620] = [Gauge(VprRattlingCoil, 1)],      // Vicewinder
-        [34623] = [Gauge(VprRattlingCoil, 1)],      // Vicepit
-        [34647] = [Gauge(VprRattlingCoil, 1), Status(3671, 30f)],   // Serpent's Ire (+ Ready to Reawaken)
+        [34620] = [Unlocks(34633, Gauge(VprRattlingCoil, 1))],      // Vicewinder
+        [34623] = [Unlocks(34633, Gauge(VprRattlingCoil, 1))],      // Vicepit
+        [34647] = [Gauge(VprRattlingCoil, 1), Unlocks(34626, Status(3671, 30f))],   // Serpent's Ire (+ Ready to Reawaken)
         [34610] = [Gauge(VprSerpentOffering, 10), Status(3647, 60f)],  // Flanksting Strike (+ Hindstung Venom)
         [34611] = [Gauge(VprSerpentOffering, 10), Status(3648, 60f)],  // Flanksbane Fang (+ Hindsbane Venom)
         [34612] = [Gauge(VprSerpentOffering, 10), Status(3646, 60f)],  // Hindsting Strike (+ Flanksbane Venom)
         [34613] = [Gauge(VprSerpentOffering, 10), Status(3645, 60f)],  // Hindsbane Fang (+ Flankstung Venom)
         [34618] = [Gauge(VprSerpentOffering, 10), Status(3650, 60f)],  // Jagged Maw (+ Grimskin's Venom)
         [34619] = [Gauge(VprSerpentOffering, 10), Status(3649, 60f)],  // Bloodied Maw (+ Grimhunter's Venom)
-        [34621] = [Gauge(VprSerpentOffering, 5), Status(3668, 40f), Status(3657, 30f)],   // Hunter's Coil (+ Hunter's Instinct + Hunter's Venom)
-        [34622] = [Gauge(VprSerpentOffering, 5), Status(3669, 40f), Status(3658, 30f)],   // Swiftskin's Coil (+ Swiftscaled + Swiftskin's Venom)
-        [34624] = [Gauge(VprSerpentOffering, 5), Status(3668, 40f), Status(3659, 30f)],   // Hunter's Den (+ Hunter's Instinct + Fellhunter's Venom)
-        [34625] = [Gauge(VprSerpentOffering, 5), Status(3669, 40f), Status(3660, 30f)],   // Swiftskin's Den (+ Swiftscaled + Fellskin's Venom)
-        [34626] = [Gauge(VprAnguineTribute, 5), Status(3670, 30f)],  // Reawaken (+ Reawakened)
+        [34621] = [Gauge(VprSerpentOffering, 5), Status(3668, 40f), Unlocks(34636, Status(3657, 30f))],   // Hunter's Coil (+ Hunter's Instinct + Hunter's Venom)
+        [34622] = [Gauge(VprSerpentOffering, 5), Status(3669, 40f), Unlocks(34636, Status(3658, 30f))],   // Swiftskin's Coil (+ Swiftscaled + Swiftskin's Venom)
+        [34624] = [Gauge(VprSerpentOffering, 5), Status(3668, 40f), Unlocks(34638, Status(3659, 30f))],   // Hunter's Den (+ Hunter's Instinct + Fellhunter's Venom)
+        [34625] = [Gauge(VprSerpentOffering, 5), Status(3669, 40f), Unlocks(34638, Status(3660, 30f))],   // Swiftskin's Den (+ Swiftscaled + Fellskin's Venom)
+        [34626] = [Gauge(VprAnguineTribute, 4), Unlocks(34631, Gauge(VprAnguineTribute, 1)), Status(3670, 30f)],  // Reawaken (+ Reawakened)
         [34606] = [Status(3772, 60f)], [34614] = [Status(3772, 60f)],  // Steel Fangs/Maw → Honed Reavers
         [34607] = [Status(3672, 60f)], [34615] = [Status(3672, 60f)],  // Reaving Fangs/Maw → Honed Steel
         [34608] = [Status(3668, 40f)], [34616] = [Status(3668, 40f)],  // Hunter's Sting/Bite → Hunter's Instinct
         [34609] = [Status(3669, 40f)], [34617] = [Status(3669, 40f)],  // Swiftskin's Sting/Bite → Swiftscaled
-        [34633] = [Status(3665, 60f)],                               // Uncoiled Fury → Poised for Twinfang
+        [34633] = [Unlocks(34644, Status(3665, 60f))],                               // Uncoiled Fury → Poised for Twinfang
 
         // WHM — Blood Lily only; casting these needs a Lily (passive gauge, not fed here)
         [16531] = [Gauge(WhmBloodLily, 1)],   // Afflatus Solace
@@ -557,10 +559,11 @@ internal static unsafe class JobActions
         [54] = [Status(109, 30f)], [61] = [Status(109, 30f)], [36946] = [Status(109, 30f)], [16473] = [Status(109, 30f)],    // Coeurl Form
 
         // BRD
+        [97]    = [Random(0.2f, Status(3861, 30f))], [106] = [Random(0.2f, Status(3861, 30f))],   // Heavy Shot / Quick Nock → Hawk's Eye (20%)
         [16495] = [Random(0.35f, Status(3861, 30f))],     // Burst Shot → Hawk's Eye (35%)
-        [3560]  = [Random(0.35f, Status(3861, 30f))],     // Iron Jaws → Hawk's Eye (35%)
-        [7406]  = [EnemyStatus(1200, 45f), Random(0.35f, Status(3861, 30f))],   // Caustic Bite (+ Hawk's Eye 35%)
-        [7407]  = [EnemyStatus(1201, 45f), Random(0.35f, Status(3861, 30f))],   // Stormbite (+ Hawk's Eye 35%)
+        [3560]  = [Unlocks(16495, Random(0.35f, Status(3861, 30f)))],     // Iron Jaws → Hawk's Eye (35%)
+        [7406]  = [EnemyStatus(1200, 45f), Unlocks(16495, Random(0.35f, Status(3861, 30f)))],   // Caustic Bite (+ Hawk's Eye 35%)
+        [7407]  = [EnemyStatus(1201, 45f), Unlocks(16495, Random(0.35f, Status(3861, 30f)))],   // Stormbite (+ Hawk's Eye 35%)
         [100]   = [EnemyStatus(124, 45f)], [113] = [EnemyStatus(129, 45f)],      // Venomous Bite / Windbite
         [25783] = [Random(0.35f, Status(3861, 30f))],                            // Ladonsbite → Hawk's Eye (35%)
         [107]   = [Status(128, 10f), Unlocks(36976, Status(3862, 30f))], // Barrage → Barrage + Resonant Arrow Ready
@@ -576,23 +579,23 @@ internal static unsafe class JobActions
         [3573] = [Status(737, 20f)],   // Ley Lines
 
         // SMN
-        [25801] = [Status(2703, 20f), Status(3873, 30f)],  // Searing Light + Ruby's Glimmer
+        [25801] = [Status(2703, 20f), Unlocks(36991, Status(3873, 30f))],  // Searing Light + Ruby's Glimmer
         [36992] = [Status(3874, 30f)],                     // Summon Solar Bahamut → Refulgent Lux
         [16508] = [Status(2701, 60f)],                     // Energy Drain → Further Ruin
         [16510] = [Status(2701, 60f)],                     // Energy Siphon → Further Ruin
-        [25838] = [Status(2724, 0f)],                      // Summon Ifrit II → Ifrit's Favor
-        [25840] = [Status(2725, 0f)],                      // Summon Garuda II → Garuda's Favor
-        [25824] = [Status(2853, 0f)],                      // Topaz Rite → Titan's Favor
-        [25833] = [Status(2853, 0f)],                      // Topaz Catastrophe → Titan's Favor
+        [25805] = [Unlocks(25835, Status(2724, 0f))], [25838] = [Status(2724, 0f)],   // Summon Ifrit / II → Ifrit's Favor
+        [25807] = [Unlocks(25837, Status(2725, 0f))], [25840] = [Status(2725, 0f)],   // Summon Garuda / II → Garuda's Favor
+        [25824] = [Unlocks(25836, Status(2853, 0f))],      // Topaz Rite → Titan's Favor
+        [25833] = [Unlocks(25836, Status(2853, 0f))],      // Topaz Catastrophe → Titan's Favor
         [25835] = [Status(4403, 0f)],                      // Crimson Cyclone → Crimson Strike Ready
         [25831] = [Status(3229, 15f)],                     // Summon Phoenix → Firebird Trance
         [7427]  = [Status(3228, 15f)],                     // Summon Bahamut → Dreadwyrm Trance
         [3581]  = [Status(3228, 15f)],                     // Dreadwyrm Trance
 
         // AST
-        [16552] = [Status(1878, 20f), Status(3893, 30f)],  // Divination + Divining
+        [16552] = [Status(1878, 20f), Unlocks(37029, Status(3893, 30f))],  // Divination + Divining
         [3606]  = [Status(841, 15f)],                      // Lightspeed
-        [16559] = [Status(3895, 30f)],   // Neutral Sect → Suntouched (enables Sun Sign)
+        [16559] = [Unlocks(37031, Status(3895, 30f))],   // Neutral Sect → Suntouched (enables Sun Sign)
         [25874] = [Status(2718, 15f)],   // Macrocosmos (enables Microcosmos)
         [3594]  = [Random(0.15f, Status(815, 15f))],   // Benefic → Enhanced Benefic II (15%)
         [7439]  = [Status(1224, 10f)],   // Earthly Star → Earthly Dominance (enables Stellar Detonation, first 10s)
@@ -676,7 +679,7 @@ internal static unsafe class JobActions
         [2589] = [ActionId(24383), ActionId(36971)], [2590] = [ActionId(24395)], [2591] = [ActionId(24396)],
         [2593] = [ActionId(24398)], [3857] = [ActionId(36969)], [3858] = [ActionId(36970), ActionId(36971), ActionId(36972)],
         [2594] = [ActionId(24388)], [2845] = [ActionId(24386)], [2595] = [ActionId(24403)], [3905] = [ActionId(24394)],
-        [3860] = [ActionId(36973)],
+        [3860] = [ActionId(36973), ActionId(24394)],
         // RDM
         [1234] = [ActionId(7510)], [1235] = [ActionId(7511)], [1238] = [ActionId(25855), ActionId(25856), ActionId(16526)],
         [3877] = [ActionId(37006)], [3876] = [ActionId(37005)], [3878] = [ActionId(37007)],
@@ -842,6 +845,11 @@ internal static unsafe class JobActions
     private static IActionEffect Combo(params IActionEffect[] inner) => new ComboEffect(inner);
     private static IActionEffect Random(float chance, params IActionEffect[] inner) => new RandomEffect(chance, inner);
     private static IActionEffect Unlocks(uint actionId, params IActionEffect[] inner) => new UnlocksEffect(actionId, inner);
+    private static IActionEffect Before(uint actionId, params IActionEffect[] inner) => new BeforeEffect(actionId, inner);
+    private static IActionEffect FromLevel(int level, params IActionEffect[] inner) => new FromLevelEffect(level, inner);
+    private static IActionEffect Extend(ushort statusId, float seconds, float most) => new ExtendStatusEffect(statusId, seconds, most, onlyRunning: false);
+    private static IActionEffect ExtendRunning(ushort statusId, float seconds, float most) => new ExtendStatusEffect(statusId, seconds, most, onlyRunning: true);
+    private static IActionEffect RecastCut(uint actionId, float seconds) => new RecastCutEffect(actionId, seconds);
 
     private static IActionPredicate ActionId(uint id) => new ActionIdPredicate(id);
     // A summon of the Summoner's ends what the one before it readied, but not what it readies itself.

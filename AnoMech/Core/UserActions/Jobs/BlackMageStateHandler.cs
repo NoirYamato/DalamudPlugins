@@ -1,4 +1,6 @@
 using System;
+using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -19,18 +21,27 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
     private const uint Blizzard = 142, BlizzardII = 25793, HighBlizzardII = 25795, BlizzardIII = 154, BlizzardIV = 3576;
     private const uint Freeze = 159, Flare = 162, FlareStar = 36989, Despair = 16505;
     private const uint UmbralSoul = 16506, Transpose = 149, Manafont = 158, Paradox = 25797;
-    private const uint Amplifier = 25796, Foul = 7422;
+    private const uint Amplifier = 25796, Foul = 7422, LeyLines = 3573, Retrace = 36988;
 
-    private const ushort Thunderhead = 3870, Firestarter = 165;
+    private const ushort Thunderhead = 3870, Firestarter = 165, LeyLinesStatus = 737, CircleOfPower = 738;
     private const float NoExpiry = 0f;
 
     private const float PolyglotSeconds = 30f;
     private const int MaxHearts = 3, MaxSouls = 6;
     private const int TwoPolyglots = 80, ThreePolyglots = 98;
 
-    private GaugeTimer enochian;
+    // The lines give the haste to whoever stands in them, again and again.
+    private const float LinesRadius = 3f, CircleEverySeconds = 3f, CircleSeconds = 5f;
 
-    public void OnScenarioStart() => enochian.Stop();
+    private GaugeTimer enochian;
+    private Vector3 lines;
+    private float circleIn;
+
+    public void OnScenarioStart()
+    {
+        enochian.Stop();
+        circleIn = 0f;
+    }
 
     public void OnAction(ActionType actionType, uint actionId)
     {
@@ -105,6 +116,10 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
             case Amplifier:
                 AddPolyglot(g);
                 break;
+
+            case LeyLines or Retrace:
+                (lines, circleIn) = (player.Position, 0f);
+                break;
         }
 
         var after = Math.Sign(g->ElementStance);
@@ -113,7 +128,9 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
 
     public void OnTick(float deltaSeconds)
     {
-        if (PlayerJob.Current != JobId.BlackMage || !enochian.Running) return;
+        if (PlayerJob.Current != JobId.BlackMage) return;
+        TickLines(deltaSeconds);
+        if (!enochian.Running) return;
         var ends = enochian.Ends(deltaSeconds);
         var live = JobGaugeManager.Instance();
         if (live == null || !ends && !enochian.Drifted(live->BlackMage.EnochianTimer)) return;
@@ -126,6 +143,20 @@ internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
             enochian.Start(PolyglotSeconds);
         }
         g->EnochianTimer = (short)enochian.Ms;
+    }
+
+    private void TickLines(float deltaSeconds)
+    {
+        if (Plugin.Game?.Player is not { } player) return;
+        if (!player.HasStatus(LeyLinesStatus))
+        {
+            player.RemoveStatus(CircleOfPower);
+            return;
+        }
+        circleIn -= deltaSeconds;
+        if (circleIn > 0f) return;
+        circleIn += CircleEverySeconds;
+        if (player.Position.FlatDistance(lines) <= LinesRadius) player.AddStatus(CircleOfPower, CircleSeconds);
     }
 
     // Leaving Astral Fire III, or Umbral Ice III with all three Umbral Hearts, for the other element readies Paradox. Astral

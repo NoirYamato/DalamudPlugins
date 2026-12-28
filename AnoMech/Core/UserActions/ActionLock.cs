@@ -10,6 +10,7 @@ internal static class ActionLock
     public const float AfterCast = 0.1f;
 
     private const float Usual = 0.6f;
+    public const float OfItem = Usual;
 
     public static float OfInstant(uint actionId) => LimitBreakLock.Seconds(actionId) ?? actionId switch
     {

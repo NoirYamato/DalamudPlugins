@@ -25,6 +25,9 @@ public sealed record ActionRow(
     // The action this one combos from, 0 for none.
     public uint ComboFrom { get; init; }
 
+    // Leaves a combo under way as it is.
+    public bool PreservesCombo { get; init; }
+
     // What pressing it costs and how much of it (JobActions.CostGauges).
     public byte CostType { get; init; }
     public ushort Cost { get; init; }

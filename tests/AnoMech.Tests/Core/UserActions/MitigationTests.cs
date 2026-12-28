@@ -78,6 +78,12 @@ public class MitigationTests
         Assert.That(Mitigation.Effective([Guardian, GuardiansWill], Physical), Is.EqualTo(1f - 0.6f / 1.15f).Within(1e-5f));
     }
 
+    // Knight's Resolve is one status with two strengths.
+    [TestCase(new ushort[] { 2674, 2675 }, 0.85f * 0.85f)]    // a Holy Sheltron's
+    [TestCase(new ushort[] { 1174, 2675 }, 0.9f * 0.9f)]      // an Intervention's
+    public void KnightsResolveIsAsStrongAsWhatGaveIt(ushort[] held, float taken)
+        => Assert.That(Mitigation.Effective(held, Magic), Is.EqualTo(1f - taken).Within(1e-5f));
+
     [Test]
     public void NoStatusMixesAShieldWithAReduction()
     {

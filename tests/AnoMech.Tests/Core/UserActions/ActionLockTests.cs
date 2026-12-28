@@ -31,4 +31,13 @@ public class ActionLockTests
         Assert.That(ActionLock.InTheEffect(Meteor, cast: true), Is.EqualTo(8.1f));
         Assert.That(ActionLock.AfterCastBar(Meteor, running: 0f), Is.EqualTo(8.1f));
     }
+
+    [Test]
+    public void AnItemLocksLikeAnAction()
+    {
+        using var client = new OwnActionsClient(JobId.Dancer);
+        client.Drink(44162);
+
+        Assert.That(client.AnimationLock, Is.EqualTo(0.6f));
+    }
 }

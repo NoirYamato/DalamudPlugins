@@ -13,7 +13,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
 
 namespace AnoMech.Tests;
 
-// The player's client as far as the UserActions module asks it: their job and level, the job gauge with the countdowns the
+// The player's client as far as the UserActions module asks it: their job, their level as the duty syncs it, the job gauge with the countdowns the
 // client runs by itself, the combo and a recast. The module that runs on it is the real one, in the zone of `territory` with a
 // full party of bots around the player. Nothing has a cast bar: a press resolves at once.
 internal sealed unsafe class OwnActionsClient : IDisposable
@@ -54,6 +54,7 @@ internal sealed unsafe class OwnActionsClient : IDisposable
 
         var classJob = Activator.CreateInstance(typeof(IPlayerState).GetProperty(nameof(IPlayerState.ClassJob))!.PropertyType, null, (uint)job, null);
         Service(nameof(Plugin.PlayerState), Answers.Create<IPlayerState>(("get_ClassJob", classJob)));
+        level = Math.Min(level, Natives.Data.DutyLevel(territory) ?? level);
         Service(nameof(Plugin.ObjectTable), Answers.Create<IObjectTable>(("get_LocalPlayer", Answers.Create<IPlayerCharacter>(("get_Level", level)))));
         Service(nameof(Plugin.Config), new Configuration());
         Service(nameof(Plugin.Game), Game);
@@ -76,6 +77,16 @@ internal sealed unsafe class OwnActionsClient : IDisposable
         Fake.PlayerInput.Execute(ActionType.Action, actionId, targetId);
         if (role != ComboRole.None) SetCombo(actionId);
     }
+
+    public void Drink(uint itemId)
+    {
+        actions->LastUsedActionSequence++;
+        Fake.PlayerInput.Execute(ActionType.Item, itemId, 0);
+    }
+
+    public void Restart() => module.OnScenarioStart();
+
+    public float AnimationLock => actions->AnimationLock;
 
     public void SetCombo(uint actionId) => (actions->Combo.Action, actions->Combo.Timer) = (actionId, ComboSeconds);
 

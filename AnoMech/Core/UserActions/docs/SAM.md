@@ -5,12 +5,12 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 ## Actions
 | Action | ID | Status | Note |
 |--------|----|:------:|------|
-| Hakaze | 7477 | ✅ | Pressed as Gyofu; Kenki on 36963. |
+| Hakaze | 7477 | ✅ | +5 Kenki; Gyofu from level 92. |
 | Jinpu | 7478 | ✅ | Combo: +5 Kenki + Fugetsu. |
 | Third Eye | 7498 | ➖ | Kenki-on-hit is reactive, not simulable; upgrades to Tengentsu. |
 | Enpi | 7486 | ✅ | +10 Kenki; consumes Enhanced Enpi. |
 | Shifu | 7479 | ✅ | Combo: +5 Kenki + Fuka. |
-| Fuga | 7483 | ✅ | Pressed as Fuko; Kenki on 25780. |
+| Fuga | 7483 | ✅ | +5 Kenki; Fuko from level 86. |
 | Gekko | 7481 | ✅ | Combo: +10 Kenki + Getsu. |
 | Iaijutsu | 7867 | ✅ | Native swap by Sen count (Sen now written). |
 | Higanbana | 7489 | ✅ | Clears Sen; +1 Meditation. |

@@ -27,8 +27,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Unveiled Gallows | 24391 | ✅ | Soul Reaver; −50 Soul |
 | Arcane Circle | 24405 | ✅ | Circle of Sacrifice + Bloodsown Circle; two seconds later Immortal Sacrifice, a stack for each member alive |
 | Regress | 24403 | ✅ | consumes Threshold |
-| Gluttony | 24393 | ✅ | Executioner (2 stk); −50 Soul |
-| Enshroud | 24394 | ✅ | Enshrouded + Oblatio; +5 Lemure Shroud and the 30s on the gauge; −50 Shroud, none under Ideal Host |
+| Gluttony | 24393 | ✅ | Executioner (2 stk), below level 96 Soul Reaver (2 stk); −50 Soul |
+| Enshroud | 24394 | ✅ | Enshrouded + Oblatio (from level 92); +5 Lemure Shroud and the 30s on the gauge; −50 Shroud, none under Ideal Host |
 | Void Reaping | 24395 | ✅ | Enhanced Cross Reaping; Void Shroud +1; −1 Lemure |
 | Cross Reaping | 24396 | ✅ | Enhanced Void Reaping; Void Shroud +1; −1 Lemure |
 | Grim Reaping | 24397 | ✅ | Void Shroud +1; −1 Lemure (no Enhanced status) |
@@ -47,12 +47,13 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 ## Traits
 | Trait | Status | Note |
 |-------|:------:|------|
-| Void Soul | ✅ | Void/Cross/Grim Reaping each grant +1 Void Shroud. |
+| Void Soul | ✅ | Void/Cross/Grim Reaping each grant +1 Void Shroud, from the level of Lemure's Slice. |
 | Enhanced Arcane Circle | ✅ | Every living member adds a stack: the bots act all the time. |
 
 ## Role actions
 Second Wind, Leg Sweep, Bloodbath, Feint, Arm's Length, True North — all ➖.
 
 ## Not simulated
-- **Shadow of Death / Whorl of Death over-generate Soul.** Both grant Soul +10 unconditionally; the sheet grants it only if the target is KO'd before Death's Design expires (0 on a normal cast).
-- **Plentiful Harvest is unreachable solo.** Arcane Circle grants no Circle of Sacrifice to self and nothing produces Immortal Sacrifice, so the native button-swap gate is a party mechanic that is never met; Plentiful Harvest's own statuses are correct but it can't appear in-sim.
+- **Enhanced Harpe's cut** of Hell's Ingress' and Egress' recast: the Harpe under it only spends the status.
+
+Soul Reaver and Executioner are given afresh, never on top of what is left, and end with any weaponskill or attack spell that isn't one of theirs. An Enshroud ends with its last Lemure Shroud, by Communio or after 30s.

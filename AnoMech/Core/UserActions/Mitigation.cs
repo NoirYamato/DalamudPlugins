@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -16,6 +17,10 @@ public readonly record struct Mitigation(
     public const float ShieldHpPerPotency = 0.00015f;
 
     private const float Invulnerable = 1f;
+
+    // An Intervention's Knight's Resolve is weaker than a Holy Sheltron's, under the same id, and never outlasts it.
+    private const ushort KnightsResolve = 2675, Intervention = 1174;
+    private static readonly Mitigation InterventionsResolve = new(Damage: 0.10f);
 
     // Off, no hit checks mitigation, so nothing a bot could press would change the outcome.
     public static bool Required => Plugin.Config.EnableTankMitigation && Natives.UserActions.Enabled;
@@ -38,8 +43,8 @@ public readonly record struct Mitigation(
         [77]   = new(Damage: 0.20f),   // Bulwark (guaranteed block; the real reduction scales with the shield)
         [2674] = new(Damage: 0.15f),   // Holy Sheltron
         [1856] = new(Damage: 0.15f),   // Sheltron
-        [2675] = new(Damage: 0.15f),   // Knight's Resolve (10% from an Intervention, under the same id)
-        [1174] = new(Damage: 0.10f),   // Intervention
+        [KnightsResolve] = new(Damage: 0.15f),
+        [Intervention] = new(Damage: 0.10f),
         [1362] = new(ShieldHp: 0.10f), // Divine Veil
         [196]  = new(Damage: 0.80f),   // Last Bastion
 
@@ -85,9 +90,11 @@ public readonly record struct Mitigation(
     {
         var taken = 1f;
         var pool = 1f;
-        foreach (var id in statusIds)
+        var held = statusIds.ToList();
+        foreach (var id in held)
         {
             if (!ByStatusId.TryGetValue(id, out var m)) continue;
+            if (id == KnightsResolve && held.Contains(Intervention)) m = InterventionsResolve;
             taken *= (1f - m.Damage) * (1f - (type.IsMagic ? m.Magic : type.IsPhysical ? m.Physical : 0f));
             pool += m.ShieldFractionOfMaxHp + m.MaxHp;
         }

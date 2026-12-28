@@ -19,9 +19,9 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Fester | 181 | ✅ | spends 1 Aetherflow |
 | Painflare | 3578 | ✅ | spends 1 Aetherflow |
 | Necrotize | 36990 | ✅ | spends 1 Aetherflow |
-| Summon Ifrit / Ifrit II | 25805/25838 | ✅ | Fire Attunement (2) + Ifrit's Favor (2724); favor granted on the II id |
+| Summon Ifrit / Ifrit II | 25805/25838 | ✅ | Fire Attunement (2) + Ifrit's Favor (2724), from the level of what it opens |
 | Summon Titan / Titan II | 25806/25839 | ✅ | Earth Attunement (4) |
-| Summon Garuda / Garuda II | 25807/25840 | ✅ | Wind Attunement (4) + Garuda's Favor (2725); favor granted on the II id |
+| Summon Garuda / Garuda II | 25807/25840 | ✅ | Wind Attunement (4) + Garuda's Favor (2725), from the level of what it opens |
 | Ruby/Topaz/Emerald Ruin (I–III) | 25808–25813, 25817–25819 | ✅ | sub-72 aspected Gemshine forms; spends 1 Attunement |
 | Ruby/Topaz/Emerald Outburst | 25814/25815/25816 | ✅ | sub-74 aspected AoE forms; spends 1 Attunement |
 | Ruby/Topaz/Emerald Rite | 25823/25824/25825 | ✅ | spends 1 Attunement; Topaz Rite → Titan's Favor (2853) |
@@ -31,7 +31,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Astral Impulse / Astral Flare | 25820/25821 | ➖ | in-trance nuke; gate we set |
 | Deathflare | 3582 | ➖ | in-trance; gate we set |
 | Astral Flow | 25822 | ✅ | native swap per trance/favor; all gates set |
-| Searing Light | 25801 | ✅ | Searing Light (2703, 20s) + Ruby's Glimmer (3873, 30s) |
+| Searing Light | 25801 | ✅ | Searing Light (2703, 20s) + Ruby's Glimmer (3873, 30s, from level 96) |
 | Summon Bahamut | 7427 | ✅ | Dreadwyrm Trance (3228) + summon-timer gauge + the three Arcana |
 | Enkindle Bahamut | 7429 | ➖ | pet damage |
 | Summon Phoenix | 25831 | ✅ | Firebird Trance (3229, 15s) + summon-timer gauge + the three Arcana |

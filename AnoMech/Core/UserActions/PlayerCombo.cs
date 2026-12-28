@@ -48,6 +48,7 @@ internal static unsafe class PlayerCombo
         [7526] = 7525,                 // Verholy
         [34607] = 34606,               // Reaving Fangs
         [34615] = 34614,               // Reaving Maw
+        [34617] = 34616,               // Swiftskin's Bite, which leads into Jagged and Bloodied Maw as Hunter's Bite does
     };
 
     private static uint ComboId(uint actionId) => ComboForms.GetValueOrDefault(actionId, actionId);
@@ -66,6 +67,8 @@ internal static unsafe class PlayerCombo
         var am = ActionManager.Instance();
         if (am == null) return ComboRole.None;
 
+        // Gnashing Fang's route, Vicewinder's and the like chain in the sheet too, on a gauge of their own, and leave the combo be.
+        if (Natives.Data.Action(actionId) is { PreservesCombo: true }) return ComboRole.None;
         actionId = ComboId(actionId);
         var prereq = PrerequisiteOf(actionId);
         if (prereq != 0)

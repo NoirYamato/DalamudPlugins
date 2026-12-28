@@ -4,8 +4,8 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.UserActions;
 
-// The two levels an action can go by. The sim doesn't sync the player's level, so their buttons are those of `OfPlayer`; how
-// strong a cooldown is follows the duty (`InDuty`), as the fight's own hits do.
+// The level an action goes by. The zone load syncs the player down to the duty's (LevelSync), so `OfPlayer` is already the lower
+// of the two. A bot's or another player's is the duty's (`InDuty`).
 internal static class ActionLevel
 {
     private const int Cap = 100;
