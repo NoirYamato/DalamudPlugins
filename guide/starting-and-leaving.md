@@ -41,11 +41,15 @@ listing's end; a chat line, a toast and a sound for a ready check and for the la
   runs the client's own packet dispatch in a model, for every opcode, and gives each packet its place among the
   receiver's methods, an order patches keep. It reads the exe on disk, on a thread of its own, once a session, at the
   first stay; about a second.
-- `PartyPacketMethods` (in `PartyNews.cs`) holds the places, for a protocol of 775 packets. They are used only if the
-  count is that and the two packets the filter lets through (`Configuration.ZoneDownOpcodes`, published for each game
-  version by Hyperborea) sit at 3 and 229, as they did in the three versions of October and November 2026. Otherwise
-  nothing is told and the log says why (`[PartyWatch] No ready check or party change is told during runs`). After a patch
-  that does so, take the new places from AsuMech, or line the new map up with the last one.
+- `PartyPacketMethods` (in `PartyNews.cs`) holds the places, for a protocol of 775 packets (the three versions from
+  2026.10.06 to 2026.11.03) and for one of 776 (2026.11.25, which has one more, at 132). They are used only if the count
+  is one of those and the two packets the filter lets through (`Configuration.ZoneDownOpcodes`, published for each game
+  version by Hyperborea) sit where that count has them. Otherwise nothing is told and the log says why (`[PartyWatch] No
+  ready check or party change is told during runs`), with the places of those two.
+- After a patch that does so: read the new map from the game's exe (`ModuleImage.FromFile`, `ProtocolReceiver.Read`) and
+  line it up with the last one in `ClientReceiverMaps`. karashiiro/FFXIVOpcodes names some 170 opcodes of every version, and
+  a name whose place moved shows where a packet came or went; a list fresh after a patch can still be wrong. Then look at
+  what the game does with each party packet, since that names it whatever its place.
 - `PartyNews` turns packets into lines. It checks each one's contents (a name reads as a first and a last name, a content id
   is a member's or begins like the player's own, a listing's end is one of the game's eight messages for it), so a packet a
   patch moved there is passed over. Only a disband says nothing to check it by, so it counts only in a cross-world party.

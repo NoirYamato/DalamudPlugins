@@ -1955,8 +1955,8 @@ public class ProtocolReceiverTests
 
     // The zone receiver is the largest: a smaller one beside it is no zone receiver, whether the larger
     // one maps or the model refuses it.
-    [TestCase(776, 775, false)]
-    [TestCase(776, 775, true)]
+    [TestCase(777, 776, false)]
+    [TestCase(777, 776, true)]
     [TestCase(775, 300, true)]
     public void AReceiverBesideALargerOneGivesNoMap(int largerMethods, int otherMethods, bool largerRefused)
     {

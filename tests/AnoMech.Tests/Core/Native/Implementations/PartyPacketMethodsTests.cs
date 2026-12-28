@@ -6,11 +6,12 @@ namespace AnoMech.Tests;
 // the filter lets through, known for every game version from elsewhere, are where they always were.
 public class PartyPacketMethodsTests
 {
-    [Test]
-    public void EachPartyPacketHasTheOpcodeThatReachesItsPlace()
+    [TestCase(775)]
+    [TestCase(776)]
+    public void EachPartyPacketHasTheOpcodeThatReachesItsPlace(int methods)
     {
-        var known = PartyPacketMethods.ByRevision[775];
-        var places = FakeReceiverImage.ShuffledPlaces(775);
+        var known = PartyPacketMethods.ByRevision[methods];
+        var places = FakeReceiverImage.ShuffledPlaces(methods);
         ushort OpcodeAt(int place) => places.Single(p => p.Value == place).Key;
 
         var opcodes = PartyPacketMethods.For(Receiver(places), known.LetThrough.Select(place => (uint)OpcodeAt(place)), out var why);
@@ -29,6 +30,8 @@ public class PartyPacketMethodsTests
             new PartyOpcodes(0x02B8, 0x0355, 0x01C8, 0x01A4, 0x03AD, 0x0180, 0x02DD, 0x0328, 0x02E7)).SetArgDisplayNames("2026.10.16");
         yield return new TestCaseData(ClientReceiverMaps.Build20261103, new uint[] { 169, 146 },
             new PartyOpcodes(0x0290, 0x0296, 0x0197, 0x035F, 0x007F, 0x0358, 0x02AB, 0x0145, 0x03E3)).SetArgDisplayNames("2026.11.03");
+        yield return new TestCaseData(ClientReceiverMaps.Build20261125, new uint[] { 798, 846 },
+            new PartyOpcodes(0x0377, 0x0074, 0x0373, 0x0362, 0x01FF, 0x009E, 0x0261, 0x0127, 0x01EF)).SetArgDisplayNames("2026.11.25");
     }
 
     [TestCaseSource(nameof(GameVersions))]
@@ -58,8 +61,10 @@ public class PartyPacketMethodsTests
     [Test]
     public void ARevisionWithAnotherMethodCountNamesNoPartyPacket()
     {
-        Assert.That(PartyPacketMethods.For(Receiver(FakeReceiverImage.ShuffledPlaces(776)), [], out var why), Is.Null);
-        Assert.That(why, Does.Contain("776"));
+        var places = FakeReceiverImage.ShuffledPlaces(777);
+
+        Assert.That(PartyPacketMethods.For(Receiver(places), [places.Single(p => p.Value == 231).Key], out var why), Is.Null);
+        Assert.That(why, Does.Contain("777").And.Contain("at 231"));
     }
 
     private static ProtocolReceiver Receiver(IReadOnlyDictionary<ushort, int> places)

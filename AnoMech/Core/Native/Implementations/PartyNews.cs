@@ -27,18 +27,21 @@ internal sealed record PartyPacketMethods(
     {
         [775] = new(LetThrough: [3, 229], Disbanded: 22, MemberEvent: 25, MemberLeft: 29, MemberRemoved: 30, CrossWorldReadyCheck: 33,
             Roster: 37, Notice: 38, PartyEvent: 156, PartyList: 284),
+        // One more packet, at 132.
+        [776] = new(LetThrough: [3, 230], Disbanded: 22, MemberEvent: 25, MemberLeft: 29, MemberRemoved: 30, CrossWorldReadyCheck: 33,
+            Roster: 37, Notice: 38, PartyEvent: 157, PartyList: 285),
     };
 
     // An opcode is 0 where none reaches the packet's method. Null when the places can't be trusted;
     // `why` then says what.
     public static PartyOpcodes? For(ProtocolReceiver receiver, IEnumerable<uint> letThrough, out string why)
     {
+        var places = letThrough.Select(opcode => receiver.MethodOf((ushort)opcode)).Order().ToArray();
         if (!ByRevision.TryGetValue(receiver.Methods, out var at))
         {
-            why = $"a protocol of {receiver.Methods} packets isn't known";
+            why = $"a protocol of {receiver.Methods} packets isn't known; the ones the filter lets through are at {string.Join(", ", places)}";
             return null;
         }
-        var places = letThrough.Select(opcode => receiver.MethodOf((ushort)opcode)).Order().ToArray();
         if (!places.SequenceEqual(at.LetThrough))
         {
             why = $"the packets the filter lets through are at {string.Join(", ", places)}, not {string.Join(", ", at.LetThrough)}";
