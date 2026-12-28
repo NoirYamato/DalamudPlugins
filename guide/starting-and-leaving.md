@@ -26,6 +26,8 @@ The stay's safety (the two packet filters, the guard, the lift) is upstream's `Z
 ## Leaving
 - A cooldown that ran out during the stay is ready on the server, so the lift ends it here too. `RecastTimes.Finish` also
   clears its total: with that left, an action with charges reads as having none (SimGym's fix; UNVERIFIED in game).
+- What the player gave themselves (Sprint, a tank's cooldown) while a start waited, or after a Stop, comes off as they leave:
+  `SimPlayer.Despawn` sends the emptied list. A run's own start and end do it too, and a leave before any run had neither.
 
 ## The real party during a run
 The receive filter keeps every party packet from the client, so the game shows no ready check and no change of party

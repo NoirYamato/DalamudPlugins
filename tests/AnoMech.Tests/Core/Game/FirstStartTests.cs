@@ -1,5 +1,6 @@
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Ucob;
 
@@ -97,6 +98,24 @@ public class FirstStartTests
 
         Assert.That(run.Started, Is.Empty);
         Assert.That(run.Game.Zone, Is.SameAs(run.Scenario.Phase.Zone));
+    }
+
+    // The player's own character goes back to the inn, and no run's start or end took it down.
+    [Test]
+    public void WhatThePlayerPressedWhileWaitingIsGoneOnceTheyLeave()
+    {
+        using var run = InTheInn();
+        var slots = run.Fake.BattleCharas.Player.StatusSlots;
+        EnterAndStart(run, run.Params());
+        run.For(1f);
+        run.Game.World.Party.Player!.AddStatus(JobActions.SprintStatus, 10f, 30);
+        run.For(0.5f);
+        Assert.That(slots.Select(slot => slot.StatusId), Has.Member(JobActions.SprintStatus));
+
+        run.Game.Leave();
+        run.For(0.1f);
+        Assert.That(run.Started, Is.Empty);
+        Assert.That(slots.Select(slot => slot.StatusId), Has.All.Zero);
     }
 
     // Stopped or replaced, the arena is as far from loaded as it was.

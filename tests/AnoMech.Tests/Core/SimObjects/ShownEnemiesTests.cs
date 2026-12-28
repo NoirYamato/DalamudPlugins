@@ -93,7 +93,7 @@ public class ShownEnemiesTests
         Assert.That(shown, Is.EqualTo(new[] { targetable }));
     }
 
-    // Its name is orange until someone of the party strikes it, which nothing in a run does.
+    // Its name is orange until the server says someone of the party struck it, which nothing says in a run.
     [Test]
     public void AnEnemyIsThePlayersFromTheFrameTheClientHasIt([Values] bool engaged)
     {

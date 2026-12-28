@@ -42,7 +42,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - `BotAttacks`, the bots' rotations for show, with `HoldFire`, `Spares` and `First` for a fight's rules: `bot-rotations.md`.
 - `UmadBots`, which walks every bot to where its strat wants it each tick: how it drives them is in `dmu/p1.md`.
 - `ForcedMarch`: `four-player.md`, with `atItsPace` in `aai/lala.md`; walking a human's client through a march: `tea/p4-final-word.md`.
-- `Automarks`, the signs of a raid's automarker, and `SignLog`: `top/p3.md`. The Automarkers setting: `upstream-changes.md`.
+- `Automarks`, the signs of a raid's automarker, and `SignLog`: `top/p3.md`. The Automarkers setting: `upstream-changes-engine.md`.
 - `FruLpdu` (waymarks, spread clock, colour pairs, light parties): `fru/p1.md`.
 - A human walks at 6 y/s and a bot at 6.5 y/s: `uwu/p3.md`. A human's guessed walk, and how far ahead to look: `amr/shishio.md`.
 
@@ -86,7 +86,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
   to P5 (`fru/p2.md` to `fru/p5.md`), TOP P5 Omega's strat (`top/p5.md`), TOP P6's Cosmo Arrow 2 (`top/p6.md`).
 
 ## Tests
-- `TimelineRun`, `TimelineScenario`, `ScenarioRun`, `NegativeRun`, `PracticeRun`: listed in `upstream-changes.md`; what fails a run: `testing.md`.
+- `TimelineRun`, `ScenarioRun`, `NegativeRun`: listed in `upstream-changes.md`. `TimelineScenario`, `PracticeRun`: in `upstream-changes-engine.md`. What fails a run: `testing.md`.
 - `ShownEnemiesTests`, `SentBeforeItLandsTests`: `what-the-client-needs.md`. `SpokenLinesTests`: `spoken-lines.md`. `StartFromTests`: `start-from.md`.
 - `FakeUserActions.Act`, a human's presses in a headless run: `top/p6.md`. `FakePlayerPresses`: `tea/p4-final-word.md`. `UmadPlayed`: `dmu/p1.md`.
 - `TeaP2BjccHuman`, a scripted human walking a whole phase: `tea/p2-super-jump.md`. A host's session with bot peers: `dsr/p3.md`.

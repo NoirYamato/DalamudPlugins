@@ -6,9 +6,9 @@
 the merge base of HEAD and the ref, v0.5.3.0 (`75bbf5e`) for any ref that contains it, which is also the newest tag
 HEAD contains (`-Base v0.5.3.0` says so outright). It greps, so also build and test a trial merge in a throwaway
 detached worktree.
-- Conflicts come wherever upstream edits, after v0.5.3.0, the NoirMech lines in its files (the list in `guide/upstream-changes.md`).
-  The
-  v0.5.3.0 merge settled its twenty so, the record for the next:
+- Conflicts come wherever upstream edits, after v0.5.3.0, the NoirMech lines in its files (the lists in
+  `guide/upstream-changes.md` and `guide/upstream-changes-engine.md`). The v0.5.3.0 merge settled its twenty so, the record
+  for the next:
   - `Configuration.cs`, `EnemyActionEffect.cs`, `ScenarioSession.cs`, `SimStatus.cs`, `MainWindow.cs` and
     `FakeCharacter.cs`: both sides. NoirMech's `PushFromTarget` and `PushAwayFromLine` beside upstream's `Gaze` with an
     `onFail`; upstream's "(Solo)" condition and `FailureSettled` with `Plugin.DisplayName`; NoirMech's `ShowsTimer`

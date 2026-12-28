@@ -18,7 +18,7 @@ public static class JobRotations
     public const int HastenedSpells = 3;
     public const float HastenedSeconds = 15f;
 
-    // The user springs at the target and back, so they have to stand.
+    // The user springs at the target and back, so they have to stand, held by nothing.
     public static bool Leaps(uint action) => action is Jump or HighJump;
 
     // For the level the duty syncs to. Null for a job no preset seats.

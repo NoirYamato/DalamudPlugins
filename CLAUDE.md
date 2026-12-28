@@ -16,8 +16,8 @@ topic, and nothing loads it by itself.
 
 ## Rules for every job
 - Keep upstream's files as close to upstream as possible, so release merges stay easy: NoirMech's code goes in files of its
-  own. List an edit in an upstream file in `guide/upstream-changes.md`. `AGENTS.md` stays byte-identical to upstream but
-  for its one bullet on cloud sessions.
+  own. List an edit in an upstream file in `guide/upstream-changes.md` (a fight's) or `guide/upstream-changes-engine.md`.
+  `AGENTS.md` stays byte-identical to upstream but for its one bullet on cloud sessions.
 - Namespaces, project and folder names keep the AnoMech name. Text a player sees says NoirMech, through
   `Plugin.DisplayName` (Rename).
 - Both repositories are public through the plugin repo. Commit as `65841618+NoirYamato@users.noreply.github.com`, and never
@@ -48,8 +48,8 @@ topic, and nothing loads it by itself.
 
 ## Working on the project
 - Shared pieces and traps: `guide/shared-pieces.md`. Which file describes a class, helper, test tool or trap that more than one fight needs.
-- What NoirMech changes in upstream: `guide/upstream-changes.md`. New files and edits in AnoMech's files, by fight and
-  feature. DMU's and some Core pieces aren't in it; `git diff v0.5.3.0` shows everything.
+- What NoirMech changes in upstream: `guide/upstream-changes.md` by fight, `guide/upstream-changes-engine.md` by feature. New files and
+  edits in AnoMech's files. DMU's and some Core pieces aren't in them; `git diff v0.5.3.0` shows everything.
 - Merging AnoMech's next release: `guide/merging.md`. `upstream-check.ps1`, how past conflicts were settled, what v0.5.3.0's engine changed.
 - Repos, branches, releases: `guide/releases.md`. `publish.ps1`, the version number, the green stamp, the identity scan.
 - Build and test: `guide/testing.md`. `dotnet test`, `tools/test.ps1`'s shards, buckets and `-Phase`, the cloud gate, soaks, `StratLintTests`.

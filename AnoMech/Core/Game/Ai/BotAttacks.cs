@@ -319,7 +319,7 @@ public sealed class BotAttacks(SimWorld world)
 
         bool Goes(uint weave)
         {
-            if (JobRotations.Leaps(weave) && walks || !Granted(bot, weave) || !Reaches(bot, weave, foe) || Forbidden(bot.Member, weave) || !Recharged(bot, weave)) return false;
+            if (JobRotations.Leaps(weave) && (walks || bot.Member.MovementLocked) || !Granted(bot, weave) || !Reaches(bot, weave, foe) || Forbidden(bot.Member, weave) || !Recharged(bot, weave)) return false;
             bot.WeavesLeft--;
             Use(bot, weave, foe);
             return true;

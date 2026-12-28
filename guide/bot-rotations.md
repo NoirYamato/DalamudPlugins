@@ -38,8 +38,8 @@ a suite counts the fight's own casts. A test that wants it sets it in `Configure
 - It hits the nearest enemy that is targetable, hostile, seen by the client and not invincible (671, 775), and stays on it while it
   reaches it or no other is 3 y nearer. With none it waits, and a bar that is up comes down.
 - It casts only once it has stood for 0.2 s and drops the bar if it walks before the last 0.5 s of it (a slidecast). On the walk it uses its
-  instants, and a melee out of reach throws what it has; a monk waits. Over the whole catalog about one cast in seven of a healer's and one
-  in five of the black mage's is dropped so.
+  instants, and a melee out of reach throws what it has; a monk waits. A dragoon's Jump waits until it stands, held by nothing (`Leaps`).
+  Over the whole catalog about one cast in seven of a healer's and one in five of the black mage's is dropped so.
 - One weave after a cast and two after an instant. After 15 s away from a burst, or 30 s from anything, it doesn't take up where it left:
   the string starts over, or the next one does if the burst's own action isn't ready again.
 - It holds back under Pyretic, Amnesia, Pacification, Silence, DMU's Shackled Healing and Abilities (`Forbidding`), any status that locks

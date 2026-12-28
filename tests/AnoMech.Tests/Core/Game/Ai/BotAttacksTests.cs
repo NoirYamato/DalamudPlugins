@@ -408,6 +408,21 @@ public class BotAttacksTests
         Assert.That(played.Between(10f, 20f).Select(shown => shown.Bot).Distinct(), Is.EquivalentTo(Bots));
     }
 
+    // FRU P1's fetters: held where they stand and free to act.
+    [Test]
+    public void AHeldDragoonAttacksAndDoesntLeap()
+    {
+        const float held = 15f;
+        uint[] leaps = [92, 16478];
+        var played = Play((world, _) => Bot(world, Dragoon).AddStatus(SimOnlyStatus.Rooted, held), seconds: 40f);
+
+        var actions = played.Of(Dragoon).ToList();
+        Assert.That(Play((_, _) => { }).Between(0f, held).Select(shown => shown.Action).Intersect(leaps), Is.Not.Empty, "leaps when free");
+        Assert.That(actions.Where(shown => shown.Time < held).Select(shown => shown.Action).Intersect(leaps), Is.Empty);
+        Assert.That(actions.Count(shown => shown.Time < held && shown.IsRound), Is.GreaterThan(4));
+        Assert.That(actions.Where(shown => shown.Time > held).Select(shown => shown.Action).Intersect(leaps), Is.Not.Empty);
+    }
+
     [Test]
     public void AHealerThatWouldShackleTheOthersOnlyAttacks()
     {

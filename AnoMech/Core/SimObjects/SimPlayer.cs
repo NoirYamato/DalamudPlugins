@@ -111,6 +111,8 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     public override void Despawn()
     {
         base.Despawn();
+        // Left before a run, or after one was stopped, what the player gave themselves is still up; the character lives on.
+        FlushStatusList();
         SetHalted(false);
         Natives.PlayerInput.MovementHeld = false;
         Revive();

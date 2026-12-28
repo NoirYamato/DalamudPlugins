@@ -326,7 +326,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     // Once per tick, however many statuses changed. A status removed and re-added within one tick
     // keeps its slot, so the client sees a refresh and doesn't replay the gain effects.
-    private void FlushStatusList()
+    private protected void FlushStatusList()
     {
         if (statusListChanged) SendStatusList(Proxy?.Health ?? 0, Proxy?.Mana ?? 0);
         foreach (var status in unannouncedGains)

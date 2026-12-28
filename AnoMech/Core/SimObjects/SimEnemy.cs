@@ -437,8 +437,8 @@ public sealed class SimEnemy : SimNpc
         events.Add(FadeOutDuration, Despawn);
     }
 
-    // Nothing in a run strikes an enemy, so each is the player's from its spawn on. Every frame, as what the client is still
-    // sent about it could take that away again.
+    // No server says who struck an enemy first, and the party's hits only show, so each is the player's from its spawn on.
+    // Every frame, as what the client is still sent about it could take that away again.
     private bool IsStruck => SpawnConfig is { IsHostile: true, Visibility: not SpawnVisibility.InvisibleHelper };
 
     public override void Tick(float deltaSeconds)
