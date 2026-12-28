@@ -53,6 +53,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - What a press arrives with (`IUserActions.Acted`): when and at whom, `top/p6.md`, a cleanse's target, `tea/p1-living-liquid.md`; its id, `tea/p1-limit-cut.md`.
 - `MinMit`, whom it is asked of: `ucob/p5.md`, `top/p6.md`. `TeaParty.ShortOfMitigation`: `tea/shared.md`.
 - How the sim judges moving and standing still: `tea/p4-final-word.md`.
+- `ActionLock`, `SyncedTankCooldowns` (what a cooldown gives in a synced duty), `GaugeTimer`, and `OwnActionsClient`, which plays a job's own presses in a test: `own-actions.md`.
 
 ## Settings and the menu
 - What a settings row must survive to be kept and sent, and renaming or folding an entry (`ScenarioRenames`): `setup-memory.md`.

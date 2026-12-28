@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.UserActions.Jobs;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AnoMech.Core.UserActions;
@@ -36,23 +38,26 @@ internal static unsafe class PlayerCombo
 
     // Actions the sheet doesn't chain but the game combos as another: RDM's enchanted melee, whose swap
     // is gone by the time the press resolves, having spent the mana it read, and Verholy, which leads
-    // into Scorch as Verflare does though the sheet names only Verflare.
+    // into Scorch as Verflare does though the sheet names only Verflare. And VPR's Reaving Fangs and Maw, which open the Stings
+    // and the Bites as Steel Fangs and Maw do, though the sheet names only those.
     private static readonly Dictionary<uint, uint> ComboForms = new()
     {
         [7527] = 7504, [45960] = 7504, // Enchanted Riposte
         [7528] = 7512, [45961] = 7512, // Enchanted Zwerchhau
         [7529] = 7516, [45962] = 7516, // Enchanted Redoublement
         [7526] = 7525,                 // Verholy
+        [34607] = 34606,               // Reaving Fangs
+        [34615] = 34614,               // Reaving Maw
+        [34617] = 34616,               // Swiftskin's Bite, which leads into Jagged and Bloodied Maw as Hunter's Bite does
     };
 
     private static uint ComboId(uint actionId) => ComboForms.GetValueOrDefault(actionId, actionId);
 
     // The action `actionId` combos from (0 = it isn't a continuation).
-    private static uint PrerequisiteOf(uint actionId)
-    {
-        var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>();
-        return sheet.TryGetRow(actionId, out var row) ? row.ActionCombo.RowId : 0;
-    }
+    private static uint PrerequisiteOf(uint actionId) => Natives.Data.Action(actionId)?.ComboFrom ?? 0;
+
+    private static bool Follows(ActionManager* am, uint prerequisite)
+        => prerequisite != 0 && am->Combo.Timer > 0f && Same(am, am->Combo.Action, prerequisite);
 
     // Classifies how using `actionId` now participates in a linear combo: Continuation
     // (correctly follows the active combo, so it gets its bonus), Starter (begins one),
@@ -62,11 +67,12 @@ internal static unsafe class PlayerCombo
         var am = ActionManager.Instance();
         if (am == null) return ComboRole.None;
 
+        // Gnashing Fang's route, Vicewinder's and the like chain in the sheet too, on a gauge of their own, and leave the combo be.
+        if (Natives.Data.Action(actionId) is { PreservesCombo: true }) return ComboRole.None;
         actionId = ComboId(actionId);
         var prereq = PrerequisiteOf(actionId);
         if (prereq != 0)
-            return am->Combo.Timer > 0f && Same(am, am->Combo.Action, prereq)
-                ? ComboRole.Continuation : ComboRole.None;
+            return Follows(am, prereq) ? ComboRole.Continuation : ComboRole.None;
 
         if (Starters.Contains(actionId)) return ComboRole.Starter;
         var adjusted = am->GetAdjustedActionId(actionId);
@@ -76,7 +82,12 @@ internal static unsafe class PlayerCombo
     }
 
     // True while using `actionId` correctly continues the active combo (gets its bonus).
-    public static bool IsActiveContinuation(uint actionId) => RoleOf(actionId) == ComboRole.Continuation;
+    public static bool IsActiveContinuation(uint actionId)
+    {
+        if (SamuraiStateHandler.MeikyoMeetsCombo(actionId)) return true;
+        var am = ActionManager.Instance();
+        return am != null && Follows(am, PrerequisiteOf(ComboId(actionId)));
+    }
 
     // Whether two action ids denote the same action once level upgrades are applied.
     private static bool Same(ActionManager* am, uint a, uint b)

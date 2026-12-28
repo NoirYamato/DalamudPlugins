@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -308,6 +309,14 @@ public class DsrP1TheVaultScenarioTests
     [Test]
     public void ATankOnTheTetherWithNothingUpDies()
         => Vault(MainTank).FreezeAt(21.8f).WithMitigationChecks().ShouldKill(ActionId.HolyShieldBash, MainTank);
+
+    // Everything the job has for itself at level 90, a warrior's with Shake It Off.
+    [TestCase(JobId.DarkKnight, new ushort[] { 1191, 747, 2682, 1178, 746, 1894 })]
+    [TestCase(JobId.Gunbreaker, new ushort[] { 1191, 1834, 1832, 2683, 2684, 1839 })]
+    [TestCase(JobId.Paladin, new ushort[] { 1191, 74, 77, 2674, 2675 })]
+    [TestCase(JobId.Warrior, new ushort[] { 1191, 89, 2678, 2679, 2680, 87, 1457 })]
+    public void ATanksWholeKitCarriesItThroughTheTether(JobId job, ushort[] kit)
+        => Assert.That(Mitigation.Effective(kit, new DamageType(1, 0)), Is.GreaterThan(P1Mitigation.HolyShieldBash), $"{job}");
 
     [Test]
     public void ATankOnTheTetherUnderItsInvulnerabilityLives()

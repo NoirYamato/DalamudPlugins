@@ -8,7 +8,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Malefic | 3596 | ➖ | |
 | Benefic | 3594 | ✅ | 15% chance to grant Enhanced Benefic II (815). |
 | Combust | 3599 | ➖ | |
-| Lightspeed | 3606 | ✅ | |
+| Lightspeed | 3606 | ✅ | 2.5s off each cast (`CastTimeHandler`); Swiftcast still makes a longer one instant |
 | Helios | 3600 | ➖ | |
 | Ascend | 3603 | ➖ | |
 | Essential Dignity | 3614 | ➖ | |
@@ -23,7 +23,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Gravity | 3615 | ➖ | |
 | Combust II | 3608 | ➖ | |
 | Synastry | 3612 | ❌ | Self Synastry (845) icon not granted; no gate. |
-| Divination | 16552 | ✅ | +Divining (3893). |
+| Divination | 16552 | ✅ | +Divining (3893), from level 92. |
 | Malefic II | 3598 | ➖ | |
 | Collective Unconscious | 3613 | ❌ | Wheel of Fortune (956/1206) self-buff icons not granted; no gate. |
 | Celestial Opposition | 16553 | ➖ | |
@@ -35,7 +35,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Malefic IV | 16555 | ➖ | |
 | Celestial Intersection | 16556 | ➖ | |
 | Horoscope | 16557 | ❌ | Self Horoscope (1890/1891) + re-press behaviour not modelled. |
-| Neutral Sect | 16559 | ✅ | Grants Suntouched (3895), enabling Sun Sign. |
+| Neutral Sect | 16559 | ✅ | Grants Suntouched (3895) from level 100, enabling Sun Sign. |
 | Fall Malefic | 25871 | ➖ | |
 | Gravity II | 25872 | ➖ | |
 | Exaltation | 25873 | ➖ | |

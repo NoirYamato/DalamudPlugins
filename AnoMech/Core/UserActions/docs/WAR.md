@@ -15,38 +15,36 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Storm's Path | 42 | ✅ | Combo +20 Beast. |
 | Thrill of Battle | 40 | ➖ | Self max-HP buff. |
 | Inner Beast → Fell Cleave | 49 / 3549 | ✅ | Spends 50 Beast; consumes 1 Inner Release stk. |
-| Vengeance → Damnation | 44 / 36923 | ➖ | Mitigation. |
-| Mythril Tempest | 16462 | ✅ | AoE combo: +20 Beast + Surging Tempest. |
+| Vengeance → Damnation | 44 / 36923 | ✅ | Mitigation; the older 30% in a duty below level 92. |
+| Mythril Tempest | 16462 | ✅ | AoE combo: +20 Beast (from level 74) + Surging Tempest as Storm's Eye. |
 | Holmgang | 43 | ➖ | Invuln. |
 | Steel Cyclone → Decimate | 51 / 3550 | ✅ | Spends 50 Beast; consumes 1 Inner Release stk. |
-| Storm's Eye | 45 | ✅ | Combo +10 Beast + Surging Tempest. |
-| Infuriate | 52 | ✅ | +50 Beast + Nascent Chaos; drives Fell Cleave→Inner Chaos / Decimate→Chaotic Cyclone swap. |
+| Storm's Eye | 45 | ✅ | Combo +10 Beast + 30s of Surging Tempest, on top of what is left, up to 60s. |
+| Infuriate | 52 | ✅ | +50 Beast + Nascent Chaos (from level 72); 5s off its recast for each Fell Cleave, Decimate, Inner Chaos or Chaotic Cyclone; drives Fell Cleave→Inner Chaos / Decimate→Chaotic Cyclone swap. |
 | Fell Cleave | 3549 | ✅ | Spends 50 Beast; consumes Inner Release stk. |
-| Raw Intuition → Bloodwhetting | 3551 / 25751 | ➖ | Mitigation. |
+| Raw Intuition → Bloodwhetting | 3551 / 25751 | ✅ | Mitigation; Raw Intuition in a duty below level 82. |
 | Equilibrium | 3552 | ➖ | Self heal/HoT. |
 | Decimate | 3550 | ✅ | Spends 50 Beast; consumes Inner Release stk. |
 | Onslaught | 7386 | ➖ | Gap-closer, charges native. |
 | Upheaval | 7387 | ➖ | |
 | Shake It Off | 7388 | ➖ | Party barrier + self HoT. |
-| Inner Release | 7389 | ⚠️ | Grants Inner Release (3 stk) + Primal Rend Ready; missing Burgeoning Fury→Wrathful→Primal Wrath chain + Inner Strength icon. |
+| Inner Release | 7389 | ✅ | Inner Release (3 stk) + Inner Strength + Primal Rend Ready (from level 90); 10s more of a running Surging Tempest. |
 | Chaotic Cyclone | 16463 | ✅ | Spends 50 Beast; consumes Nascent Chaos. |
-| Nascent Flash | 16464 | ➖ | Party heal/mit. |
+| Nascent Flash | 16464 | ✅ | Party heal/mit; without Stem the Flow and Tide in a duty below level 82. |
 | Inner Chaos | 16465 | ✅ | Spends 50 Beast; consumes Nascent Chaos. |
 | Orogeny | 25752 | ➖ | AoE damage. |
-| Primal Rend | 25753 | ✅ | Consumes Primal Rend Ready → grants Primal Ruination Ready. |
-| Primal Wrath | 36924 | ❌ | Gated on Wrathful (3901); swap never appears — Burgeoning Fury/Wrathful not modelled. |
+| Primal Rend | 25753 | ✅ | Consumes Primal Rend Ready → grants Primal Ruination Ready (from level 100). |
+| Primal Wrath | 36924 | ✅ | Consumes Wrathful (3901). |
 | Primal Ruination | 36925 | ✅ | Consumes Primal Ruination Ready. |
 
 ## Traits
 | Trait | Status | Note |
 |-------|:------:|------|
 | Mastering the Beast | ✅ | Mythril Tempest AoE combo grants +20 Beast. |
-| Enhanced Inner Release | ❌ | Burgeoning Fury (max 3)→Wrathful→Primal Wrath swap not modelled. |
+| Enhanced Inner Release | ✅ | Each Fell Cleave / Decimate under Inner Release adds Burgeoning Fury, the third turns it into Wrathful. |
 
 ## Role actions
 Rampart, Low Blow, Provoke, Interject, Reprisal, Arm's Length, Shirk — all ➖.
 
 ## Not simulated
-- **Primal Wrath chain (Lv96+).** Inner Release doesn't grant Burgeoning Fury (3833), so Wrathful (3901) never sets and the Inner Release→Primal Wrath (36924) swap never fires. Needs a conditional per-hit grant on Fell Cleave/Decimate while Inner Release is active — not expressible in the per-cast table.
 - **Defiance (48) stance icon (91).** Not applied; no rotational impact.
-- **Inner Strength (2663).** Inner Release's CC-immunity icon not applied.

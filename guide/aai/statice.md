@@ -44,7 +44,8 @@ arm each player goes to at the last dartboard. Party-only, no solo or multiplaye
   a chain and a wrong dart. A tank has the health for two trap spreads or two steps of an arm and lives through them; the sim
   doesn't count further, so it lives through four as well. A trap stack of three kills too here, though the normal duty's is lived
   through by three (UNVERIFIED in Savage).
-- Shocking Abandon asks a tank for 37% mitigation (`AbandonMitigation`): it is about 210k bare on 132k.
+- Shocking Abandon asks a tank for 37% mitigation (`AbandonMitigation`): it is about 210k bare on 132k. The big cooldown is 30%
+  at the duty's level 90, so it needs another beside it.
 - The bots look where a player stands: they share out what is left of the floor at a spread, go with the player at a stack that no
   march of the player's leads into, take the colour the player leaves, and at both chains take the end the player doesn't go to. A
   player who steps to and fro within a yalm stands there too (`WatchTheHuman`). One chained to the player waits in the middle at the

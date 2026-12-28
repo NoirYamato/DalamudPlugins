@@ -49,7 +49,13 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
             row.Bool("TargetArea"),
             row.Bool("IsPlayerAction"),
             row.Byte("ClassJobLevel"),
-            row.UInt("ClassJobCategory"));
+            row.UInt("ClassJobCategory"))
+        {
+            ComboFrom = row.UInt("ActionCombo"),
+            PreservesCombo = row.Bool("PreservesCombo"),
+            CostType = row.Byte("PrimaryCostType"),
+            Cost = (ushort)row.UInt("PrimaryCostValue"),
+        };
     }
 
     // Every action a player presses outside PvP.

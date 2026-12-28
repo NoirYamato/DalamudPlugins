@@ -120,7 +120,7 @@ internal sealed class UnlocksEffect(uint actionId, IActionEffect[] inner) : IAct
 {
     public void Apply(ActionContext ctx)
     {
-        if (ctx.CasterIsPlayer && Plugin.ObjectTable.LocalPlayer?.Level < Natives.Data.Action(actionId)?.ClassJobLevel) return;
+        if (ctx.CasterIsPlayer && !ActionLevel.PlayerHas(actionId)) return;
         foreach (var e in inner) e.Apply(ctx);
     }
 }

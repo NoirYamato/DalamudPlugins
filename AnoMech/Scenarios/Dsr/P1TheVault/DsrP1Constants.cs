@@ -105,7 +105,7 @@ public static class DsrP1Constants
     public static class P1Mitigation
     {
         // Shares of the hit a human tank has to take off with Require tank mitigation on. UNVERIFIED.
-        public const float HolyShieldBash = 0.7f;
+        public const float HolyShieldBash = 0.65f;
         public const float Execution = 0.4f;
     }
 }

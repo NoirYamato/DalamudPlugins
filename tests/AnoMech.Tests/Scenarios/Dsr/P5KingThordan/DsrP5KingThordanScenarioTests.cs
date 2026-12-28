@@ -419,7 +419,7 @@ public class DsrP5KingThordanScenarioTests
     // Its status ids, for Heavenly Heel and then for the Mights, which a shield is spent on the first of.
     private static readonly TestCaseData[] LpdusTankSheet =
     [
-        new TestCaseData(new ushort[] { 3829, 2674, 2675 }, Array.Empty<ushort>()).SetName("{m}(Sentinel and Holy Sheltron)"),
+        new TestCaseData(new ushort[] { 74, 2674, 2675 }, Array.Empty<ushort>()).SetName("{m}(Sentinel and Holy Sheltron)"),
         new TestCaseData(new ushort[] { 1832, 2683, 2684 }, Array.Empty<ushort>()).SetName("{m}(Camouflage and Heart of Corundum)"),
         new TestCaseData(new ushort[] { 1191, 2678, 2679 }, new ushort[] { 2680 }).SetName("{m}(Rampart and Bloodwhetting)"),
         new TestCaseData(new ushort[] { 87, 2678, 2679 }, new ushort[] { 2680 }).SetName("{m}(Thrill of Battle and Bloodwhetting)"),

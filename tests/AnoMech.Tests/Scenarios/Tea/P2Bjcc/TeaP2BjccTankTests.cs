@@ -24,8 +24,6 @@ public class TeaP2BjccTankTests
     private const string Died = " died: ";
 
     private const ushort RampartsStatus = 1191;
-    private const ushort HeartOfCorundum = 2683;
-    private const ushort ClarityOfCorundum = 2684;
 
     private static readonly JobId[] TankJobs = [JobId.Warrior, JobId.DarkKnight, JobId.Paladin, JobId.Gunbreaker];
 
@@ -494,8 +492,11 @@ public class TeaP2BjccTankTests
         });
     }
 
-    // Camouflage and Oblation, pressed at 9.5, each take a tenth off, half of what the punch asks.
+    // Pressed at 9.5: Camouflage, Oblation and a synced Bloodwhetting take a tenth off, half of what the punch asks, and a
+    // synced Heart of Corundum 0.15.
     [TestCase(JobId.Gunbreaker, TopP6HumanMitigation.Camouflage, (ushort)1832)]
+    [TestCase(JobId.Gunbreaker, TopP6HumanMitigation.HeartOfCorundum, (ushort)1840)]
+    [TestCase(JobId.Warrior, TopP6HumanMitigation.Bloodwhetting, (ushort)735)]
     [TestCase(JobId.DarkKnight, TopP6HumanMitigation.Oblation, (ushort)2682)]
     public void AShortCooldownAloneDoesNotTakeAHumanTankThroughThePunch(JobId job, uint shortCooldown, ushort itsStatus)
     {
@@ -507,24 +508,6 @@ public class TeaP2BjccTankTests
 
         Assert.That(up, "the cooldown is up as the bar ends");
         TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.DoubleRocketPunch, 12.7f, Fight.PunchWithoutMitigation);
-    }
-
-    // Heart of Corundum takes 0.15 off, and its Clarity of Corundum another 0.15 for its first 4 s. Pressed at 9.5 both are
-    // up as the bar ends at 12.7; pressed at 8.5 the Clarity has run out at 12.5, and the 0.15 left is short of the
-    // punch's 0.2.
-    [TestCase(9.5f, false)]
-    [TestCase(8.5f, true)]
-    public void HeartOfCorundumTakesAHumanTankThroughThePunchOnlyWhileItsClarityIsUp(float pressedAt, bool dies)
-    {
-        (bool Heart, bool Clarity) up = default;
-        var run = ThroughThePunch(HumanTankThroughThePunch, MainTank, JobId.Gunbreaker, TopP6HumanMitigation.HeartOfCorundum, pressedAt, probe: p =>
-        {
-            if (p.Crossed(12.6f)) up = (p.Member(MainTank)!.HasStatus(HeartOfCorundum), p.Member(MainTank)!.HasStatus(ClarityOfCorundum));
-        });
-
-        Assert.That(up, Is.EqualTo((true, !dies)), "Heart of Corundum, and Clarity of Corundum, up as the bar ends");
-        if (dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.DoubleRocketPunch, 12.7f, Fight.PunchWithoutMitigation);
-        else Assert.That(run.Passed, run.ToString);
     }
 
     [Test]

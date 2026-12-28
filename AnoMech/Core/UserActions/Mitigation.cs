@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -17,6 +18,10 @@ public readonly record struct Mitigation(
 
     private const float Invulnerable = 1f;
 
+    // An Intervention's Knight's Resolve is weaker than a Holy Sheltron's, under the same id, and never outlasts it.
+    private const ushort KnightsResolve = 2675, Intervention = 1174;
+    private static readonly Mitigation InterventionsResolve = new(Damage: 0.10f);
+
     // Off, no hit checks mitigation, so nothing a bot could press would change the outcome.
     public static bool Required => Plugin.Config.EnableTankMitigation && Natives.UserActions.Enabled;
 
@@ -33,19 +38,23 @@ public readonly record struct Mitigation(
         // PLD
         [82]   = new(Damage: Invulnerable),                   // Hallowed Ground
         [3829] = new(Damage: 0.40f),   // Guardian
+        [74]   = new(Damage: 0.30f),   // Sentinel
         [3830] = new(ShieldPotency: 1000f),   // Guardian's Will
         [77]   = new(Damage: 0.20f),   // Bulwark (guaranteed block; the real reduction scales with the shield)
         [2674] = new(Damage: 0.15f),   // Holy Sheltron
-        [2675] = new(Damage: 0.15f),   // Knight's Resolve
-        [1174] = new(Damage: 0.10f),   // Intervention
+        [1856] = new(Damage: 0.15f),   // Sheltron
+        [KnightsResolve] = new(Damage: 0.15f),
+        [Intervention] = new(Damage: 0.10f),
         [1362] = new(ShieldHp: 0.10f), // Divine Veil
         [196]  = new(Damage: 0.80f),   // Last Bastion
 
         // WAR
         [409]  = new(Damage: Invulnerable),   // Holmgang
         [3832] = new(Damage: 0.40f),   // Damnation
+        [89]   = new(Damage: 0.30f),   // Vengeance
         [87]   = new(MaxHp: 0.20f),    // Thrill of Battle
         [2678] = new(Damage: 0.10f),   // Bloodwhetting
+        [735]  = new(Damage: 0.10f),   // Raw Intuition
         [2679] = new(Damage: 0.10f),   // Stem the Flow
         [2680] = new(ShieldPotency: 400f),    // Stem the Tide
         [1858] = new(Damage: 0.10f),   // Nascent Glint
@@ -55,6 +64,7 @@ public readonly record struct Mitigation(
         // DRK
         [810]  = new(Damage: Invulnerable),   // Living Dead
         [3835] = new(Damage: 0.40f),   // Shadowed Vigil
+        [747]  = new(Damage: 0.30f),   // Shadow Wall
         [746]  = new(Magic: 0.20f, Physical: 0.10f),   // Dark Mind
         [2682] = new(Damage: 0.10f),   // Oblation
         [1178] = new(ShieldHp: 0.25f), // The Blackest Night
@@ -65,7 +75,9 @@ public readonly record struct Mitigation(
         [1836] = new(Damage: Invulnerable),   // Superbolide
         [3838] = new(Damage: 0.40f, MaxHp: 0.20f),     // Great Nebula
         [1832] = new(Damage: 0.10f),   // Camouflage
+        [1834] = new(Damage: 0.30f),   // Nebula
         [2683] = new(Damage: 0.15f),   // Heart of Corundum
+        [1840] = new(Damage: 0.15f),   // Heart of Stone
         [2684] = new(Damage: 0.15f),   // Clarity of Corundum
         [1839] = new(Magic: 0.10f, Physical: 0.05f),   // Heart of Light
         [1931] = new(Damage: 0.80f),   // Gunmetal Soul
@@ -78,9 +90,11 @@ public readonly record struct Mitigation(
     {
         var taken = 1f;
         var pool = 1f;
-        foreach (var id in statusIds)
+        var held = statusIds.ToList();
+        foreach (var id in held)
         {
             if (!ByStatusId.TryGetValue(id, out var m)) continue;
+            if (id == KnightsResolve && held.Contains(Intervention)) m = InterventionsResolve;
             taken *= (1f - m.Damage) * (1f - (type.IsMagic ? m.Magic : type.IsPhysical ? m.Physical : 0f));
             pool += m.ShieldFractionOfMaxHp + m.MaxHp;
         }

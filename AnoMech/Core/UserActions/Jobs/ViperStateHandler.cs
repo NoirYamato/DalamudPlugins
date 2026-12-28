@@ -20,6 +20,8 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
     // counts it down itself once set.
     private const ushort ReawakenedMs = 30000;
 
+    private const uint TwinfangBite = 34636, TwinfangThresh = 34638, UncoiledTwinfang = 34644, FirstLegacy = 34640, Ouroboros = 34631;
+    private const ushort Reawakened = 3670;
     private const ushort HuntersVenom = 3657, SwiftskinsVenom = 3658, FellhuntersVenom = 3659, FellskinsVenom = 3660;
     private const ushort PoisedForTwinfang = 3665, PoisedForTwinblood = 3666;
     private const float VenomSeconds = 30f, PoisedSeconds = 60f;
@@ -40,11 +42,14 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
             case 34618 or 34619: SetFollowUps(g, (int)SerpentCombo.LastLash, TailPresses); break;
             // Reawaken steps through the Generations, each arming its Legacy:
             case 34626: g->DreadCombo = (DreadCombo)ReawakenedStep; g->ReawakenedTimer = ReawakenedMs; break;   // Reawaken
-            case 34631: g->ReawakenedTimer = 0; break;   // Ouroboros
+            case Ouroboros: EndReawaken(g, player); break;
             case 34627: Generation(g, SerpentCombo.FirstLegacy); break;
             case 34628: Generation(g, SerpentCombo.SecondLegacy); break;
             case 34629: Generation(g, SerpentCombo.ThirdLegacy); break;
-            case 34630: Generation(g, SerpentCombo.FourthLegacy); break;
+            case 34630:
+                Generation(g, SerpentCombo.FourthLegacy);
+                if (!ActionLevel.PlayerHas(Ouroboros)) EndReawaken(g, player);
+                break;
             case 34634 or 34635 or 34640 or 34641 or 34642 or 34643: SpendPress(g); break;   // Serpent's Tail follow-ups
 
             // Vicewinder / Vicepit open both coils / dens once each; each leaves two follow-ups:
@@ -54,7 +59,7 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
             case 34622: Window(g, DreadCombo.SwiftskinsCoil, DreadCombo.HuntersCoil, CoilTwins); break;   // Swiftskin's Coil
             case 34624: Window(g, DreadCombo.HuntersDen, DreadCombo.SwiftskinsDen, DenTwins); break;      // Hunter's Den
             case 34625: Window(g, DreadCombo.SwiftskinsDen, DreadCombo.HuntersDen, DenTwins); break;      // Swiftskin's Den
-            case 34633: SetFollowUps(g, UncoiledTwins, TwinPresses); break;   // Uncoiled Fury
+            case 34633 when ActionLevel.PlayerHas(UncoiledTwinfang): SetFollowUps(g, UncoiledTwins, TwinPresses); break;   // Uncoiled Fury
 
             case 34636: Twin(g, player, HuntersVenom, SwiftskinsVenom, VenomSeconds); break;          // Twinfang Bite
             case 34637: Twin(g, player, SwiftskinsVenom, HuntersVenom, VenomSeconds); break;          // Twinblood Bite
@@ -76,8 +81,15 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
 
     private static void Generation(ViperGauge* g, SerpentCombo legacy)
     {
-        SetFollowUps(g, (int)legacy, TailPresses);
+        if (ActionLevel.PlayerHas(FirstLegacy)) SetFollowUps(g, (int)legacy, TailPresses);
         g->DreadCombo = legacy == SerpentCombo.FourthLegacy ? 0 : g->DreadCombo + 1;
+    }
+
+    private static void EndReawaken(ViperGauge* g, SimPlayer player)
+    {
+        (g->ReawakenedTimer, g->AnguineTribute) = (0, 0);
+        if (g->DreadCombo >= (DreadCombo)ReawakenedStep) g->DreadCombo = 0;
+        player.RemoveStatus(Reawakened);
     }
 
     private static void Open(ViperGauge* g, DreadCombo window)
@@ -89,7 +101,7 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
     private static void Window(ViperGauge* g, DreadCombo branch, DreadCombo other, int twins)
     {
         g->DreadCombo = g->DreadCombo == other ? 0 : branch;
-        SetFollowUps(g, twins, TwinPresses);
+        if (ActionLevel.PlayerHas(twins == CoilTwins ? TwinfangBite : TwinfangThresh)) SetFollowUps(g, twins, TwinPresses);
     }
 
     // The first follow-up spends its own buff for the partner's; anything else just ends both.

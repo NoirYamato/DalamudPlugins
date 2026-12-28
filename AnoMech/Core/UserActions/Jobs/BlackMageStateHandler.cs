@@ -1,165 +1,203 @@
 using System;
+using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Native.Implementations;
+using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
 
 namespace AnoMech.Core.UserActions.Jobs;
 
-// Black Mage's elemental gauge — the Astral Fire / Umbral Ice state machine plus Umbral Hearts,
-// Astral Soul, the 15s Enochian countdown, and the Paradox marker.
-// A scalar ResourceGauge can't hold this. Polyglot stays in the JobActions data table (do not write it).
+// Black Mage's elemental gauge, which a scalar ResourceGauge can't hold: Astral Fire and Umbral Ice, Umbral Hearts, Astral Soul,
+// the Paradox marker, and Enochian with its countdown to the next Polyglot. An element lasts until something changes it; the
+// countdown is Enochian's alone. With it the two buffs that hang on the element, Thunderhead and Paradox's Firestarter.
+// Spending Polyglot stays in the JobActions data table.
+//
+// Adapted from Gauntlet (github.com/Lestoli/Gauntlet, AGPL-3.0), and replayed against the gauge of real pulls.
 internal sealed unsafe class BlackMageStateHandler : IUserActionHandler
 {
-    // Resolved (post-GetAdjustedActionId) ids. Fire/Blizzard resolve to Paradox while its marker is up,
-    // so the base ids only fire on the neutral/transition case. Fire II / Blizzard II upgrade to their
-    // High-* variants at level 82 — both handled.
+    // Resolved (post-GetAdjustedActionId) ids. Fire and Blizzard resolve to Paradox while its marker is up.
     private const uint Fire = 141, FireII = 147, HighFireII = 25794, FireIII = 152, FireIV = 3577;
     private const uint Blizzard = 142, BlizzardII = 25793, HighBlizzardII = 25795, BlizzardIII = 154, BlizzardIV = 3576;
     private const uint Freeze = 159, Flare = 162, FlareStar = 36989, Despair = 16505;
     private const uint UmbralSoul = 16506, Transpose = 149, Manafont = 158, Paradox = 25797;
+    private const uint Amplifier = 25796, Foul = 7422, LeyLines = 3573, Retrace = 36988;
+
+    private const ushort Thunderhead = 3870, Firestarter = 165, LeyLinesStatus = 737, CircleOfPower = 738;
+    private const float NoExpiry = 0f;
+
+    private const float PolyglotSeconds = 30f;
+    private const int MaxHearts = 3, MaxSouls = 6;
+    private const int TwoPolyglots = 80, ThreePolyglots = 98;
+
+    // The lines give the haste to whoever stands in them, again and again.
+    private const float LinesRadius = 3f, CircleEverySeconds = 3f, CircleSeconds = 5f;
+
+    private GaugeTimer enochian;
+    private Vector3 lines;
+    private float circleIn;
+
+    public void OnScenarioStart()
+    {
+        enochian.Stop();
+        circleIn = 0f;
+    }
 
     public void OnAction(ActionType actionType, uint actionId)
     {
         if (actionType != ActionType.Action) return;
-        if (PlayerJob.Current != JobId.BlackMage) return;
+        if (PlayerJob.Current != JobId.BlackMage || Plugin.Game?.Player is not { } player) return;
         using var edit = JobGaugeEdit.Begin();
         var jgm = edit.Gauge;
         if (jgm == null) return;
         var g = &jgm->BlackMage;
+        var before = Math.Sign(g->ElementStance);
 
         switch (actionId)
         {
-            // Fire I: neutral/ice -> Astral Fire I, already-fire -> +1 (cap 3); burns one Umbral Heart.
-            // VERIFY in-game: whether Fire I from Umbral Ice lands on AF1 (assumed here, per the brief)
-            // or instead drops to neutral (the "removes Umbral Ice" reading of the tooltip).
+            // From the other element these two only take it away.
             case Fire:
-                SetStance(g, g->ElementStance <= 0 ? (sbyte)1 : (sbyte)Math.Min(g->ElementStance + 1, 3));
                 ConsumeHearts(g, 1);
+                if (before < 0) LoseElement(g);
+                else SetStance(g, Math.Min(g->ElementStance + 1, 3));
+                break;
+            case Blizzard:
+                if (before > 0) LoseElement(g);
+                else SetStance(g, Math.Max(g->ElementStance - 1, -3));
                 break;
 
+            // The heart it would spend readies Paradox first.
             case FireII or HighFireII:
                 SetStance(g, 3);
                 ConsumeHearts(g, 1);
                 break;
-
             case FireIII or Despair:
                 SetStance(g, 3);
                 break;
-
             case Flare:
                 SetStance(g, 3);
-                ConsumeHearts(g, 3);   // Flare consumes all remaining (heart cap is 3)
+                ConsumeHearts(g, MaxHearts);
                 AddAstralSoul(g, 3);
                 break;
-
             case FireIV:
-                Refresh(g);
+                ConsumeHearts(g, 1);
                 AddAstralSoul(g, 1);
                 break;
-
             case FlareStar:
-                Refresh(g);
-                SetAstralSoul(g, 0);   // spends the full 6 stacks
+                g->AstralSoulStacks = 0;
                 break;
-
-            // Enhanced Manafont (level 84+): AF3 + 3 Umbral Hearts + Paradox.
             case Manafont:
                 SetStance(g, 3);
-                g->UmbralHearts = 3;
-                g->ParadoxActive = true;
-                break;
-
-            // Blizzard I: neutral/fire -> Umbral Ice I, already-ice -> +1 stack (cap -3).
-            // VERIFY in-game: whether Blizzard I from Astral Fire lands on UI1 (assumed) or drops to neutral.
-            case Blizzard:
-                SetStance(g, g->ElementStance >= 0 ? (sbyte)-1 : (sbyte)Math.Max(g->ElementStance - 1, -3));
-                TryArmParadox(g);
+                g->UmbralHearts = MaxHearts;
+                ReadyParadox(g);
+                player.AddStatus(Thunderhead, NoExpiry);
                 break;
 
             case BlizzardII or HighBlizzardII or BlizzardIII:
                 SetStance(g, -3);
-                TryArmParadox(g);
                 break;
-
             case BlizzardIV or Freeze:
-                Refresh(g);
-                g->UmbralHearts = 3;
-                TryArmParadox(g);
+                g->UmbralHearts = MaxHearts;
                 break;
-
             case UmbralSoul:
-                SetStance(g, (sbyte)Math.Max(g->ElementStance - 1, -3));
-                g->UmbralHearts = (byte)Math.Min(g->UmbralHearts + 1, 3);
-                TryArmParadox(g);
+                SetStance(g, Math.Max(g->ElementStance - 1, -3));
+                g->UmbralHearts = (byte)Math.Min(g->UmbralHearts + 1, MaxHearts);
                 break;
 
-            case Transpose:
-                if (g->ElementStance > 0) SetStance(g, -1);
-                else if (g->ElementStance < 0) SetStance(g, 1);
-                break;   // no-op at neutral
+            case Transpose when before != 0:
+                SetStance(g, -before);
+                break;
 
             case Paradox:
-                Refresh(g);
                 g->ParadoxActive = false;
+                if (before > 0) player.AddStatus(Firestarter, NoExpiry);
+                break;
+
+            case Amplifier:
+                AddPolyglot(g);
+                break;
+
+            case LeyLines or Retrace:
+                (lines, circleIn) = (player.Position, 0f);
                 break;
         }
+
+        var after = Math.Sign(g->ElementStance);
+        if (after != 0 && after != before) player.AddStatus(Thunderhead, NoExpiry);
     }
 
     public void OnTick(float deltaSeconds)
     {
         if (PlayerJob.Current != JobId.BlackMage) return;
+        TickLines(deltaSeconds);
+        if (!enochian.Running) return;
+        var ends = enochian.Ends(deltaSeconds);
+        var live = JobGaugeManager.Instance();
+        if (live == null || !ends && !enochian.Drifted(live->BlackMage.EnochianTimer)) return;
         using var edit = JobGaugeEdit.Begin();
-        var jgm = edit.Gauge;
-        if (jgm == null) return;
-        var g = &jgm->BlackMage;
-
-        if (g->EnochianTimer <= 0) return;
-        // Approximate: hold the stance indefinitely under Umbral Ice (Umbral Soul is the in-game refresh);
-        // only Astral Fire is drained here.
-        // VERIFY in-game: whether the Enochian countdown truly pauses under Umbral Ice.
-        if (g->ElementStance < 0) return;
-
-        g->EnochianTimer = (short)(g->EnochianTimer - deltaSeconds * 1000f);
-        if (g->EnochianTimer <= 0)
+        if (edit.Gauge == null) return;
+        var g = &edit.Gauge->BlackMage;
+        if (ends)
         {
-            g->EnochianTimer = 0;
-            g->ElementStance = 0;
-            g->UmbralHearts = 0;
-            g->EnochianActive = false;
-            g->ParadoxActive = false;
-            g->AstralSoulStacks = 0;
+            AddPolyglot(g);
+            enochian.Start(PolyglotSeconds);
         }
+        g->EnochianTimer = (short)enochian.Ms;
     }
 
-    // Enter/maintain an aspect: set the stance, (re)grant Enochian and reset the 15s countdown.
-    private static void SetStance(BlackMageGauge* g, sbyte stance)
+    private void TickLines(float deltaSeconds)
     {
-        g->ElementStance = stance;
+        if (Plugin.Game?.Player is not { } player) return;
+        if (!player.HasStatus(LeyLinesStatus))
+        {
+            player.RemoveStatus(CircleOfPower);
+            return;
+        }
+        circleIn -= deltaSeconds;
+        if (circleIn > 0f) return;
+        circleIn += CircleEverySeconds;
+        if (player.Position.FlatDistance(lines) <= LinesRadius) player.AddStatus(CircleOfPower, CircleSeconds);
+    }
+
+    // Leaving Astral Fire III, or Umbral Ice III with all three Umbral Hearts, for the other element readies Paradox. Astral
+    // Soul goes with Astral Fire.
+    private void SetStance(BlackMageGauge* g, int stance)
+    {
+        if (g->ElementStance == 3 && stance < 0 || g->ElementStance == -3 && g->UmbralHearts == MaxHearts && stance > 0) ReadyParadox(g);
+        if (stance < 0) g->AstralSoulStacks = 0;
+        g->ElementStance = (sbyte)stance;
+        if (g->EnochianActive) return;
         g->EnochianActive = true;
-        g->EnochianTimer = 15000;
+        enochian.Start(PolyglotSeconds);
+        g->EnochianTimer = (short)enochian.Ms;
     }
 
-    // In-stance cast that keeps the current aspect but refreshes its timer.
-    private static void Refresh(BlackMageGauge* g) => g->EnochianTimer = 15000;
-
-    private static void ConsumeHearts(BlackMageGauge* g, int n)
-        => g->UmbralHearts = (byte)Math.Max(g->UmbralHearts - n, 0);
-
-    private static void SetAstralSoul(BlackMageGauge* g, int stacks)
-        => g->AstralSoulStacks = Math.Clamp(stacks, 0, 6);
-
-    private static void AddAstralSoul(BlackMageGauge* g, int delta)
-        => SetAstralSoul(g, g->AstralSoulStacks + delta);
-
-    // Fire/Blizzard swap to Paradox once its gauge marker is armed. The marker is granted on reaching
-    // Umbral Ice III with 3 Umbral Hearts (plus directly by Manafont); it persists — carried into Astral
-    // Fire — until Paradox is cast.
-    // VERIFY in-game: exact grant condition. The brief also lists an "AF3 with Enochian" source, but a
-    // blanket Astral-Fire check would spuriously re-arm Paradox on every Fire IV / Firestarter Fire III,
-    // so the fire-side source is modelled solely as Manafont's explicit grant.
-    private static void TryArmParadox(BlackMageGauge* g)
+    private void LoseElement(BlackMageGauge* g)
     {
-        if (g->ElementStance == -3 && g->UmbralHearts == 3)
-            g->ParadoxActive = true;
+        enochian.Stop();
+        g->ElementStance = 0;
+        g->UmbralHearts = 0;
+        g->AstralSoulStacks = 0;
+        g->EnochianTimer = 0;
+        g->EnochianActive = false;
+        g->ParadoxActive = false;
+    }
+
+    private static void ConsumeHearts(BlackMageGauge* g, int count) => g->UmbralHearts = (byte)Math.Max(g->UmbralHearts - count, 0);
+
+    private static void AddAstralSoul(BlackMageGauge* g, int count)
+    {
+        if (ActionLevel.PlayerHas(FlareStar)) g->AstralSoulStacks = Math.Min(g->AstralSoulStacks + count, MaxSouls);
+    }
+
+    private static void ReadyParadox(BlackMageGauge* g)
+    {
+        if (ActionLevel.PlayerHas(Paradox)) g->ParadoxActive = true;
+    }
+
+    private static void AddPolyglot(BlackMageGauge* g)
+    {
+        var most = !ActionLevel.PlayerHas(Foul) ? 0 : ActionLevel.OfPlayer < TwoPolyglots ? 1 : ActionLevel.OfPlayer < ThreePolyglots ? 2 : 3;
+        g->PolyglotStacks = (byte)Math.Min(g->PolyglotStacks + 1, most);
     }
 }

@@ -44,7 +44,13 @@ internal sealed class GameData : IGameData
             row.TargetArea,
             row.IsPlayerAction,
             row.ClassJobLevel,
-            row.ClassJobCategory.RowId);
+            row.ClassJobCategory.RowId)
+        {
+            ComboFrom = row.ActionCombo.RowId,
+            PreservesCombo = row.PreservesCombo,
+            CostType = (byte)row.PrimaryCostType,
+            Cost = row.PrimaryCostValue,
+        };
     }
 
     public KnockbackRow? Knockback(uint knockbackId)
