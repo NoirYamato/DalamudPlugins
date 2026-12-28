@@ -7,13 +7,13 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 |--------|----|:------:|------|
 | Slice | 24373 | ✅ | Soul +10 |
 | Waxing Slice | 24374 | ✅ | combo, Soul +10 |
-| Shadow of Death | 24378 | ⚠️ | Soul +10 unconditional; sheet grants it only on target KO → should be 0 on a normal cast |
+| Shadow of Death | 24378 | ✅ | no Soul: its sheet's +10 is for a kill |
 | Harpe | 24386 | ✅ | Soul +10; consumes Enhanced Harpe |
 | Hell's Ingress | 24401 | ✅ | Enhanced Harpe + Threshold |
 | Hell's Egress | 24402 | ✅ | Enhanced Harpe + Threshold |
 | Spinning Scythe | 24376 | ✅ | Soul +10 |
 | Infernal Slice | 24375 | ✅ | combo, Soul +10 |
-| Whorl of Death | 24379 | ⚠️ | same KO-gated Soul as Shadow of Death |
+| Whorl of Death | 24379 | ✅ | as Shadow of Death |
 | Arcane Crest | 24404 | ➖ | barrier/heal, gates nothing |
 | Nightmare Scythe | 24377 | ✅ | combo, Soul +10 |
 | Blood Stalk | 24389 | ✅ | Soul Reaver; −50 Soul (CostGauges) |
@@ -25,10 +25,10 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Guillotine | 24384 | ✅ | Shroud +10; consumes Soul Reaver |
 | Unveiled Gibbet | 24390 | ✅ | Soul Reaver; −50 Soul (Blood Stalk swap) |
 | Unveiled Gallows | 24391 | ✅ | Soul Reaver; −50 Soul |
-| Arcane Circle | 24405 | ⚠️ | missing Circle of Sacrifice self-grant + Immortal Sacrifice generation |
+| Arcane Circle | 24405 | ✅ | Circle of Sacrifice + Bloodsown Circle; two seconds later Immortal Sacrifice, a stack for each member alive |
 | Regress | 24403 | ✅ | consumes Threshold |
 | Gluttony | 24393 | ✅ | Executioner (2 stk); −50 Soul |
-| Enshroud | 24394 | ✅ | Enshrouded + Oblatio; +5 Lemure Shroud; −50 Shroud |
+| Enshroud | 24394 | ✅ | Enshrouded + Oblatio; +5 Lemure Shroud and the 30s on the gauge; −50 Shroud, none under Ideal Host |
 | Void Reaping | 24395 | ✅ | Enhanced Cross Reaping; Void Shroud +1; −1 Lemure |
 | Cross Reaping | 24396 | ✅ | Enhanced Void Reaping; Void Shroud +1; −1 Lemure |
 | Grim Reaping | 24397 | ✅ | Void Shroud +1; −1 Lemure (no Enhanced status) |
@@ -36,8 +36,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Harvest Moon | 24388 | ✅ | Soul +10; consumes Soulsow |
 | Lemure's Slice | 24399 | ✅ | −2 Void Shroud (CostGauges) |
 | Lemure's Scythe | 24400 | ✅ | −2 Void Shroud (CostGauges) |
-| Plentiful Harvest | 24385 | ⚠️ | Ideal Host + Perfectio Occulta correct, but native gate (Immortal Sacrifice) never produced solo → unreachable in-sim |
-| Communio | 24398 | ✅ | Perfectio Parata; clears Enshrouded + Perfectio Occulta |
+| Plentiful Harvest | 24385 | ✅ | Ideal Host (3905, the next Enshroud free) + Perfectio Occulta; takes every Immortal Sacrifice |
+| Communio | 24398 | ✅ | Perfectio Occulta → Perfectio Parata; ends the Enshroud with what is left of both Shrouds |
 | Sacrificium | 36969 | ✅ | consumes Oblatio |
 | Executioner's Gibbet | 36970 | ✅ | Shroud +10, +Enhanced Gallows; −1 Executioner |
 | Executioner's Gallows | 36971 | ✅ | Shroud +10, +Enhanced Gibbet; −1 Executioner |
@@ -48,7 +48,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Trait | Status | Note |
 |-------|:------:|------|
 | Void Soul | ✅ | Void/Cross/Grim Reaping each grant +1 Void Shroud. |
-| Enhanced Arcane Circle | ⚠️ | Immortal Sacrifice generation (Plentiful Harvest gate) not produced solo |
+| Enhanced Arcane Circle | ✅ | Every living member adds a stack: the bots act all the time. |
 
 ## Role actions
 Second Wind, Leg Sweep, Bloodbath, Feint, Arm's Length, True North — all ➖.

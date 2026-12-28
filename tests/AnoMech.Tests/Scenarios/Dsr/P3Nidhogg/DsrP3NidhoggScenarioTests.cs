@@ -346,7 +346,8 @@ public class DsrP3NidhoggScenarioTests
     // With "Require tank mitigation", which only holds a human tank to it.
     [TestCase(false, new uint[0])]
     [TestCase(false, new[] { Rampart })]
-    [TestCase(true, new[] { Rampart, Sentinel })]
+    [TestCase(false, new[] { Rampart, Sentinel })]
+    [TestCase(true, new[] { Rampart, Sentinel, HolySheltron })]
     [TestCase(true, new[] { HallowedGround })]
     [TestCase(true, new uint[0], JobId.WhiteMage)]
     public void AHumanTankNeedsHalfOfASoulTetherMitigatedOnATanksJob(bool lives, uint[] pressed, JobId? job = null)
@@ -635,7 +636,7 @@ public class DsrP3NidhoggScenarioTests
             UserActionsEnabled = mitigationChecks,
         });
 
-    private const uint HallowedGround = 30, Holmgang = 43, Rampart = 7531, Sentinel = 17;
+    private const uint HallowedGround = 30, Holmgang = 43, Rampart = 7531, Sentinel = 17, HolySheltron = 25746;
     private static readonly Vector3 NorthOfHim = new(4f, 0f, -10f);
 
     private static void Press(ScenarioProbe p, uint actionId)

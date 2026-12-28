@@ -15,8 +15,8 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Shield Lob | 24 | ➖ | Ranged enmity. |
 | Rage of Halone | 21 | ➖ | Combo finisher; no self-status. |
 | Spirits Within | 29 | ➖ | MP restore. |
-| Sheltron | 3542 | ✅ | Spends 50 Oath (generic cost pass). |
-| Sentinel | 17 | ➖ | Mitigation. |
+| Sheltron | 3542 | ✅ | Spends 50 Oath (generic cost pass); 4s in a duty below level 74. |
+| Sentinel | 17 | ✅ | Mitigation; what a duty below level 92 gives. |
 | Prominence | 16457 | ✅ | Divine Might (2673), Combo-gated on Total Eclipse→Prominence. |
 | Cover | 27 | ✅ | Spends 50 Oath (generic cost pass). |
 | Circle of Scorn | 23 | ➖ | AoE + DoT on enemies. |
@@ -26,7 +26,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Divine Veil | 3540 | ➖ | Party barrier + heal. |
 | Clemency | 3541 | ➖ | Heal. |
 | Royal Authority | 3539 | ✅ | Atonement Ready (1902) + Divine Might (2673), Combo-gated on Riot Blade→Royal Authority. |
-| Intervention | 7382 | ✅ | Spends 50 Oath (generic cost pass). |
+| Intervention | 7382 | ✅ | Spends 50 Oath (generic cost pass); the older 6s in a duty below level 82. |
 | Holy Spirit | 7384 | ⚠️ | Consumes Divine Might and a Requiescat stack in one cast; should consume Divine Might alone. |
 | Intervene | 16461 | ➖ | Gap closer, native charges. |
 | Requiescat | 7383 | ✅ | Requiescat (1368, 4 stk) + Confiteor Ready (3019). |
@@ -36,12 +36,12 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Supplication | 36918 | ✅ | Consumes Supplication Ready (3827) + grants Sepulchre Ready (3828). |
 | Sepulchre | 36919 | ✅ | Consumes Sepulchre Ready (3828); ends chain. |
 | Confiteor | 16459 | ✅ | Consumes Confiteor Ready (3019) + Requiescat stack; sets route step 1. |
-| Holy Sheltron | 25746 | ✅ | Spends 50 Oath (generic cost pass). |
+| Holy Sheltron | 25746 | ✅ | Spends 50 Oath (generic cost pass); Sheltron in a duty below level 82. |
 | Expiacion | 25747 | ➖ | AoE + MP. |
 | Blade of Faith | 25748 | ✅ | Consumes Requiescat stack; route step 2. |
 | Blade of Truth | 25749 | ✅ | Consumes Requiescat stack; route step 3. |
 | Blade of Valor | 25750 | ✅ | Blade of Honor Ready (3831) + consumes Requiescat stack; resets route. |
-| Guardian | 36920 | ➖ | Mitigation. |
+| Guardian | 36920 | ✅ | Mitigation; Sentinel in a duty below level 92. |
 | Imperator | 36921 | ✅ | Requiescat upgrade: Requiescat (1368, 4 stk) + Confiteor Ready (3019). |
 | Blade of Honor | 36922 | ✅ | Consumes Blade of Honor Ready (3831). |
 

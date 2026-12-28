@@ -280,6 +280,14 @@ change:
   (`HeldByLimitBreak`, `HoldForLimitBreak`) that `SimPartyNpc`, `SimPlayer`, `ScenarioSession` and multiplayer's
   `PacketRecorder` and `MultiplayerManager.Acted.cs` read, and the lock in what `LimitBreakHandler` and
   `ActionEffectHandler` send;
+- the player's own actions (`guide/own-actions.md`): in `Core/UserActions/`, `ActionLock.cs`, `ActionLevel.cs`,
+  `SyncedTankCooldowns.cs`, `GaugeTimer.cs`, `Jobs/ReaperStateHandler.cs` and `Jobs/WarriorStateHandler.cs`; upstream's
+  `Jobs/BlackMageStateHandler.cs`, `Jobs/SummonerStateHandler.cs` and `Jobs/SamuraiStateHandler.cs` rewritten in place (on a
+  conflict keep ours and check the replays); the Codas and Apex Arrow in its `Jobs/BardStateHandler.cs`; rows of its
+  `JobActions.cs`, whose costs, like its `PlayerCombo.cs`' prerequisites and its `CastTimeHandler.cs`' cast times, now come
+  from `ActionRow` (`ComboFrom`, `CostType`, `Cost`) so that tests can run them; the level 70 to 90 cooldowns in its
+  `Mitigation.cs`; and the pages in its `docs/`. In its test support, `FakeLocalPlayerInput.Execute` and an `ObjectTable` that
+  knows nobody;
 - the pull-log reports (`guide/pull-logs.md`, `guide/pull-logs-tea.md`,
   `guide/pull-logs-ucob.md`): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
   UCoB, that check their values, UNVERIFIED or settled, against the user's ACT logs, and the ACT log parser they read

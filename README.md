@@ -136,6 +136,8 @@ Thanks for contributors:
 AnoMech leans heavily on the work of other Dalamud plugins. Huge thanks to their authors!  
 Without them, the following would not be possible:
 
+NoirMech's own actions take from three other forks of AnoMech, all AGPL-3.0: the Black Mage and Summoner gauges are adapted from [Gauntlet](https://github.com/Lestoli/Gauntlet), the animation locks came from [SimGym](https://github.com/K1r0h/SimGym), and several job fixes were found through it and [AsuMech](https://github.com/Asunnya/AsuMech).
+
 AnoMech's zone changes are built on **Hyperborea**, which served as the baseline for loading a solo duty arena.                                                                                                                                                                                   
 [Evernow](https://github.com/Evernow) has since improved that code and made it safer to use.                                                                                                                                                                                                      
 

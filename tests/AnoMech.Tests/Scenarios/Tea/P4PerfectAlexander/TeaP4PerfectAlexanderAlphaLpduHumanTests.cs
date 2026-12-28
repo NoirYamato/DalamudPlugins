@@ -257,17 +257,13 @@ public class TeaP4PerfectAlexanderAlphaLpduHumanTests
         => Loses(null, new TeaP4HumanStance { Cooldowns = [] }, (who, _, _) =>
             [Died(who, P4ActionId.CapitalPunishmentHit, TeaP4Busters.CapitalPunishmentWithoutMitigation, TheFirstHit)], seatOf: _ => MainTank);
 
-    private static IEnumerable<TestCaseData> OneCooldownAlone()
-    {
-        yield return new TestCaseData(JobId.DarkKnight, TopP6HumanMitigation.TheBlackestNight).SetName("{m}(a dark knight's The Blackest Night)");
-        yield return new TestCaseData(JobId.Warrior, TopP6HumanMitigation.Bloodwhetting).SetName("{m}(a warrior's Bloodwhetting)");
-    }
-
-    // Pressed as the bar ends on screen, its shield holds the first hit and is spent by it, and the rest is short of the second.
-    [TestCaseSource(nameof(OneCooldownAlone))]
-    public void AMainTankWithOneShortCooldownDiesAloneAtTheSecondHit(JobId job, uint cooldown)
+    // Pressed as the bar ends on screen: The Blackest Night's shield holds the first hit and is spent by it, and what level 80
+    // leaves of Bloodwhetting is short of the first.
+    [TestCase(JobId.DarkKnight, TopP6HumanMitigation.TheBlackestNight, TheSecondHit)]
+    [TestCase(JobId.Warrior, TopP6HumanMitigation.Bloodwhetting, TheFirstHit)]
+    public void AMainTankWithOneShortCooldownDiesAlone(JobId job, uint cooldown, float hit)
         => Loses(null, new TeaP4HumanStance { Cooldowns = [cooldown] }, (who, _, _) =>
-            [Died(who, P4ActionId.CapitalPunishmentHit, TeaP4Busters.CapitalPunishmentWithoutMitigation, TheSecondHit)], seatOf: _ => MainTank, job: job);
+            [Died(who, P4ActionId.CapitalPunishmentHit, TeaP4Busters.CapitalPunishmentWithoutMitigation, hit)], seatOf: _ => MainTank, job: job);
 
     [Test]
     public void AnOffTankProvokingAfterTheFirstHitThatNeverStepsBackLeavesTheMainTankInOrdainedPunishment()

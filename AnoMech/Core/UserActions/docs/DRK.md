@@ -14,7 +14,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Souleater | 3632 | ✅ | +20 Blood (combo). |
 | Flood of Darkness | 16466 | ✅ | Darkside (751). |
 | Blood Weapon | 3625 | ⚠️ | Sub-Lv68, natively upgraded to Delirium; Blood Weapon status blood-gen not modelled. |
-| Shadow Wall | 3636 | ➖ | Mitigation. |
+| Shadow Wall | 3636 | ✅ | Mitigation; what a duty below level 92 gives. |
 | Stalwart Soul | 16468 | ✅ | +20 Blood (combo). |
 | Edge of Darkness | 16467 | ✅ | Darkside (751); consumes Dark Arts. |
 | Dark Mind | 3634 | ➖ | Mitigation. |
@@ -34,7 +34,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Oblation | 25754 | ➖ | Mitigation. |
 | Salt and Darkness | 25755 | ➖ | |
 | Shadowbringer | 25757 | ➖ | Under-Darkside gate rides Darkside status (set). |
-| Shadowed Vigil | 36927 | ➖ | Mitigation. |
+| Shadowed Vigil | 36927 | ✅ | Mitigation; Shadow Wall in a duty below level 92. |
 | Scarlet Delirium | 36928 | ✅ | Consumes Delirium stack; route step +1 (DrkDeliriumStep). |
 | Comeuppance | 36929 | ✅ | Route step 1→2. |
 | Torcleaver | 36930 | ✅ | Ends route (step −2). |

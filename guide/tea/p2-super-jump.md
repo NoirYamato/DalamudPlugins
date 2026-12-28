@@ -24,8 +24,8 @@
   `Mitigation.Effective`'s terms). The mitigation is asked through `TeaParty.ShortOfMitigation`, as Missile Command's
   mines ask theirs, only with "Require tank mitigation" and "Resolve your own actions" on, as the Gauntlet asks Cosmo
   Dive's and P1 Drainage's: a tank seat's
-  human on another job, a bot and a debug-driven player pass. Rampart up as the bar ends is enough, Camouflage or
-  Oblation alone is not, and Heart of Corundum is while its Clarity is up. A tank under its invulnerability is spared
+  human on another job, a bot and a debug-driven player pass. Rampart up as the bar ends is enough; Camouflage,
+  Oblation, or what level 80 leaves of Heart of Corundum and Bloodwhetting alone is not. A tank under its invulnerability is spared
   all three and still counts as one of the two. With its target dead by then it decides nothing: its hit still shows
   round where that target fell, and kills nobody. The deaths are dealt through `Verdicts`, so godmode hears of each
   once; its damage shows a second after the bar's end (UNVERIFIED).

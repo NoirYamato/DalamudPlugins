@@ -72,5 +72,5 @@ The part `Alpha`, on its own clock t = P - 56.84, to 74.96 (`FateCalibrationAlph
   dies of what: an Assault in the Shared Sentence's clump or the Shared Sentence in the Assaults', a nothing or the
   defamation left on its uptime spot, the defamation on the party's point or before another clone, an Assault on the
   other side, a walk in under #2 Motion that stays, each order broken, an off tank that never steps back or steps back
-  3 s late, a tank that presses nothing, a main tank with one short cooldown (at the second hit), an off tank
+  3 s late, a tank that presses nothing, a main tank with one short cooldown, an off tank
   Provoking after the first hit and never stepping back, a non-tank on the main tank.

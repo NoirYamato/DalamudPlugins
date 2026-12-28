@@ -5,9 +5,9 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 ## Actions
 | Action | ID | Status | Note |
 |--------|----|:------:|------|
-| Blizzard | 142 | ✅ | |
-| Fire | 141 | ✅ | Astral Fire + 40% Firestarter + consumes an Umbral Heart |
-| Transpose | 149 | ✅ | |
+| Blizzard | 142 | ✅ | Umbral Ice +1; from Astral Fire only ends it |
+| Fire | 141 | ✅ | Astral Fire +1, from Umbral Ice only ends it; 40% Firestarter; consumes an Umbral Heart |
+| Transpose | 149 | ✅ | Astral Fire ↔ Umbral Ice at one stack; Thunderhead |
 | Thunder | 144 | ✅ | |
 | Blizzard II | 146 | ✅ | |
 | Scathe | 156 | ➖ | |
@@ -34,7 +34,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | High Fire II | 25794 | ✅ | |
 | High Blizzard II | 25795 | ✅ | |
 | Amplifier | 25796 | ✅ | +1 Polyglot |
-| Paradox | 25797 | ⚠️ | marker consume + native Fire/Blizzard→Paradox swap handled; the Astral-Fire Firestarter grant is not applied |
+| Paradox | 25797 | ✅ | marker consume; Firestarter under Astral Fire; native Fire/Blizzard→Paradox swap |
 | High Thunder | 36986 | ✅ | |
 | High Thunder II | 36987 | ✅ | |
 | Retrace | 36988 | ➖ | |
@@ -47,6 +47,6 @@ All BLM traits are potency bumps, native action upgrades/swaps, or gauge mechani
 Addle, Sleep, Lucid Dreaming, Surecast — ➖. Swiftcast ✅ (167 → next spell instant).
 
 ## Not simulated
-- **Paradox Firestarter** — Paradox's "Astral Fire Bonus: grants Firestarter" is not applied (only the marker consume + native button-swap are).
-- **Polyglot passive regen** — modelled as an always-on +1/30s; real generation requires active Enochian under Astral Fire/Umbral Ice.
-- **Elemental-gauge encoding unverified in-game** — Fire/Blizzard stance transitions from the opposite aspect, the Paradox arm condition, and whether the Umbral-Ice Enochian timer pauses are approximations pending in-game confirmation.
+- **Fire from Umbral Ice and Blizzard from Astral Fire** follow their tooltips (the element only ends); UNVERIFIED, no replayed pull presses them so.
+
+An element lasts until something changes it. Enochian's 30 s countdown runs beside it and gives a Polyglot each time, at the cap too. Leaving Astral Fire III, or Umbral Ice III with three Umbral Hearts, readies Paradox. The gauge is replayed against a real pull's in `JobReplayTests`.

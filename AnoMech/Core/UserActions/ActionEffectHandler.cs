@@ -13,9 +13,18 @@ namespace AnoMech.Core.UserActions;
 // sees actual, once-per-execution calls.
 internal sealed unsafe class ActionEffectHandler : IUserActionHandler
 {
+    // The action whose cast bar runs, 0 for none.
+    private uint castAction;
+
+    public void OnScenarioStart() => castAction = 0;
+    public void OnCastStart(ActionType actionType, uint actionId) => castAction = actionType == ActionType.Action ? actionId : 0;
+    public void OnCastInterrupted(ActionType actionType, uint actionId) => castAction = 0;
+
     public void OnAction(ActionType actionType, uint actionId)
     {
         if (actionType != ActionType.Action) return;
+        var cast = actionId == castAction;
+        if (cast) castAction = 0;
         var role = PlayerCombo.RoleOf(actionId);
 
         var player = BattleCharaProxy.LocalPlayer;
@@ -24,14 +33,16 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
         if (am == null) return;
         // SourceSequence makes the client treat it as that action resolving, and take its animation lock.
         var target = DeliveryTarget(player);
+        var running = am->AnimationLock;
         player.ReceiveActionEffect(new ActionEffectData(
-            actionId, ActionType.Action, LimitBreakLock.Seconds(actionId) ?? 0f, (ushort)actionId, 0, 0, player.Rotation, player.Position,
+            actionId, ActionType.Action, ActionLock.InTheEffect(actionId, cast), (ushort)actionId, 0, 0, player.Rotation, player.Position,
             AnimationTarget: target,
             // Every action lands so its hit plays on the target; a combo step also carries its marker.
             Targets: [role == ComboRole.None
                 ? new ActionEffectTarget(target)
                 : new ActionEffectTarget(target, [ActionEffectEntry.ActionMarker(actionId, role == ComboRole.Continuation)])],
             SourceSequence: am->LastUsedActionSequence));
+        if (cast) am->AnimationLock = ActionLock.AfterCastBar(actionId, running);
     }
 
     // The player's target, as the server delivers it; the player itself when the target isn't a

@@ -22,11 +22,14 @@ public sealed unsafe class UserActions : IUserActions
     // when it starts). In order: ResetHandler first so every other handler's OnScenarioStart lands on
     // the reset; CastTimeHandler before JobActionHandler, which clears the statuses it checks; and
     // JobActionHandler and the state handlers before ActionEffectHandler so their combo-gated logic reads the
-    // pre-advance combo state.
+    // pre-advance combo state. Warrior's, Reaper's and Bard's before JobActionHandler, which spends what they ask for.
     private readonly List<IUserActionHandler> handlers =
     [
         new ResetHandler(),
         new CastTimeHandler(),
+        new WarriorStateHandler(),
+        new ReaperStateHandler(),
+        new BardStateHandler(),
         new JobActionHandler(),
         new LimitBreakHandler(),
         new SamuraiStateHandler(),
@@ -38,7 +41,6 @@ public sealed unsafe class UserActions : IUserActions
         new DancerStateHandler(),
         new ViperStateHandler(),
         new NinjaStateHandler(),
-        new BardStateHandler(),
         new ActionEffectHandler(),
         new TimedGaugeHandler(),
         new CastInterruptHandler(),

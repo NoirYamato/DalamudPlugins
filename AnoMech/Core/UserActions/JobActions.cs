@@ -250,7 +250,6 @@ internal static unsafe class JobActions
         new(JobId.Gunbreaker, GnbComboStep, 30f, decay: true),    // Gnashing Fang combo: resets to 0 after 30s (no visual timer field)
         new(JobId.Paladin, PldConfiteorStep, 30f, decay: true), // Confiteor route: safety reset if abandoned mid-combo
         new(JobId.DarkKnight, DrkDeliriumStep, 30f, decay: true),  // Scarlet Delirium route: safety reset if abandoned mid-combo
-        new(JobId.BlackMage, BlmPolyglot, 30f, decay: false),     // Polyglot: +1/30s (real gen needs active Enochian; approximated as always-on in-sim)
     ];
 
     public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533;
@@ -323,7 +322,7 @@ internal static unsafe class JobActions
         [7388]  = [TargetStatus(1457, 30f), TargetStatus(2108, 15f)],   // Shake It Off (+ Over Time)
         [3551]  = [Status(2678, 8f), Status(2679, 4f), Status(2680, 20f)],   // Raw Intuition → Bloodwhetting + Stem the Flow + Stem the Tide
         [25751] = [Status(2678, 8f), Status(2679, 4f), Status(2680, 20f)],   // Bloodwhetting
-        [16464] = [TargetStatus(1858, 8f), Status(2679, 4f), Status(2680, 20f)],   // Nascent Flash → Nascent Glint on the target
+        [16464] = [Status(1857, 8f), TargetStatus(1858, 8f), TargetStatus(2679, 4f), TargetStatus(2680, 20f)],   // Nascent Flash → Nascent Glint, Stem the Flow and the Tide on the target
 
         // DRK
         [3632]  = [Combo(Gauge(DrkBlood, 20))],   // Souleater
@@ -384,8 +383,6 @@ internal static unsafe class JobActions
         [24375] = [Combo(Gauge(RprSoul, 10))],   // Infernal Slice
         [24376] = [Gauge(RprSoul, 10)],          // Spinning Scythe
         [24377] = [Combo(Gauge(RprSoul, 10))],   // Nightmare Scythe
-        [24378] = [Gauge(RprSoul, 10)],          // Shadow of Death
-        [24379] = [Gauge(RprSoul, 10)],          // Whorl of Death
         [24380] = [Gauge(RprSoul, 50)],          // Soul Slice
         [24381] = [Gauge(RprSoul, 50)],          // Soul Scythe
         [24386] = [Gauge(RprSoul, 10)],          // Harpe
@@ -404,9 +401,8 @@ internal static unsafe class JobActions
         [24393] = [Status(3858, 30f, 2)],                  // Gluttony → Executioner (2 stk)
         [24387] = [Status(2594, 0f)],                      // Soulsow (no-expiry)
         [24401] = [Status(2845, 10f), Status(2595, 10f)], [24402] = [Status(2845, 10f), Status(2595, 10f)], // Ingress/Egress → Enhanced Harpe + Threshold
-        [24385] = [Status(3905, 30f), Status(3859, 30f)],  // Plentiful Harvest → Ideal Host + Perfectio Occulta
-        [24398] = [Status(3860, 30f)],                     // Communio → Perfectio Parata
-        [24405] = [Status(2599, 20f), Status(2601, 6f)],   // Arcane Circle + Bloodsown Circle
+        [24385] = [Status(3905, 30f), Unlocks(36973, Status(3859, 30f))],  // Plentiful Harvest → Ideal Host + Perfectio Occulta
+        [24405] = [TargetStatus(2599, 20f), Unlocks(24385, TargetStatus(2600, 5f), Status(2972, 6f))],   // Arcane Circle + Circle of Sacrifice + Bloodsown Circle
 
         // SAM — Kenki only; Sen is a flag set, handled elsewhere if ever
         [36963] = [Gauge(SamKenki, 5)],          // Gyofu (upgrades from Hakaze)
@@ -419,10 +415,12 @@ internal static unsafe class JobActions
         [7484]  = [Combo(Gauge(SamKenki, 10), Status(1298, 40f))],  // Mangetsu (+ Fugetsu)
         [7485]  = [Combo(Gauge(SamKenki, 10), Status(1299, 40f))],  // Oka (+ Fuka)
         [7486]  = [Gauge(SamKenki, 10)],         // Enpi
-        [16482] = [Gauge(SamKenki, 50), Status(2959, 30f), Status(3855, 30f)], // Ikishoten (+ Ogi Namikiri Ready + Zanshin Ready)
+        [16482] = [Gauge(SamKenki, 50), Unlocks(25781, Status(2959, 30f)), Unlocks(36964, Status(3855, 30f))], // Ikishoten (+ Ogi Namikiri Ready + Zanshin Ready)
         [7493]  = [Status(1236, 15f)],           // Hissatsu: Yaten → Enhanced Enpi
-        [7499]  = [Status(1233, 20f, 3), Status(3856, 30f)], // Meikyo Shisui (3 stk) + Tendo
-        [7488]  = [Status(3852, 30f), Gauge(SamMeditation, 1)], [7487] = [Status(3852, 30f), Gauge(SamMeditation, 1)], [36965] = [Status(3852, 30f), Gauge(SamMeditation, 1)], [36966] = [Status(3852, 30f), Gauge(SamMeditation, 1)], // iaijutsu → Tsubame-gaeshi Ready + Meditation
+        [7499]  = [Status(1233, 20f, 3), Unlocks(36966, Status(3856, 30f))], // Meikyo Shisui (3 stk) + Tendo
+        // Tenka Goken, Midare Setsugekka, Tendo Goken, Tendo Setsugekka → Tsubame-gaeshi, a status for each, + Meditation
+        [7488]  = [Unlocks(16483, Status(3852, 30f)), Gauge(SamMeditation, 1)], [7487]  = [Unlocks(16483, Status(4216, 30f)), Gauge(SamMeditation, 1)],
+        [36965] = [Status(4217, 30f), Gauge(SamMeditation, 1)],                 [36966] = [Status(4218, 30f), Gauge(SamMeditation, 1)],
         [7489]  = [Gauge(SamMeditation, 1)], [25781] = [Gauge(SamMeditation, 1)], // Higanbana / Ogi Namikiri → +1 Meditation
 
         // MCH — max-level (Heated) ids; combo prereqs upgrade, resolved via PlayerCombo
@@ -537,7 +535,7 @@ internal static unsafe class JobActions
         [17]    = [Status(3829, 15f), Status(3830, 15f)], [36920] = [Status(3829, 15f), Status(3830, 15f)],   // Sentinel / Guardian → Guardian + Guardian's Will
         [22]    = [Status(77, 10f)],                         // Bulwark
         [3540]  = [TargetStatus(1362, 30f)],                 // Divine Veil
-        [7382]  = [TargetStatus(1174, 8f)],                  // Intervention
+        [7382]  = [TargetStatus(1174, 8f), TargetStatus(2675, 4f), TargetStatus(2676, 12f)],   // Intervention + Knight's Resolve + Knight's Benediction
         [7385]  = [Status(1175, 18f)],                       // Passage of Arms
         [3542]  = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Sheltron → Holy Sheltron + Knight's Resolve + Knight's Benediction
         [25746] = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Holy Sheltron
@@ -565,9 +563,8 @@ internal static unsafe class JobActions
         [7407]  = [EnemyStatus(1201, 45f), Random(0.35f, Status(3861, 30f))],   // Stormbite (+ Hawk's Eye 35%)
         [100]   = [EnemyStatus(124, 45f)], [113] = [EnemyStatus(129, 45f)],      // Venomous Bite / Windbite
         [25783] = [Random(0.35f, Status(3861, 30f))],                            // Ladonsbite → Hawk's Eye (35%)
-        [107]   = [Status(1407, 10f), Status(3862, 30f)], // Barrage → Barrage + Resonant Arrow Ready
-        [16496] = [Status(2692, 10f)],                    // Apex Arrow → Blast Arrow Ready
-        [25785] = [Status(2722, 20f), Status(3863, 30f)], // Radiant Finale → Radiant Finale + Radiant Encore Ready
+        [107]   = [Status(128, 10f), Unlocks(36976, Status(3862, 30f))], // Barrage → Barrage + Resonant Arrow Ready
+        [25785] = [Status(2722, 20f), TargetStatus(2964, 20f), Unlocks(36977, Status(3863, 30f))], // Radiant Finale → Radiant Finale, the party's too + Radiant Encore Ready
         [101]   = [Status(125, 20f)],                     // Raging Strikes
         [118]   = [Status(141, 20f)],                     // Battle Voice
         [114]   = [Status(2217, 45f)],                    // Mage's Ballad
@@ -575,11 +572,8 @@ internal static unsafe class JobActions
         [3559]  = [Status(2216, 45f)],                    // the Wanderer's Minuet
 
         // BLM
-        [141]  = [Random(0.4f, Status(165, 30f)), Status(3870, 30f)],   // Fire → Firestarter (40%) + Thunderhead (stance entry)
+        [141]  = [Random(0.4f, Status(165, 0f))],   // Fire → Firestarter (40%)
         [3573] = [Status(737, 20f)],   // Ley Lines
-        [158]  = [Status(3870, 30f)],  // Manafont → Thunderhead
-        [142]  = [Status(3870, 30f)], [149]  = [Status(3870, 30f)], [152] = [Status(3870, 30f)], [154] = [Status(3870, 30f)], // Blizzard / Transpose / Fire III / Blizzard III → Thunderhead (stance entry)
-        [25796] = [Gauge(BlmPolyglot, 1)],  // Amplifier → +1 Polyglot (spent by Foul/Xenoglossy via CostGauges)
 
         // SMN
         [25801] = [Status(2703, 20f), Status(3873, 30f)],  // Searing Light + Ruby's Glimmer
@@ -659,8 +653,9 @@ internal static unsafe class JobActions
         [3827] = [ActionId(36918)], [3828] = [ActionId(36919)], [3019] = [ActionId(16459)], [3831] = [ActionId(36922)],
         // WAR
         [1177] = [ActionId(3549), ActionId(3550)], [1897] = [ActionId(16465), ActionId(16463)],
-        [2624] = [ActionId(25753)], [3834] = [ActionId(36925)],
+        [2624] = [ActionId(25753)], [3834] = [ActionId(36925)], [3901] = [ActionId(36924)],
         [87] = [ActionId(7388)], [3832] = [ActionId(7388)], [2678] = [ActionId(7388)],   // Shake It Off dispels Thrill of Battle / Damnation / Bloodwhetting
+        [89] = [ActionId(7388)], [735] = [ActionId(7388)],                               // and, synced, Vengeance / Raw Intuition
         // DRK
         [3836] = [ActionId(36928), ActionId(36929), ActionId(36930), ActionId(36931)], [742] = [AnyGcd()],
         [3837] = [ActionId(36932)], [752] = [ActionId(16470), ActionId(16469), ActionId(16467), ActionId(16466)],
@@ -675,13 +670,13 @@ internal static unsafe class JobActions
         [2723] = [ActionId(25774)], [3850] = [ActionId(36959), ActionId(36960)], [3848] = [ActionId(36958), ActionId(2258), ActionId(16489)],
         // SAM
         [1236] = [ActionId(7486)], [2959] = [ActionId(25781)], [3855] = [ActionId(36964)], [3856] = [ActionId(36966), ActionId(36965)],
-        [1233] = [AnyWeaponskill()], [3852] = [ActionId(16483)],
+        [3852] = [ActionId(16485)], [4216] = [ActionId(16486)], [4217] = [ActionId(36967)], [4218] = [ActionId(36968)],   // each Tsubame-gaeshi by its own Kaeshi
         // RPR
         [2587] = [ActionId(24382), ActionId(24383), ActionId(24384)], [2588] = [ActionId(24382), ActionId(36970)],
         [2589] = [ActionId(24383), ActionId(36971)], [2590] = [ActionId(24395)], [2591] = [ActionId(24396)],
         [2593] = [ActionId(24398)], [3857] = [ActionId(36969)], [3858] = [ActionId(36970), ActionId(36971), ActionId(36972)],
         [2594] = [ActionId(24388)], [2845] = [ActionId(24386)], [2595] = [ActionId(24403)], [3905] = [ActionId(24394)],
-        [3859] = [ActionId(24398)], [3860] = [ActionId(36973)],
+        [3860] = [ActionId(36973)],
         // RDM
         [1234] = [ActionId(7510)], [1235] = [ActionId(7511)], [1238] = [ActionId(25855), ActionId(25856), ActionId(16526)],
         [3877] = [ActionId(37006)], [3876] = [ActionId(37005)], [3878] = [ActionId(37007)],
@@ -689,7 +684,6 @@ internal static unsafe class JobActions
         [851] = [AnyWeaponskill()], [2688] = [ActionId(36978), ActionId(16497)],
         [3864] = [ActionId(17209)], [3866] = [ActionId(36982)], [3865] = [ActionId(36981)], [1946] = [ActionId(16766)], // Wildfire consumed by Detonator
         // BRD
-        [3861] = [ActionId(7409), ActionId(16494), ActionId(36974)], [1407] = [ActionId(7409), ActionId(16494), ActionId(36974)],
         [3862] = [ActionId(36976)], [2692] = [ActionId(25784)], [3863] = [ActionId(36977)],
         // One song at a time: starting another ends the one playing.
         [2216] = [ActionId(114), ActionId(116)], [2217] = [ActionId(3559), ActionId(116)], [2218] = [ActionId(3559), ActionId(114)],
@@ -697,7 +691,8 @@ internal static unsafe class JobActions
         [165] = [ActionId(152)], [3870] = [ActionId(36986), ActionId(36987), ActionId(153), ActionId(7420), ActionId(144), ActionId(7447)],
         // SMN
         [2701] = [ActionId(7426)], [3873] = [ActionId(36991)], [3874] = [ActionId(36997)],
-        [2724] = [ActionId(25835)], [2725] = [ActionId(25837)], [2853] = [ActionId(25836)], [4403] = [ActionId(25885)],
+        [2724] = [ActionId(25835), ..SummonsBut(25838)], [2725] = [ActionId(25837), ..SummonsBut(25840)],
+        [2853] = [ActionId(25836), ..SummonsBut()], [4403] = [ActionId(25885), ..SummonsBut()],
         // AST
         [3893] = [ActionId(37029)],
         [3895] = [ActionId(37031)], [2718] = [ActionId(25875)], [815] = [ActionId(3610)], [1224] = [ActionId(8324)], // Sun Sign / Microcosmos / Benefic II / Stellar Detonation consumers
@@ -747,6 +742,7 @@ internal static unsafe class JobActions
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
         if (!Actions.TryGetValue(actionId, out var effects)) return;
+        effects = SyncedTankCooldowns.For(caster, actionId) ?? effects;
         var ctx = new ActionContext(actionId, targetId, caster, rng);
         foreach (var effect in effects) effect.Apply(ctx);
     }
@@ -816,6 +812,8 @@ internal static unsafe class JobActions
     private static readonly Dictionary<uint, ushort> FreeUnder = new()
     {
         [34626] = 3671,   // Reawaken under Ready to Reawaken
+        [3549] = 1177, [3550] = 1177,   // Fell Cleave / Decimate under Inner Release
+        [24394] = 3905,   // Enshroud under Ideal Host
         // Enchanted melee under Magicked Swordplay, which spends a stack instead of the mana:
         [7527] = 3875, [7528] = 3875, [7529] = 3875, [45960] = 3875, [45961] = 3875, [45962] = 3875,
         [7530] = 3875, [37002] = 3875, [37003] = 3875,
@@ -826,10 +824,9 @@ internal static unsafe class JobActions
 
     public static void ApplyCost(uint actionId)
     {
-        var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>();
-        if (!sheet.TryGetRow(actionId, out var row)) return;
-        if (!CostGauges.TryGetValue((PlayerJob.Current, (uint)row.PrimaryCostType), out var gauges)) return;
-        int amount = row.PrimaryCostValue;
+        if (Natives.Data.Action(actionId) is not { } row) return;
+        if (!CostGauges.TryGetValue((PlayerJob.Current, row.CostType), out var gauges)) return;
+        int amount = row.Cost;
         if (amount <= 0) return;
         using var edit = JobGaugeEdit.Begin();
         if (edit.Gauge == null) return;
@@ -847,6 +844,9 @@ internal static unsafe class JobActions
     private static IActionEffect Unlocks(uint actionId, params IActionEffect[] inner) => new UnlocksEffect(actionId, inner);
 
     private static IActionPredicate ActionId(uint id) => new ActionIdPredicate(id);
+    // A summon of the Summoner's ends what the one before it readied, but not what it readies itself.
+    private static IEnumerable<IActionPredicate> SummonsBut(uint own = 0)
+        => new uint[] { 25805, 25806, 25807, 25838, 25839, 25840, 3581, 7427, 25831, 36992 }.Where(id => id != own).Select(ActionId);
     private static IActionPredicate AnyWeaponskill() => new AnyWeaponskillPredicate();
     private static IActionPredicate AnyGcd() => new AnyGcdPredicate();
 }

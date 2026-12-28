@@ -16,6 +16,7 @@ public sealed class DalamudServices
         Install(nameof(Plugin.PluginInterface), DispatchProxy.Create<IDalamudPluginInterface, NullService>());
         Install(nameof(Plugin.ChatGui), DispatchProxy.Create<IChatGui, NullService>());
         Install(nameof(Plugin.ToastGui), DispatchProxy.Create<IToastGui, NullService>());
+        Install(nameof(Plugin.ObjectTable), DispatchProxy.Create<IObjectTable, NullService>());
     }
 
     internal static void Install(string property, object service)

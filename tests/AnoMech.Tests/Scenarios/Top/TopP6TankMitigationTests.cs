@@ -13,7 +13,7 @@ using Actions = AnoMech.Scenarios.Top.TopP6Actions;
 namespace AnoMech.Tests;
 
 // A human tank's own mitigation under a Cosmo Dive buster and at Wild Charge's front, in the sim's terms
-// (Mitigation.Effective) 0.38 and 0.45, checked as an EnemyAction's MinMit is: the human's alone, only on a tank's job,
+// (Mitigation.Effective) 0.38 and 0.365, checked as an EnemyAction's MinMit is: the human's alone, only on a tank's job,
 // and only with "Require tank mitigation" and "Resolve your own actions" on. The human main tank presses its set, each
 // action as its client plays it, 5 s before the hit unless a test says otherwise, so the 4 s that Stem the Flow, Clarity
 // of Corundum and Knight's Resolve add are over:
@@ -27,7 +27,7 @@ public class TopP6TankMitigationTests
 {
     private const float DiveAt = 2f, DiveLandsAt = 10f;
     private const float WildChargeAt = 6f, WildChargeKillsAt = 6.78f;
-    private const float AheadOfTheHit = 5f, InsideTheFourSeconds = 3f, OnTheDivesBarEnd = 2.4f;
+    private const float AheadOfTheHit = 5f, OnTheDivesBarEnd = 2.4f;
     private const float HitsApart = 12f;
 
     private static readonly PartyRole[] TheSix = [RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
@@ -73,15 +73,15 @@ public class TopP6TankMitigationTests
         _ => HolySheltron,
     };
 
-    // Rampart and the job's short cooldown: short of a buster once that cooldown's 4 s are over, or a dark knight's at
-    // any time, and of Wild Charge's front even inside the 4 s.
+    // Rampart and the job's short cooldown: short of either once that cooldown's 4 s are over, or a dark knight's at any
+    // time.
     private static IEnumerable<TestCaseData> RampartAndOneShortCooldown()
     {
         (JobId Job, TopP6TankHit Hit, float Before)[] cases =
         [
             .. TankJobs.Select(job => (job, CosmoDive1, AheadOfTheHit)),
             (JobId.DarkKnight, CosmoDive1, OnTheDivesBarEnd),
-            .. TankJobs.Select(job => (job, WildCharge1, InsideTheFourSeconds)),
+            .. TankJobs.Select(job => (job, WildCharge1, AheadOfTheHit)),
         ];
         return cases.Select(c => new TestCaseData(c.Job, c.Hit, new[] { Rampart, ShortCooldown(c.Job) }, c.Before)
             .SetName($"{{m}}({c.Job}, {(IsCosmoDive(c.Hit) ? "Cosmo Dive" : "Wild Charge")}, {Describe([Rampart, ShortCooldown(c.Job)])}, {c.Before:0.#} s ahead)"));

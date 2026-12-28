@@ -64,6 +64,7 @@ topic, and nothing loads it by itself.
   game client must be sent, and when, for casts, looks and signs to show.
 - Spoken lines: `guide/spoken-lines.md`. Boss lines in a box, in chat and as barks, and the tables that hold them.
 - Limit breaks' lock: `guide/limit-breaks.md`. How long each limit break holds its user.
+- The player's own actions: `guide/own-actions.md`. Animation locks, tank cooldowns by a duty's level, job gauges, `JobReplayTests`.
 - LPDU strat timing: `guide/strat-timing.md`. `arrivalTime`, the deferred `MoveTo`, the order of `AiStrats`; TOP P2's symbol flex.
 - The bots' contact planner: `guide/contact-planner.md`. `ContactTraffic`: walking bots past each other and a human.
 - Four-player duties: `guide/four-player.md`. Criterion and Quantum rooms, light parties, the pieces their fights share.

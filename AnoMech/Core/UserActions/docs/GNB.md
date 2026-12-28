@@ -15,7 +15,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Danger Zone | 16144 | ➖ | |
 | Solid Barrel | 16145 | ✅ | +1 cartridge (combo finish). |
 | Burst Strike | 16162 | ✅ | Spends 1 cartridge; Ready to Blast (2686). |
-| Nebula | 16148 | ➖ | Mitigation. |
+| Nebula | 16148 | ✅ | Mitigation; what a duty below level 92 gives. |
 | Demon Slaughter | 16149 | ✅ | +1 cartridge (AoE combo finish). |
 | Aurora | 16151 | ➖ | Heal. |
 | Superbolide | 16152 | ➖ | Invuln; mitigation. |
@@ -26,7 +26,7 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Wicked Talon | 16150 | ✅ | Ends route; Ready to Gouge (1844). |
 | Bow Shock | 16159 | ➖ | DoT. |
 | Heart of Light | 16160 | ➖ | Party mitigation. |
-| Heart of Stone | 16161 | ➖ | Mitigation. |
+| Heart of Stone | 16161 | ✅ | Mitigation; what a duty below level 82 gives. |
 | Continuation | 16155 | ➖ | Native swap to the Ready-to consumer; the driving statuses are set on their source actions. |
 | Jugular Rip | 16156 | ✅ | Consumes Ready to Rip (1842). |
 | Abdomen Tear | 16157 | ✅ | Consumes Ready to Tear (1843). |
@@ -34,10 +34,10 @@ _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pu
 | Fated Circle | 16163 | ✅ | Spends 1 cartridge; Ready to Raze (3839). |
 | Bloodfest | 16164 | ⚠️ | +3 cartridges + Ready to Reign (3840); cap→6 for 30s not modelled (Max fixed 3). |
 | Blasting Zone | 16165 | ➖ | |
-| Heart of Corundum | 25758 | ➖ | Mitigation/heal. |
+| Heart of Corundum | 25758 | ✅ | Mitigation/heal; Heart of Stone in a duty below level 82. |
 | Hypervelocity | 25759 | ✅ | Consumes Ready to Blast (2686). |
 | Double Down | 25760 | ✅ | Spends 2 cartridges (CostGauges). |
-| Great Nebula | 36935 | ➖ | Mitigation. |
+| Great Nebula | 36935 | ✅ | Mitigation; Nebula in a duty below level 92. |
 | Fated Brand | 36936 | ✅ | Consumes Ready to Raze (3839). |
 | Reign of Beasts | 36937 | ✅ | Consumes Ready to Reign (3840); resets Gnashing route step. |
 | Noble Blood | 36938 | ✅ | Resets Gnashing route step; Reign combo native. |

@@ -20,4 +20,12 @@ public sealed record ActionRow(
     bool TargetArea,
     bool IsPlayerAction,
     byte ClassJobLevel,
-    uint ClassJobCategory);
+    uint ClassJobCategory)
+{
+    // The action this one combos from, 0 for none.
+    public uint ComboFrom { get; init; }
+
+    // What pressing it costs and how much of it (JobActions.CostGauges).
+    public byte CostType { get; init; }
+    public ushort Cost { get; init; }
+}
