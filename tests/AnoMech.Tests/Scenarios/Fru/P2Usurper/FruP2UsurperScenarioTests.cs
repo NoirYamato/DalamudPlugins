@@ -34,8 +34,8 @@ namespace AnoMech.Tests;
 //         (0, -16) (13.9, 8) (-13.9, 8), 154.97 at the others. 158.66 the centre tower: H1 M1 M2 R1.
 //  161.95 Banish pairs: MT+R1 (-3.2, -7.2); as spreads MT (-0.2, -8.3), OT (8.5, 0.2). 170.80 House of Light from
 //         (0, 0) at everyone, MT north and OT east.
-//  221.0 Sinbound Blizzard III aimed at R1 (-5.4, -9.1) from (-5.7, -5.7), at 224.02. 225.32 the second Hiemal
-//         Storm on MT (4.5, -18.0), at 228.34.
+//  221.0 Sinbound Blizzard III aimed at R1 (-7.4, -7.4) from (-5.7, -5.7), at 224.02. 222.01 the first Hiemal
+//         Storm on MT (-4.8, -17.9), at 225.03.
 public class FruP2UsurperScenarioTests
 {
     private static NegativeRun<FruP2UsurperScenario> Usurper(PartyRole player, Action<FruP2UsurperStateOverrides>? tweak = null)
@@ -324,11 +324,10 @@ public class FruP2UsurperScenarioTests
             .FreezeAt(221.05f)
             .ShouldKill(P2ActionId.SinboundBlizzard, PhysRangedDps);
 
-    // The first storm's spot lies in the cone aimed at R1, so the main tank waits on the second's.
     [Test]
     public void StayingWhereHiemalStormDropsDies()
         => Usurper(MainTank)
-            .FreezeAt(225.5f)
+            .FreezeAt(222.04f)
             .ShouldKill(P2ActionId.HiemalStorm, MainTank);
 
     [Test]

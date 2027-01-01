@@ -41,7 +41,7 @@
     each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
-    (upstream's drills' and NoirMech's phases') and `fru-human` (Crystallize Time's human suite) and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
+    (upstream's drills' and NoirMech's phases') and `fru-human` (the human suites of P2's crystals and Crystallize Time) and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
     each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's, AAI's, AMT's
     and TFV's go the same way.

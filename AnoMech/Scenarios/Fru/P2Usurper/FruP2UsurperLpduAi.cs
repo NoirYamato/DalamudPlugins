@@ -55,8 +55,13 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
     private const float HouseOfLightRing = 4.7f;
     private const float SwellingFrostRing = 2.5f;
     private const float LightCrystalSide = 18.5f;
-    private const float DarkCrystalSide = 10.5f;
-    private const float CrystalSideStep = 15f;
+    private const float LightCrystalSideStep = 15f;
+    private const float SinboundBlizzardBaitRing = 10.5f;
+    private const float SinboundBlizzardSidestep = 2f;
+    private const float SinboundBlizzardSeen = 0.6f;
+    private const float SinboundBlizzardGone = 3.3f;
+    private const float HiemalStormGone = 3.1f;
+    private const float ClearOfAHiemalStorm = 7.6f;
     private const float AtTheVeil = 4f;
 
     private static readonly int[] TowerOfPosition = [2, 1, 0, 5, 4, 3];
@@ -76,6 +81,7 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
     private AiManager ai = null!;
     private PhaseClock clock = null!;
     private readonly List<(int Wave, Vector3 Position)> holyPuddles = [];
+    private readonly List<Vector2> hiemalStorms = [];
 
     internal sealed record Beat(float At, Func<Vector2?[]> Spots, float Jitter = 0.3f, float? ArriveBy = null);
 
@@ -85,6 +91,7 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
         ai = new AiManager(world);
         clock = new PhaseClock(world.Events, state.StartsAt);
         holyPuddles.Clear();
+        hiemalStorms.Clear();
         var startsAt = state.StartsAt;
         var beats = Beats();
         world.Events.Add(0f, () => PutEveryoneOn(startsAt > 0f
@@ -94,6 +101,7 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
             ai.Move(clock.RunTime(beat.At), () => AiMove.Create(beat.Spots()).NaturalOrder(), beat.Jitter,
                 beat.ArriveBy is { } by ? clock.RunTime(by) : null);
         DiamondDustSlides();
+        WatchHiemalStorms();
     }
 
     internal void Bind(FruP2UsurperState s, SimWorld w)
@@ -147,19 +155,19 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
             new(158.7f, SecondBanishSpots, ArriveBy: 161.7f),
             new(162.0f, () => Everyone(seat => OnTheClock(FruLpdu.Clock(seat), HouseOfLightRing)), ArriveBy: 164.6f),
             new(171.0f, () => Everyone(seat => AtBearing(SwellingFrostBearing(seat), SwellingFrostRing)), ArriveBy: 191.8f),
-            new(209.0f, () => CrystalSides(melee: -1, ranged: +1), ArriveBy: 220.6f),
-            new(221.05f, () => RangedSide(-1), ArriveBy: 223.9f),
+            new(209.0f, RangedBehindTheirCrystals, Jitter: 0f, ArriveBy: 213.0f),
+            new(209.0f, () => MeleeSide(-1), ArriveBy: 220.6f),
             new(222.05f, () => MeleeSide(+1), ArriveBy: 224.0f),
             new(225.35f, () => MeleeSide(-1), ArriveBy: 228.3f),
-            new(226.45f, () => RangedSide(+1), ArriveBy: 229.3f),
-            new(229.75f, () => CrystalSides(melee: +1, ranged: -1), ArriveBy: 231.6f),
-            new(231.85f, () => RangedSide(+1), ArriveBy: 234.8f),
+            new(229.75f, () => MeleeSide(+1), ArriveBy: 231.6f),
             new(231.97f, () => MeleeSide(-1), ArriveBy: 234.8f),
             new(235.3f, MeleeToTheVeil, ArriveBy: 239.0f),
-            new(237.15f, () => RangedSide(-1), ArriveBy: 240.0f),
-            new(242.55f, () => RangedSide(+1), ArriveBy: 245.4f),
-            new(247.85f, () => RangedSide(-1), ArriveBy: 250.7f),
         ]);
+        foreach (var bait in SinboundBlizzardsAt)
+        {
+            beats.Add(new(bait + SinboundBlizzardSeen, RangedAsideTheirFans));
+            beats.Add(new(bait + SinboundBlizzardGone, RangedBehindTheirCrystals, Jitter: 0f));
+        }
         return beats.OrderBy(beat => beat.At).ToList();
     }
 
@@ -619,15 +627,34 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
 
     private static bool Melee(PartyRole seat) => seat is PartyRole.MainTank or PartyRole.OffTank or PartyRole.MeleeDpsA or PartyRole.MeleeDpsB;
 
-    private static Vector2 CrystalSide(PartyRole seat, int side) => Melee(seat)
-        ? AtBearing(SwellingFrostBearing(seat) + side * CrystalSideStep, LightCrystalSide)
-        : AtBearing(SwellingFrostBearing(seat) + side * CrystalSideStep, DarkCrystalSide);
+    private static Vector2?[] MeleeSide(int side) => Some(seat => Melee(seat)
+        ? AtBearing(SwellingFrostBearing(seat) + side * LightCrystalSideStep, LightCrystalSide)
+        : null);
 
-    private static Vector2?[] CrystalSides(int melee, int ranged) => Everyone(seat => CrystalSide(seat, Melee(seat) ? melee : ranged));
+    private static Vector2 BehindItsCrystal(PartyRole seat) => AtBearing(SwellingFrostBearing(seat), SinboundBlizzardBaitRing);
 
-    private static Vector2?[] MeleeSide(int side) => Some(seat => Melee(seat) ? CrystalSide(seat, side) : null);
+    private Vector2 AsideItsFan(PartyRole seat)
+    {
+        var clockwise = AtBearing(SwellingFrostBearing(seat) + 90f, SinboundBlizzardSidestep);
+        return new[] { BehindItsCrystal(seat) + clockwise, BehindItsCrystal(seat) - clockwise }
+            .MaxBy(spot => MathF.Min(ClearOfAHiemalStorm, FromTheNearestHiemalStorm(spot)));
+    }
 
-    private static Vector2?[] RangedSide(int side) => Some(seat => Melee(seat) ? null : CrystalSide(seat, side));
+    private float FromTheNearestHiemalStorm(Vector2 spot)
+        => hiemalStorms.Select(storm => Vector2.Distance(storm, spot)).DefaultIfEmpty(float.PositiveInfinity).Min();
+
+    private void WatchHiemalStorms()
+    {
+        foreach (var storm in HiemalStormsAt)
+        {
+            clock.Add(storm, () => hiemalStorms.AddRange(PerRole.All.Where(Melee).Select(world.Party.Get).OfType<SimCharacter>().Select(melee => Flat(melee.Position))));
+            clock.Add(storm + HiemalStormGone, hiemalStorms.Clear);
+        }
+    }
+
+    private static Vector2?[] RangedBehindTheirCrystals() => Some(seat => Melee(seat) ? null : BehindItsCrystal(seat));
+
+    private Vector2?[] RangedAsideTheirFans() => Some(seat => Melee(seat) ? null : AsideItsFan(seat));
 
     private static Vector2?[] MeleeToTheVeil() => Some(seat => Melee(seat) ? AtBearing(SwellingFrostBearing(seat), AtTheVeil) : null);
 }
