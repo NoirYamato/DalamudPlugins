@@ -459,8 +459,7 @@ public class FruP4UsurperOracleScenarioTests
     public void TheHeadsFlyWhereTheClearsCatchThem()
     {
         (float At, Vector2 East)[] catches = [(110.03f, new(12.18f, -2.14f)), (114.66f, new(7.94f, 9.74f))];
-        var heads = HeadsAt(catches.Select(c => c.At).ToArray(), out var run, out _);
-        Assert.That(run.Passed, run.ToString);
+        var heads = HeadsAt(catches.Select(c => c.At).ToArray(), out _, out _, everyoneInTheMiddle: true);
         Assert.Multiple(() =>
         {
             foreach (var (at, east) in catches)
@@ -468,6 +467,21 @@ public class FruP4UsurperOracleScenarioTests
                 Assert.That(Vector2.Distance(heads[at].Single(h => h.X > 0f), east), Is.LessThan(0.3f), $"east at {at}");
                 Assert.That(Vector2.Distance(heads[at].Single(h => h.X < 0f), east * new Vector2(-1f, 1f)), Is.LessThan(0.3f), $"west at {at}");
             }
+        });
+    }
+
+    [Test]
+    public void TheFirstCatchDoesntSlowAHead()
+    {
+        const float betweenTheCatches = 113.5f;
+        var caught = HeadsAt([betweenTheCatches], out var run, out var timeline)[betweenTheCatches];
+        var uncaught = HeadsAt([betweenTheCatches], out _, out _, everyoneInTheMiddle: true)[betweenTheCatches];
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Times(timeline, "ability", ActionId.LongingOfTheLost).Count(t => t < betweenTheCatches - CrystallizePartAt), Is.EqualTo(2), "both fed once");
+            Assert.That(caught, Has.Count.EqualTo(2));
+            Assert.That(caught.OrderBy(h => h.X).Zip(uncaught.OrderBy(h => h.X), Vector2.Distance), Is.All.LessThan(0.1f));
         });
     }
 
@@ -549,7 +563,7 @@ public class FruP4UsurperOracleScenarioTests
     [Test]
     public void WyrmfangRunningOutKills()
         => P4(RegenHealer)
-            .At(121.46f, p => p.Member(RegenHealer)!.AddStatus(StatusId.Wyrmfang, 136.28f - 121.46f))
+            .At(126f, p => p.Member(RegenHealer)!.AddStatus(StatusId.Wyrmfang, 136.28f - 126f))
             .ShouldDieOfStatus(StatusId.Wyrmfang, RegenHealer);
 
     [Test]
