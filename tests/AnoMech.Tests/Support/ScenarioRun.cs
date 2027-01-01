@@ -61,6 +61,9 @@ internal sealed record ScenarioRunOptions
     // How many of them a frame (FakeBattleCharas.SpawnsPerFrame); no limit by default.
     public int? SpawnsPerFrame { get; init; }
 
+    // How long each frame lasts; a game's frame rate moves every hit and step by up to a frame.
+    public float FrameSeconds { get; init; } = ScenarioRun.FrameSeconds;
+
     // Host runs the sim as a multiplayer host does, with no peers.
     public SessionMode Mode { get; init; } = SessionMode.Local;
 }
@@ -150,7 +153,7 @@ internal sealed record ScenarioRun(
                              ?? throw new InvalidOperationException($"{scenarioType.Name} has no settings overrides."));
             game.ZoneIn(scenario.Phase.Zone, options.Mode);
             game.StartScenario(new RunScenarioParams(scenario, new LocalPartyProvider { RoleOverride = role, Solo = options.Solo }, options.Solo ? null : strat, 0, seed));
-            fake.Frame(FrameSeconds, game.Tick);
+            fake.Frame(options.FrameSeconds, game.Tick);
             if (game.Status < SessionStatus.Running)
                 failure = "did not start";
 
@@ -166,8 +169,8 @@ internal sealed record ScenarioRun(
                     break;
                 while (nextTakeover < options.Takeovers.Count && game.World.Events.Elapsed >= options.Takeovers[nextTakeover].At)
                     TakeOver(game.World, options.Takeovers[nextTakeover++], log);
-                fake.Frame(FrameSeconds, game.Tick);
-                elapsed += FrameSeconds;
+                fake.Frame(options.FrameSeconds, game.Tick);
+                elapsed += options.FrameSeconds;
                 if (options.Probe is { } probeAction)
                 {
                     probeAction(probe);

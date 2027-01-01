@@ -29,7 +29,8 @@ topic, and nothing loads it by itself.
   loses a background run as its turn ends, so wait for it in the same turn (Build and test).
 - The user's ACT logs hold other players' names: read them where they are, never copy them, and put no log line in the repo.
 - Change a strat's bot movement only with the suites its fight's file names for it green: a human suite, a margin suite,
-  sometimes more. Bots alone don't show what goes wrong beside a human. UCoB, DMU and FRU have no human suite.
+  sometimes more. Bots alone don't show what goes wrong beside a human. UCoB, DMU and FRU have no human suite but
+  FRU's Crystallize Time.
 - Before a new phase ships, its visuals and the boss's auto-attacks are checked against the user's logs and the game's data,
   and what couldn't be confirmed is listed when asking to release.
 - A new phase also has its Start from, its spoken lines, buckets of its own in the gate (Build and test) and, but for a

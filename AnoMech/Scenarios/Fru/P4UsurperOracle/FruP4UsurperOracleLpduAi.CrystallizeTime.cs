@@ -8,6 +8,7 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
 using static AnoMech.Scenarios.Fru.FruConstants;
 using static AnoMech.Scenarios.Fru.P4CrystallizeTime.FruP4CrystallizeTimeRoutes;
+using static AnoMech.Scenarios.Fru.P4UsurperOracle.FruP4CrystallizeTimeFastDragon;
 using static AnoMech.Scenarios.Fru.P4UsurperOracle.FruP4UsurperOracleState;
 
 namespace AnoMech.Scenarios.Fru.P4UsurperOracle;
@@ -15,6 +16,7 @@ namespace AnoMech.Scenarios.Fru.P4UsurperOracle;
 public sealed partial class FruP4UsurperOracleLpduAi
 {
     private const float CrystallizeRunSpeed = 6f;
+    private const float CrystallizeSprintSpeed = 7.8f;
     private const float RewindScale = 10f / 23.74f;
     private const float AeroKnockbackEndsAt = 27.45f;
     private const float StopCleansingAt = 41.1f;
@@ -23,6 +25,7 @@ public sealed partial class FruP4UsurperOracleLpduAi
     private const float FragmentClearance = 9f;
     private const float CrystallizeEndsAt = 61f;
     private const float HumansPuddleKeepOut = 1.5f;
+    private const float ReachOfAPuddle = 7f;
 
     private static readonly PartyRole[] WestToEast =
     [
@@ -63,30 +66,20 @@ public sealed partial class FruP4UsurperOracleLpduAi
         humansPuddles.Clear();
         AssignSidesByPriority();
         var ct = CrystallizeAt;
-        clock.Add(ct + 15.5f, () => FollowRoute(Crystal.SlowNorthwest ? PRE_HG_1_NW : PRE_HG_1_NE, arriveBy: 22.7f));
-        clock.Add(ct + 23.3f, () => FollowRoute(Crystal.SlowNorthwest ? POST_HG_1_NW : POST_HG_1_NE, arriveBy: 25.9f));
+        clock.Add(ct + 15.5f, () => FollowRoute(BesideTheSlowHourglass(Crystal.SlowNorthwest), arriveBy: 22.7f));
+        clock.Add(ct + 23.3f, () => FollowRoute(TowardTheFirstHourglass(Crystal.SlowNorthwest), arriveBy: 25.9f));
         clock.Add(ct + 25.9f, RememberWhoAeroKnocksBack);
         clock.Add(ct + 26f, () => FollowRoute(PUDDLE_DODGE));
-        clock.Add(ct + 26.7f, () => FollowRoute(Crystal.SlowNorthwest ? POST_KB_NW : POST_KB_NE, arriveBy: 28.2f));
-        clock.Add(ct + 28.5f, () => FollowRoute(Crystal.SlowNorthwest ? POST_HG_2_NW : POST_HG_2_NE, arriveBy: 28.8f));
-        clock.Add(ct + 29.8f, () => FollowRoute(Crystal.East ? POST_UD_E : POST_UD_W, arriveBy: 31.5f));
+        clock.Add(ct + 26.7f, () => FollowRoute(AsTheAeroKnocksBack(Crystal.SlowNorthwest), arriveBy: 28.2f));
+        clock.Add(ct + 28.5f, () => FollowRoute(AfterTheSecondHourglass(Crystal.SlowNorthwest), arriveBy: 28.8f));
+        clock.Add(ct + 29.8f, () => FollowRoute(NorthPastTheSecondStrip(Crystal.East), arriveBy: 31.5f));
         clock.Add(ct + 31.5f, () => FollowRoute(Crystal.East ? POST_EARLY_SOAK_E : POST_EARLY_SOAK_W, arriveBy: 32f));
-        clock.Add(ct + 33.6f, () => FollowRoute(Crystal.East ? POST_HG_3_E : POST_HG_3_W, arriveBy: 34.1f));
-        clock.Add(ct + 34.6f, () => FollowRoute(Crystal.East ? POST_EXA_2_E : POST_EXA_2_W, arriveBy: 36.1f));
-        clock.Add(ct + 36.5f, () => FollowRoute(Crystal.Corner switch
-        {
-            CrystallizeCorner.NW => POST_EXA_3_NW,
-            CrystallizeCorner.NE => POST_EXA_3_NE,
-            CrystallizeCorner.SE => POST_EXA_3_SE,
-            _ => POST_EXA_3_SW,
-        }, arriveBy: 38.1f));
-        clock.Add(ct + 38.9f, () => FollowRoute(Crystal.Corner switch
-        {
-            CrystallizeCorner.NW => POST_EXA_4_NW,
-            CrystallizeCorner.NE => POST_EXA_4_NE,
-            CrystallizeCorner.SE => POST_EXA_4_SE,
-            _ => POST_EXA_4_SW,
-        }, arriveBy: 40.5f));
+        clock.Add(ct + 34.35f, () => FollowRoute(IntoTheSecondStrip(Crystal.East)));
+        clock.Add(ct + 36.3f, () => FollowRoute(IntoTheThirdStrip(Crystal.East), only: HasItsPuddle));
+        clock.Add(ct + 36.5f, () => FollowRoute(TowardTheCorner(Crystal.Corner), arriveBy: 38.1f, only: HasNoPuddleToTake));
+        clock.Add(ct + 38.4f, () => FollowRoute(IntoTheFourthStrip(Crystal.East), only: IsBesideItsPuddle));
+        clock.Add(ct + 38.9f, () => FollowRoute(IntoTheCorner(Crystal.Corner), arriveBy: 40.2f, only: HasNoPuddleToTake));
+        clock.Add(ct + 38.9f, () => FollowRoute(OffThePuddleIntoTheCorner(Crystal.Corner), arriveBy: 40.2f, only: HasBeenCleansed));
         clock.Add(ct + StopCleansingAt, () => MoveEveryBot(RewindSpot, arriveBy: 42.5f));
         clock.Add(ct + 45.0f, () => MoveEveryBot(CrystallizeSpiritTakerSpread, arriveBy: 47.9f));
     }
@@ -125,14 +118,14 @@ public sealed partial class FruP4UsurperOracleLpduAi
 
     private List<SimCharacter> Bots() => world.Party.ActiveMembers().Where(world.Party.IsBotDriven).ToList();
 
-    private void FollowRoute(IReadOnlyDictionary<CrystallizeTimeAssignment, CrystallizeTimeDestination> route, float? arriveBy = null)
+    private void FollowRoute(IReadOnlyDictionary<CrystallizeTimeAssignment, CrystallizeTimeDestination> route, float? arriveBy = null, Func<PartyRole, bool>? only = null)
     {
         foreach (var (assignment, destination) in route)
         {
             var role = RoleOf(assignment);
-            puddleTargets.Remove(role);
             if (world.Party.Get(role) is not { } bot || !bot.IsAlive() || !world.Party.IsBotDriven(bot)) continue;
-            if (destination.Puddle is { } source)
+            if (only is not null && !only(role)) continue;
+            if (destination.Puddle is { } source && HasItsPuddle(role))
             {
                 CancelPendingMove(role);
                 puddleTargets[role] = source;
@@ -144,6 +137,15 @@ public sealed partial class FruP4UsurperOracleLpduAi
             }
         }
     }
+
+    private bool HasBeenCleansed(PartyRole role) => !world.Party.Get(role)!.HasStatus(StatusId.Wyrmfang);
+
+    private bool HasItsPuddle(PartyRole role) => !HasBeenCleansed(role) && Crystal.DragonPuddles.ContainsKey(RoleOf(PuddleOf(assignments[role])));
+
+    private bool HasNoPuddleToTake(PartyRole role) => FruP4CrystallizeTimeState.IsRed(Crystal.Debuff(role)) || (!HasBeenCleansed(role) && !HasItsPuddle(role));
+
+    private bool IsBesideItsPuddle(PartyRole role)
+        => HasItsPuddle(role) && Vector3.Distance(world.Party.Get(role)!.Position, Crystal.DragonPuddles[RoleOf(PuddleOf(assignments[role]))]) < ReachOfAPuddle;
 
     private void MoveEveryBot(Func<PartyRole, Vector3> spot, float arriveBy)
     {
@@ -159,16 +161,17 @@ public sealed partial class FruP4UsurperOracleLpduAi
     {
         var elapsed = CrystallizeElapsed;
         var walk = Vector2.Distance(new Vector2(bot.Position.X, bot.Position.Z), new Vector2(destination.X, destination.Z)) / CrystallizeRunSpeed;
-        var leaveAt = MathF.Max(leaveNoSoonerThan, arriveBy is { } deadline ? deadline - ArrivalMargin - walk : 0f);
+        var leaveAt = MathF.Max(MathF.Max(elapsed, leaveNoSoonerThan), arriveBy is { } deadline ? deadline - ArrivalMargin - walk : 0f);
+        var speed = leaveAt + walk > arriveBy ? CrystallizeSprintSpeed : CrystallizeRunSpeed;
         var order = CancelPendingMove(role);
         if (leaveAt <= elapsed)
         {
-            bot.MoveTo(destination, CrystallizeRunSpeed);
+            bot.MoveTo(destination, speed);
             return;
         }
         world.Events.Add(leaveAt - elapsed, () =>
         {
-            if (moveOrders[role] == order && bot.IsAlive()) bot.MoveTo(destination, CrystallizeRunSpeed);
+            if (moveOrders[role] == order && bot.IsAlive()) bot.MoveTo(destination, speed);
         });
     }
 
@@ -209,22 +212,14 @@ public sealed partial class FruP4UsurperOracleLpduAi
         }
         if (!holdingFang.Remove(role) || CrystallizeElapsed >= StopCleansingAt) return;
         puddleTargets.Remove(role);
-        if (AfterCleanse.TryGetValue(assignments[role], out var next)) MoveNow(bot, role, next.Position);
+        MoveLeavingAsLateAsPossible(bot, role, OffThePuddle(Crystal.Corner)[assignments[role]].Position, arriveBy: null, LeavesThePuddleNoSoonerThan(Crystal.Corner, assignments[role]));
     }
-
-    private IReadOnlyDictionary<CrystallizeTimeAssignment, CrystallizeTimeDestination> AfterCleanse => Crystal.Corner switch
-    {
-        CrystallizeCorner.NW => POST_SOAK_TARGET_NW,
-        CrystallizeCorner.NE => POST_SOAK_TARGET_NE,
-        CrystallizeCorner.SE => POST_SOAK_TARGET_SE,
-        _ => POST_SOAK_TARGET_SW,
-    };
 
     private void ChasePuddles()
     {
         foreach (var (role, source) in puddleTargets)
             if (world.Party.Get(role) is { } bot && bot.IsAlive() && Crystal.DragonPuddles.TryGetValue(RoleOf(source), out var puddle))
-                bot.MoveTo(puddle, CrystallizeRunSpeed);
+                bot.MoveTo(puddle, CrystallizeSprintSpeed);
     }
 
     private void KeepBotsOffHumansPuddles()
@@ -245,14 +240,7 @@ public sealed partial class FruP4UsurperOracleLpduAi
     private Vector2? PuddleAHumanNeeds(PartyRole role)
     {
         if (!world.Party.IsHuman(role) || !world.Party.Get(role)!.HasStatus(StatusId.Wyrmfang)) return null;
-        var source = assignments[role] switch
-        {
-            CrystallizeTimeAssignment.Eruption => CrystallizeTimeAssignment.IceWest,
-            CrystallizeTimeAssignment.Darkness => CrystallizeTimeAssignment.IceEast,
-            CrystallizeTimeAssignment.Ice => CrystallizeTimeAssignment.AeroWest,
-            _ => CrystallizeTimeAssignment.AeroEast,
-        };
-        return Crystal.DragonPuddles.TryGetValue(RoleOf(source), out var puddle) ? new Vector2(puddle.X, puddle.Z) : null;
+        return Crystal.DragonPuddles.TryGetValue(RoleOf(PuddleOf(assignments[role])), out var puddle) ? new Vector2(puddle.X, puddle.Z) : null;
     }
 
     private Vector3 RewindSpot(PartyRole role)

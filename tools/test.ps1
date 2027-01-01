@@ -105,7 +105,8 @@ $Buckets = @(
     @{ Name = 'uwu-human'; Terms = @('FullyQualifiedName~AnoMech.Tests.Uwu&FullyQualifiedName~HumanTests&FullyQualifiedName!~UwuP4UltimaLpduHumanTests'); Seconds = 118; Human = $true; Phase = 'Uwu' }
     @{ Name = 'uwu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Uwu&FullyQualifiedName!~HumanTests'); Seconds = 8; Phase = 'Uwu' }
     @{ Name = 'ucob'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ucob'); Seconds = 148; Phase = 'Ucob' }
-    @{ Name = 'fru'; Terms = @('FullyQualifiedName~AnoMech.Tests.Fru'); Seconds = 44; Phase = 'Fru' }
+    @{ Name = 'fru-human'; Terms = @('FullyQualifiedName~AnoMech.Tests.Fru&FullyQualifiedName~HumanTests'); Seconds = 80; Human = $true; Phase = 'Fru' }
+    @{ Name = 'fru'; Terms = @('FullyQualifiedName~AnoMech.Tests.Fru&FullyQualifiedName!~HumanTests'); Seconds = 48; Phase = 'Fru' }
     @{ Name = 'dmu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Umad'); Seconds = 30; Phase = 'Dmu' }
     @{ Name = 'dsr-p1-human'; Terms = @('FullyQualifiedName~DsrP1TheVaultLpduHumanTests'); Seconds = 32; Human = $true; Phase = 'DsrP1' }
     @{ Name = 'dsr-p2-human'; Terms = @('FullyQualifiedName~DsrP2KingThordanLpduHumanTests'); Seconds = 79; Human = $true; Phase = 'DsrP2' }
