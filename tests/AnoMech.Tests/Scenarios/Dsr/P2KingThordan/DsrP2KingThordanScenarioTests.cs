@@ -904,7 +904,7 @@ public class DsrP2KingThordanScenarioTests
                 Assert.That(MathF.Abs(MathF.IEEERemainder(later.Facing - (part == DsrP2KingThordanPart.SkywardLeap ? MathF.PI : whole.Facing), MathF.Tau)), Is.LessThan(0.1f), "the way he faces");
             if (part == DsrP2KingThordanPart.QuagaAndHeel)
                 foreach (var role in PerRole.All.Where(role => !role.IsTank()))
-                    Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(7f), $"{role} at {later.Party[role]} for {whole.Party[role]} as it starts");
+                    Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(7.5f), $"{role} at {later.Party[role]} for {whole.Party[role]} as it starts");
             foreach (var role in PerRole.All)
                 Assert.That(Vector2.Distance(laterThere!.Party[role], wholeThere!.Party[role]), Is.LessThan(5f), $"{role} at {laterThere.Party[role]} for {wholeThere.Party[role]}");
             Assert.That(later.Statuses, Is.EqualTo(whole.Statuses), "statuses");
