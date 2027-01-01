@@ -43,7 +43,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - `UmadBots`, which walks every bot to where its strat wants it each tick: how it drives them is in `dmu/p1.md`.
 - `ForcedMarch`: `four-player.md`, with `atItsPace` in `aai/lala.md`; walking a human's client through a march: `tea/p4-final-word.md`.
 - `Automarks`, the signs of a raid's automarker, and `SignLog`: `top/p3.md`. The Automarkers setting: `upstream-changes-engine.md`.
-- `FruLpdu` (waymarks, spread clock, colour pairs, light parties): `fru/p1.md`.
+- `FruLpdu` (waymarks, spread clock, colour pairs, light parties, which tank presses or takes what by job): `fru/p1.md`.
 - A human walks at 6 y/s and a bot at 6.5 y/s: `uwu/p3.md`. A human's guessed walk, and how far ahead to look: `amr/shishio.md`.
 
 ## Presses, tanks and limit breaks

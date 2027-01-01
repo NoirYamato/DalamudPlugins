@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 
 namespace AnoMech.Scenarios.Fru;
 
@@ -103,4 +105,19 @@ public static class FruLpdu
         PartyRole.RegenHealer => 6,
         _ => 7,
     };
+
+    private static readonly JobId[] LimitBreakOrder = [JobId.Warrior, JobId.DarkKnight, JobId.Paladin, JobId.Gunbreaker];
+
+    // Who presses the tanks' limit break 3, by job; the main tank between two of one job.
+    public static PartyRole LimitBreakTank(SimParty party)
+        => LimitBreakPlace(party, PartyRole.OffTank) < LimitBreakPlace(party, PartyRole.MainTank) ? PartyRole.OffTank : PartyRole.MainTank;
+
+    // The main tank's invulnerability takes Somber Dance, but a paladin's wouldn't be back for P5.
+    public static PartyRole SomberDanceTank(SimParty party)
+        => JobOf(party, PartyRole.MainTank) == JobId.Paladin ? PartyRole.OffTank : PartyRole.MainTank;
+
+    private static int LimitBreakPlace(SimParty party, PartyRole tank)
+        => Array.IndexOf(LimitBreakOrder, JobOf(party, tank)) is >= 0 and var place ? place : LimitBreakOrder.Length;
+
+    private static JobId? JobOf(SimParty party, PartyRole seat) => party.Get(seat) is ISimPartyMember member ? (JobId)member.ClassJob : null;
 }

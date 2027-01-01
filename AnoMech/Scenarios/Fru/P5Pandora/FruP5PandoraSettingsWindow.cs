@@ -34,7 +34,8 @@ public sealed class FruP5PandoraSettingsWindow
             "The side the second tower stands on, taking the first tower as south, in both cycles.");
         SettingsGrid.Section("Limit breaks");
         Overrides.BoxTank = SettingsGrid.Seat("Pandora's Box:", "##frup5box", Overrides.BoxTank, Tanks,
-            "The tank who presses limit break 3 on the D of \"Pandora's Box\". Auto: the main tank.");
+            "The tank who presses limit break 3 on the D of \"Pandora's Box\". Auto: by job, warrior, dark knight, "
+            + "paladin, then gunbreaker.");
         Overrides.LastLimitBreak = SettingsGrid.Seat("Paradise Lost:", "##frup5lost", Overrides.LastLimitBreak, Melee,
             "The melee who presses limit break 3 on Pandora as soon as Paradise Lost's bar fills the gauge. Auto: M1.");
         SettingsGrid.End();

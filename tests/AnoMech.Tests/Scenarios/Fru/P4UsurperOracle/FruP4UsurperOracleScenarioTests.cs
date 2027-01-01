@@ -4,6 +4,7 @@ using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
 using AnoMech.Scenarios.Fru.P4UsurperOracle;
@@ -16,8 +17,8 @@ namespace AnoMech.Tests;
 
 // Pinned: chained H1-R2-MT-R1 (H1 and MT north, R1 west and R2 east south), Dark Water on H1 and H2, the wing east,
 // Spirit Taker on M1 in Darklit; in Crystallize Time red aero MT M1, red ice OT M2, blue eruption H1, water H2, ice R1,
-// darkness R2, the northwest pair slowed, Tidal Light leaving NE last, Quietus on H1 H2 R1, Spirit Taker on R1. OT
-// baits Somber Dance, MT takes the first Akh Morn alone and OT the second.
+// darkness R2, the northwest pair slowed, Tidal Light leaving NE last, Quietus on H1 H2 R1, Spirit Taker on R1. MT
+// baits Somber Dance, OT takes the first Akh Morn alone and MT the second.
 //
 //    5.21 Materialization; the Fragment of Fate at (0,-16) and the visions by it at 8.20.
 //   19.47 Akh Rhai under everyone stacked on the waymark by her (3 when she comes on C, 1 on A); they step in to 1.2. 22.37, 25.40, 28.43 and 63.21 the Usurper
@@ -26,12 +27,12 @@ namespace AnoMech.Tests;
 //         + R2 (1.2,8.3) south. 45.92 Path of Light at OT (-5.6,-2.6), H2 (-5.6,2.6), M1 (5.6,-2.6), M2 (5.6,2.6).
 //   48.14 Spirit Taker on M1 at (7,0). 52.87 Hallowed Wings over the east half; 53.02 Dark Water: H1 MT OT M1 at
 //         (-4,-6), H2 R1 R2 M2 at (-4,7).
-//   56.67 Somber Dance on OT at (-17,-6); 59.87 again on OT, the party at (1,-5) and (1,7).
-//   70.62 Akh Morn: MT alone at (0,6.5) takes the Usurper's, everyone else the Oracle's at the centre. 80.79 Morn Afah
+//   56.67 Somber Dance on MT at (-17,-6); 59.87 again on MT, the party at (1,-5) and (1,7).
+//   70.62 Akh Morn: OT alone at (0,6.5) takes the Oracle's, everyone else the Usurper's at the centre. 80.79 Morn Afah
 //         on MT at the centre.
 //   Crystallize Time from 84.46 (upstream's clock + 84.46): 106.96 Maelstrom at (0,-11) (0,11); 110.36 Dark Eruption
 //         on H1; 132.60 Spirit Taker; 137.26 rewind; 138.16 and 142.76 Hallowed Wings knockbacks.
-//  153.31 Akh Morn: OT alone at (0,6.5). 163.51 Morn Afah. 165.77 both fall.
+//  153.31 Akh Morn: MT alone at (0,6.5). 163.51 Morn Afah. 165.77 both fall.
 public class FruP4UsurperOracleScenarioTests
 {
     private static NegativeRun<FruP4UsurperOracleScenario> P4(PartyRole player, Action<FruP4UsurperOracleStateOverrides>? tweak = null)
@@ -360,6 +361,63 @@ public class FruP4UsurperOracleScenarioTests
             .TeleportAt(52.95f, to: new(-12, -1))
             .ShouldKill(ActionId.DarkWater, RegenHealer, MainTank, OffTank);
 
+    // LPDU's tank plan: the main tank's invulnerability takes Somber Dance, so the off tank takes the first Akh Morn
+    // alone and the main tank the second.
+    [Test]
+    public void TheTanksTakeLpdusJobsUnlessToldOtherwise([Values] PartyRole player)
+    {
+        var state = new FruP4UsurperOracleState(new Rng(1), player, new FruP4UsurperOracleStateOverrides());
+        Assert.That((state.SomberDanceTank, state.FirstAkhMornTank, state.SecondAkhMornTank), Is.EqualTo((MainTank, OffTank, MainTank)));
+    }
+
+    // A paladin's invulnerability wouldn't be back for P5, so a paladin main tank leaves Somber Dance to the other.
+    [TestCase(JobId.Warrior, MainTank)]
+    [TestCase(JobId.DarkKnight, MainTank)]
+    [TestCase(JobId.Gunbreaker, MainTank)]
+    [TestCase(JobId.Paladin, OffTank)]
+    public void APaladinMainTankLeavesSomberDanceToTheOffTank(JobId job, PartyRole somberDance)
+    {
+        FruP4UsurperOracleState? state = null;
+        ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, 1, new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            StopAt = 1f,
+            Overrides = _ => ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job,
+            Probe = p => state ??= ((FruP4UsurperOracleScenario)p.Game.ActiveScenario!).State,
+        });
+        var other = FruP4UsurperOracleState.OtherTank(somberDance);
+        Assert.That((state!.SomberDanceTank, state.FirstAkhMornTank, state.SecondAkhMornTank), Is.EqualTo((somberDance, other, somberDance)));
+    }
+
+    [Test]
+    public void SomberDanceAndTheAkhMornsLandOnLpdusTanks()
+    {
+        const float somberFar = 56.67f, somberNear = 59.87f, firstAkhMorn = 70.6f, secondAkhMorn = 153.3f;
+        var somber = new List<PartyRole>();
+        var alone = new List<PartyRole>();
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            Probe = p =>
+            {
+                if (p.Crossed(somberFar)) somber.Add(NearestToTheOracleFirst(p.World)[^1]);
+                if (p.Crossed(somberNear)) somber.Add(NearestToTheOracleFirst(p.World)[0]);
+                if (p.Crossed(firstAkhMorn) || p.Crossed(secondAkhMorn))
+                    alone.Add(p.World.Party.FilledSlots().MaxBy(slot => slot.member.Position.Length()).role);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(somber, Is.EqualTo(new[] { MainTank, MainTank }), "Somber Dance");
+            Assert.That(alone, Is.EqualTo(new[] { OffTank, MainTank }), "Akh Morn, alone");
+        });
+
+        static PartyRole[] NearestToTheOracleFirst(SimWorld world) => world.Party.FilledSlots()
+            .OrderBy(slot => Vector3.Distance(slot.member.Position, Boss(world, BNpcBaseId.OracleP4)!.Position))
+            .Select(slot => slot.role)
+            .ToArray();
+    }
+
     [Test]
     public void NonTankFarthestTakesSomberDance()
         => P4(CasterDps)
@@ -376,13 +434,13 @@ public class FruP4UsurperOracleScenarioTests
     public void NonTankJoiningSoloAkhMornDies()
         => P4(MeleeDpsA)
             .TeleportAt(70.4f, to: new(0, 6.5f))
-            .ShouldKill(ActionId.AkhMornUsurperHit, MeleeDpsA);
+            .ShouldKill(ActionId.AkhMornOracleHit, MeleeDpsA);
 
     [Test]
     public void StandingInBothAkhMornsDies()
         => P4(MeleeDpsA)
             .TeleportAt(70.4f, to: new(0, 3.25f))
-            .ShouldKill(ActionId.AkhMornUsurperHit, MeleeDpsA);
+            .ShouldKill(ActionId.AkhMornOracleHit, MeleeDpsA);
 
     [Test]
     public void MornAfahShortOfTheWholePartyKillsEveryoneInIt()
@@ -504,5 +562,5 @@ public class FruP4UsurperOracleScenarioTests
     public void NonTankJoiningTheSecondSoloAkhMornDies()
         => P4(MeleeDpsA)
             .TeleportAt(153.1f, to: new(0, 6.5f))
-            .ShouldKill(ActionId.AkhMornOracleHit, MeleeDpsA);
+            .ShouldKill(ActionId.AkhMornUsurperHit, MeleeDpsA);
 }

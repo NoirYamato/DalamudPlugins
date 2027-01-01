@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Fru;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using NUnit.Framework;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -38,6 +40,75 @@ public class FruP1FatebreakerLpduAiTests
                 o.SecondCyclonicBreak = second;
             }));
     }
+
+    // Both elements take the same gaps: supports counterclockwise of their clock spot with the DPS partner clockwise of
+    // theirs, who stands well behind for lightning.
+    [TestCase(FruP1Element.Fire)]
+    [TestCase(FruP1Element.Lightning)]
+    public void PartnersMeetInTheSameGapWhateverTheElement(FruP1Element element)
+    {
+        var offTheGap = new Dictionary<PartyRole, float>();
+        var apart = new List<float>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), Lpdu, 6, new ScenarioRunOptions
+        {
+            StopAt = 18f,
+            Overrides = o => ((FruP1FatebreakerStateOverrides)o).FirstCyclonicBreak = element,
+            Probe = p =>
+            {
+                if (!p.Crossed(16.85f)) return;
+                foreach (var seat in PerRole.All)
+                {
+                    offTheGap[seat] = Degrees(Bearing(p, seat) - 45f * (FruLpdu.Clock(seat) + (seat.IsDps() ? 0.5f : -0.5f)));
+                    apart.Add(Vector3.Distance(p.Member(seat)!.Position, p.Member(FruLpdu.Partner(seat))!.Position));
+                }
+            },
+        });
+        Clears(run);
+        Assert.Multiple(() =>
+        {
+            Assert.That(offTheGap.Values, Has.All.EqualTo(0f).Within(3f), string.Join(", ", offTheGap));
+            Assert.That(apart, element == FruP1Element.Fire ? Has.All.LessThan(1f) : Has.All.GreaterThan(7f));
+        });
+    }
+
+    // Whoever holds him does it from the north, the main tank beside the off tank between the two Powder Mark Trails.
+    [TestCase(10f, MainTank)]
+    [TestCase(30f, OffTank)]
+    [TestCase(120f, OffTank)]
+    public void TheTankHoldingHimStandsNorth(float at, PartyRole holder)
+    {
+        PartyRole? target = null;
+        var facing = float.NaN;
+        var bearings = new Dictionary<PartyRole, float>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), Lpdu, 8, new ScenarioRunOptions
+        {
+            StopAt = at + 1f,
+            Probe = p =>
+            {
+                if (!p.Crossed(at)) return;
+                var him = p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == FruP1Constants.P1BNpcBaseId.Fatebreaker);
+                target = (him.Target as ISimPartyMember)?.Role;
+                facing = Degrees(180f - him.Rotation * 180f / MathF.PI);
+                foreach (var seat in new[] { MainTank, OffTank }) bearings[seat] = Degrees(Bearing(p, seat));
+            },
+        });
+        Clears(run);
+        Assert.Multiple(() =>
+        {
+            Assert.That(target, Is.EqualTo(holder));
+            Assert.That(facing, Is.EqualTo(0f).Within(3f));
+            Assert.That(bearings[holder], Is.EqualTo(0f).Within(3f));
+            if (holder == OffTank) Assert.That(bearings[MainTank], Is.EqualTo(-22.5f).Within(3f));
+        });
+    }
+
+    private static float Bearing(ScenarioProbe p, PartyRole seat)
+    {
+        var at = p.Member(seat)!.Position;
+        return MathF.Atan2(at.X, -at.Z) * 180f / MathF.PI;
+    }
+
+    private static float Degrees(float angle) => MathF.IEEERemainder(angle, 360f);
 
     [Test]
     public void ClearsUtopianSkyOnEverySafeAxisInBothElements([Values] FruP1Axis axis, [Values] FruP1Element sky)

@@ -76,7 +76,7 @@ public sealed partial class FruP5PandoraScenario : IScenario, IStartsFromAPart
     {
         world = worldParam;
         party = world.Party;
-        state = new FruP5PandoraState(world.Rng, settingsWindow.Overrides);
+        state = new FruP5PandoraState(world.Rng, settingsWindow.Overrides, FruLpdu.LimitBreakTank(party));
         pandora = null;
         fallen = false;
         ResetFulgentBlade();

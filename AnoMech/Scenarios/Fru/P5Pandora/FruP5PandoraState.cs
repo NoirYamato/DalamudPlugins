@@ -30,13 +30,13 @@ public sealed class FruP5PandoraState
     internal TopP6LimitBreaks? LimitBreaks { get; set; }
     internal bool PlayerPressesItsOwnLimitBreaks { get; }
 
-    public FruP5PandoraState(Rng rng, FruP5PandoraStateOverrides overrides)
+    public FruP5PandoraState(Rng rng, FruP5PandoraStateOverrides overrides, PartyRole limitBreakTank = PartyRole.MainTank)
     {
         for (var cycle = 0; cycle < Cycles; cycle++)
             FulgentBlade[cycle] = new FruP5FulgentBladeState(rng.Fork($"fru-p5-fulgent-blade-{cycle}"), overrides.FulgentBlade());
         for (var cycle = 0; cycle < Cycles - 1; cycle++)
             ParadiseRegained[cycle] = new FruP5ParadiseRegainedState(rng.Fork($"fru-p5-paradise-regained-{cycle}"), overrides.ParadiseRegained());
-        BoxTank = overrides.BoxTank is { } tank && tank.IsTank() ? tank : PartyRole.MainTank;
+        BoxTank = overrides.BoxTank is { } tank && tank.IsTank() ? tank : limitBreakTank;
         LastLimitBreak = overrides.LastLimitBreak is PartyRole.MeleeDpsA or PartyRole.MeleeDpsB ? overrides.LastLimitBreak.Value : PartyRole.MeleeDpsA;
         StartsWith = StartFromSetting.Of(overrides.StartFrom, FruP5PandoraParts.All);
         PlayerPressesItsOwnLimitBreaks = overrides.PlayerPressesItsOwnLimitBreaks;

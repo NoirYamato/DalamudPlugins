@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
@@ -308,6 +309,44 @@ public class FruP5PandoraScenarioTests
             .Overrides<FruP5PandoraStateOverrides>(OwnPresses)
             .At(114.0f, p => TopP6HumanLimitBreak.Press(p.World, 0f, LimitBreak3(MainTank)))
             .ShouldKill(P5ActionId.PandorasBox, PerRole.All);
+
+    // LPDU's order: warrior, dark knight, paladin, gunbreaker. The other tank is the party's own warrior or paladin.
+    [TestCase(MainTank, JobId.Warrior, MainTank)]
+    [TestCase(MainTank, JobId.DarkKnight, MainTank)]
+    [TestCase(MainTank, JobId.Paladin, MainTank)]
+    [TestCase(MainTank, JobId.Gunbreaker, OffTank)]
+    [TestCase(OffTank, JobId.DarkKnight, MainTank)]
+    public void TheTanksJobsSayWhoPressesForTheBox(PartyRole player, JobId job, PartyRole presses)
+    {
+        FruP5PandoraState? state = null;
+        ScenarioRun.Execute(typeof(FruP5PandoraScenario), 0, 1, new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            StopAt = 1f,
+            Overrides = _ => ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job,
+            Probe = p => state ??= ((FruP5PandoraScenario)p.Game.ActiveScenario!).State,
+        });
+        Assert.That(state!.BoxTank, Is.EqualTo(presses));
+    }
+
+    // The off tank provokes her while the wings' bar runs and has her until the last tower, whoever the wings' tethers hold.
+    [Test]
+    public void TheOffTankHasHerThroughTheWings([Values] bool darkFirst)
+    {
+        var targets = new Dictionary<float, PartyRole?>();
+        var run = ScenarioRun.Execute(typeof(FruP5PandoraScenario), 0, 11, new ScenarioRunOptions
+        {
+            StopAt = 67f,
+            Overrides = o => ((FruP5PandoraStateOverrides)o).DarkFirst = darkFirst,
+            Probe = p =>
+            {
+                foreach (var at in new[] { 52f, 54f, 63f, 66f })
+                    if (p.Crossed(at)) targets[at] = (Pandora(p)!.Target as ISimPartyMember)?.Role;
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new Dictionary<float, PartyRole?> { [52f] = MainTank, [54f] = OffTank, [63f] = OffTank, [66f] = MainTank }));
+    }
 
     [Test]
     public void WithTheBoxGivenToTheOffTankNobodyElsePressesIt()

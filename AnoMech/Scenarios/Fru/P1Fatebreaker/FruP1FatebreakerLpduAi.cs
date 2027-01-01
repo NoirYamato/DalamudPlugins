@@ -16,9 +16,10 @@ public sealed class FruP1FatebreakerLpduAi : IScenarioAi<FruP1FatebreakerState>
     public string? Group => "EU";
 
     private const float UptimeRing = 6.5f;
-    private const float FirePairsRing = 6.5f;
-    private const float LightningBaitRing = 7f;
-    private const float LightningSpreadRing = 9.5f;
+    private const float MainTankBesideTheOffTank = -0.5f;
+    private const float CyclonicRing = 6.5f;
+    private const float LightningOuterBaitRing = 10f;
+    private const float LightningOuterSpreadRing = 15.5f;
     private const float HalfAGap = 0.5f;
     private const float BurnMarkRing = 18f;
     private const float OffTankBurnMarkBearing = 40f;
@@ -86,19 +87,19 @@ public sealed class FruP1FatebreakerLpduAi : IScenarioAi<FruP1FatebreakerState>
 
     internal IReadOnlyList<Beat> Beats() =>
     [
-        new(5.0f, () => BaitTheProteans(state.FirstCyclonicBreak), Jitter: 0.1f),
-        new(14.9f, () => IntoTheGaps(state.FirstCyclonicBreak), Jitter: 0.1f),
-        new(17.0f, () => BackOnTheClock(state.FirstCyclonicBreak), Jitter: 0.1f),
-        new(19.0f, () => IntoTheGaps(state.FirstCyclonicBreak), Jitter: 0.1f),
-        new(21.1f, Uptime),
+        new(5.0f, () => OnTheProteanClock(state.FirstCyclonicBreak), Jitter: 0.1f),
+        new(14.9f, () => IntoTheGapsForTheElement(state.FirstCyclonicBreak), Jitter: 0.1f),
+        new(17.0f, () => OnTheProteanClock(state.FirstCyclonicBreak), Jitter: 0.1f),
+        new(19.0f, IntoTheGaps, Jitter: 0.1f),
+        new(21.1f, UptimeWithTheOffTankHolding),
         new(32.0f, SpreadForBurnMark),
         new(41.1f, () => StepInIf(eighth => state.RaisedSwords.Contains(eighth)), Jitter: 0.1f),
         new(41.9f, () => StepInIf(eighth => state.RaisedSwords.Contains((eighth + 4) % 8)), Jitter: 0.1f),
         new(43.4f, OnTheSafeEnds, Jitter: 0.1f),
-        new(51.3f, () => BaitTheProteans(state.SecondCyclonicBreak), Jitter: 0.1f),
-        new(57.0f, () => IntoTheGaps(state.SecondCyclonicBreak), Jitter: 0.1f),
-        new(59.1f, () => BackOnTheClock(state.SecondCyclonicBreak), Jitter: 0.1f),
-        new(61.1f, () => IntoTheGaps(state.SecondCyclonicBreak), Jitter: 0.1f),
+        new(51.3f, () => OnTheProteanClock(state.SecondCyclonicBreak), Jitter: 0.1f),
+        new(57.0f, () => IntoTheGapsForTheElement(state.SecondCyclonicBreak), Jitter: 0.1f),
+        new(59.1f, () => OnTheProteanClock(state.SecondCyclonicBreak), Jitter: 0.1f),
+        new(61.1f, IntoTheGaps, Jitter: 0.1f),
         new(63.2f, OutOfTheWestLine),
         new(64.6f, TowardTheSmallHalos),
         new(67.2f, BoundOfFaithLanes, Jitter: 0.1f),
@@ -111,7 +112,7 @@ public sealed class FruP1FatebreakerLpduAi : IScenarioAi<FruP1FatebreakerState>
         new(101.8f, FallOfFaithFirstLineUps, Jitter: 0.05f),
         new(108.0f, () => FallOfFaithLineUp(north: true, front: state.FallOfFaith[2], back: state.FallOfFaith[0]), Jitter: 0.05f),
         new(111.0f, () => FallOfFaithLineUp(north: false, front: state.FallOfFaith[3], back: state.FallOfFaith[1]), Jitter: 0.05f),
-        new(115.4f, Uptime),
+        new(115.4f, UptimeWithTheOffTankHolding),
         new(136.0f, TowerStaging, Jitter: 0.1f),
         new(142.5f, StepInForTheThrowIntoTheTowers, Jitter: 0.1f),
         new(144.3f, () => TanksBackForBurnMark(fire: false), Jitter: 0.1f),
@@ -150,17 +151,26 @@ public sealed class FruP1FatebreakerLpduAi : IScenarioAi<FruP1FatebreakerState>
 
     private static Vector2?[] Uptime() => Everyone(seat => OnTheClock(FruLpdu.Clock(seat), UptimeRing));
 
+    private static Vector2?[] UptimeWithTheOffTankHolding() => Everyone(seat => seat switch
+    {
+        PartyRole.OffTank => OnTheClock(FruLpdu.Clock(PartyRole.MainTank), UptimeRing),
+        PartyRole.MainTank => OnTheClock(FruLpdu.Clock(PartyRole.MainTank) + MainTankBesideTheOffTank, UptimeRing),
+        _ => OnTheClock(FruLpdu.Clock(seat), UptimeRing),
+    });
+
     private static bool Fire(FruP1Element element) => element == FruP1Element.Fire;
 
-    private static Vector2?[] BaitTheProteans(FruP1Element element) =>
-        Everyone(seat => OnTheClock(FruLpdu.Clock(seat), Fire(element) ? FirePairsRing : LightningBaitRing));
+    private static bool StaysInMelee(PartyRole seat) => seat is PartyRole.MainTank or PartyRole.OffTank or PartyRole.MeleeDpsA or PartyRole.MeleeDpsB;
 
-    private static Vector2?[] BackOnTheClock(FruP1Element element) =>
-        Everyone(seat => OnTheClock(FruLpdu.Clock(seat), Fire(element) ? FirePairsRing : LightningSpreadRing));
+    private static Vector2?[] OnTheProteanClock(FruP1Element element) =>
+        Everyone(seat => OnTheClock(FruLpdu.Clock(seat), Fire(element) || StaysInMelee(seat) ? CyclonicRing : LightningOuterBaitRing));
 
-    private static Vector2?[] IntoTheGaps(FruP1Element element) => Fire(element)
-        ? Everyone(seat => OnTheClock(FruLpdu.Clock(seat) + (seat.IsDps() ? HalfAGap : -HalfAGap), FirePairsRing))
-        : Everyone(seat => OnTheClock(FruLpdu.Clock(seat) + HalfAGap, LightningSpreadRing));
+    private static Vector2?[] IntoTheGapsForTheElement(FruP1Element element) =>
+        Everyone(seat => InItsGap(seat, Fire(element) || StaysInMelee(seat) ? CyclonicRing : LightningOuterSpreadRing));
+
+    private static Vector2?[] IntoTheGaps() => Everyone(seat => InItsGap(seat, CyclonicRing));
+
+    private static Vector2 InItsGap(PartyRole seat, float ring) => OnTheClock(FruLpdu.Clock(seat) + (seat.IsDps() ? HalfAGap : -HalfAGap), ring);
 
     private static Vector2 BurnMarkSpot(PartyRole seat) => seat switch
     {

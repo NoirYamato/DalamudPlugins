@@ -27,11 +27,12 @@ public sealed class FruP4UsurperOracleState
     public FruP4UsurperOraclePart StartsWith { get; }
     public float StartsAt => FruP4UsurperOracleParts.FightClock(StartsWith);
 
-    public FruP4UsurperOracleState(Rng rng, PartyRole playerRole, FruP4UsurperOracleStateOverrides overrides)
+    public FruP4UsurperOracleState(Rng rng, PartyRole playerRole, FruP4UsurperOracleStateOverrides overrides,
+        PartyRole somberDanceTank = PartyRole.MainTank)
     {
         Darklit = RollDarklit(rng, playerRole, overrides);
         Crystallize = new FruP4CrystallizeTimeState(rng.Fork("fru-p4-crystallize"), playerRole, overrides.Crystallize());
-        SomberDanceTank = overrides.SomberDanceTank is { } somber && somber.IsTank() ? somber : PartyRole.OffTank;
+        SomberDanceTank = overrides.SomberDanceTank is { } somber && somber.IsTank() ? somber : somberDanceTank;
         FirstAkhMornTank = overrides.FirstAkhMornTank is { } first && first.IsTank() ? first : OtherTank(SomberDanceTank);
         SecondAkhMornTank = overrides.SecondAkhMornTank is { } second && second.IsTank() ? second : SomberDanceTank;
         StartsWith = StartFromSetting.Of(overrides.StartFrom, FruP4UsurperOracleParts.All);

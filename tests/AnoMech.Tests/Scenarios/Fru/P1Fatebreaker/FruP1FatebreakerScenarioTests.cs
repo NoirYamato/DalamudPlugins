@@ -16,7 +16,7 @@ using static AnoMech.Tests.NegativeRun;
 
 namespace AnoMech.Tests;
 
-// The LPDU strat's spots, on the phase's clock from the pull: the party on the spread clock 6.5 to 9.5 y out for both
+// The LPDU strat's spots, on the phase's clock from the pull: the party on the spread clock 6.5 to 15.5 y out for both
 // Cyclonic Breaks (baits 14.79 and 56.87, then the follow-ups 2.05 s apart), 18 y out for the first Burn Mark (40.77),
 // on the safe axis' ends for Utopian Sky (Blasting Zone 49.76, Sinbound 50.55), group one at (0, -12) and group two at
 // (0, 12) for the west line (65.27) and Burnout (66.97), both 6.5 y toward the small halos, then 5.5 y off the north

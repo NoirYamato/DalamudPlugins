@@ -85,7 +85,7 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario, IStartsFromA
     {
         world = worldParam;
         party = world.Party;
-        state = new FruP4UsurperOracleState(world.Rng, party.PlayerRole, settingsWindow.Overrides);
+        state = new FruP4UsurperOracleState(world.Rng, party.PlayerRole, settingsWindow.Overrides, FruLpdu.SomberDanceTank(party));
         usurper = oracle = wyrm = fragment = gaia = ryne = null;
         fragmentBroken = false;
         ResetDarklit();

@@ -265,9 +265,11 @@ public sealed class FruP3OracleLpduAi : IScenarioAi<FruP3OracleState>
 
     private Vector2 EruptionSpot(PartyRole role)
     {
-        var (off, ring) = EruptionSpots[Slot(role) % 4];
+        var (off, ring) = EruptionSpots[OnItsOwnSideFacingHer(Slot(role) % 4)];
         return OffTheSafeSpoke(role, off, ring);
     }
+
+    private int OnItsOwnSideFacingHer(int corner) => Apocalypse.Clockwise ? corner : corner ^ 1;
 
     private Vector2 LaneSpot(PartyRole role) => OffTheSafeSpoke(role, 0f, LaneRings[Slot(role) % 4]);
 

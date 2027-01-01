@@ -44,7 +44,7 @@ public sealed class FruP4UsurperOracleSettingsWindow
         Overrides.DarklitSpiritTaker = SettingsGrid.Seat("Spirit Taker:", "##frup4spirit", Overrides.DarklitSpiritTaker, PerRole.All,
             "Who the Oracle jumps on during Darklit Dragonsong.");
         Overrides.SomberDanceTank = SettingsGrid.Seat("Somber Dance:", "##frup4somber", Overrides.SomberDanceTank, Tanks,
-            "The tank who baits Somber Dance. Auto: the off tank.");
+            "The tank who baits Somber Dance. Auto: the main tank, or the off tank when the main tank is a paladin.");
         SettingsGrid.Section("Akh Morn");
         Overrides.FirstAkhMornTank = SettingsGrid.Seat("First, alone:", "##frup4akh1", Overrides.FirstAkhMornTank, Tanks,
             "The tank who takes the first Akh Morn alone while the party takes the other boss's on the other tank. Auto: the "

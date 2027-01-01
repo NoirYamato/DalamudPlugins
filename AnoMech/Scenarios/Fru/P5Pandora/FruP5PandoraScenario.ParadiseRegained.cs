@@ -61,7 +61,7 @@ public sealed partial class FruP5PandoraScenario
             pandora?.Cast(wings.DarkFirst ? ActionId.WingsDarkThenLight : ActionId.WingsLightThenDark, animationLock: 0.2f);
         });
         clock.Add(at + TowerShowAt(1), () => ShowTower(wings, 1));
-        clock.Add(at + 12.4f, TargetWingBait);
+        clock.Add(at + 12.4f, () => pandora?.SetTarget(Living(PartyRole.OffTank), follow: false));
         if (cycle == 0) clock.Add(at + 12.4f, () => BattleTalk(0x28, GaiaBattleTalk));
         clock.Add(at + TowerShowAt(2), () => ShowTower(wings, 2));
         clock.Add(at + 15.5f, () => FaceTank(PartyRole.MainTank));
@@ -140,11 +140,6 @@ public sealed partial class FruP5PandoraScenario
         wingTether = wings.IsDark(wing)
             ? world.Tether(pandora, End.ClosestPlayer(), TetherId.WingsDark)
             : world.Tether(pandora, End.FarthestPlayer(), TetherId.WingsLight);
-    }
-
-    private void TargetWingBait()
-    {
-        if (wingTether?.B is { } bait) pandora?.SetTarget(bait, follow: false);
     }
 
     private void WingCleave(FruP5ParadiseRegainedState wings, int wing)
