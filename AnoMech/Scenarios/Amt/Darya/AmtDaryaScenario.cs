@@ -32,7 +32,7 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
 
     private const float SetsOffAfterThePull = 1.05f, RunsAt = 7f;
     private const float BarsHoldHer = 1.1f;
-    private const float TheEdgeKillsFrom = 16.6f;
+    private const float TheWaterRisesAt = 13.8f, TheEdgeKillsFrom = 16.6f;
 
     private static readonly Placement WaitsForThePull = new(Vector3.Zero, Geometry.South);
     private static readonly Placement InTheMiddle = new(Vector3.Zero, Geometry.North);
@@ -85,7 +85,7 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
         foreach (var swing in Swings) clock.Add(swing, Swing);
 
         PiercingPlunge(7.90f);
-        // Nothing shows it: no map effect of the room is known.
+        world.LightsTheFloor(clock, EObjId.WaterPastTheEdge, TheWaterRisesAt);
         clock.Since(TheEdgeKillsFrom, () => world.EnforceArenaBoundary(AmtZone.DaryasRoom.Arena));
         ToTheMiddle(20.11f);
 

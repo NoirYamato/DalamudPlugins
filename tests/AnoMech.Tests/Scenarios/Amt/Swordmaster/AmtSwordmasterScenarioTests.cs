@@ -321,35 +321,6 @@ public class AmtSwordmasterScenarioTests
         });
     }
 
-    // A beat sent as an object spawns is lost on the client, so what burns by a later start is spawned burning.
-    [TestCase(AmtSwordmasterPart.Pull, 19.1f, 120.9f)]
-    [TestCase(AmtSwordmasterPart.Echoes, null, 120.9f)]
-    [TestCase(AmtSwordmasterPart.Lava, null, 120.9f)]
-    [TestCase(AmtSwordmasterPart.ThirdQuartering, null, null)]
-    [TestCase(AmtSwordmasterPart.Plummets, null, null)]
-    public void TheEdgeAndTheLavaBurnFromTheirTimeOn(AmtSwordmasterPart part, float? edgeFlaresUp, float? lavaFlaresUp)
-    {
-        var starts = AmtSwordmasterParts.FightClock(part);
-        var run = Play(part, Random.Shared.Next(), Rolled);
-
-        Assert.Multiple(() =>
-        {
-            Burns(EObjId.BurningEdge, edgeFlaresUp, null);
-            Burns(EObjId.Lava, lavaFlaresUp, 225.2f);
-            Assert.That(run.Rows.Where(r => r["kind"] == "map_effect"), Is.Empty, "the duty's slots are all in another room");
-        });
-
-        void Burns(uint eObjId, float? flaresUp, float? goesOut)
-        {
-            var spawn = run.Rows.Single(r => r["kind"] == "eobj_spawn" && r["id"] == $"{eObjId}");
-            Assert.That(Time(spawn), Is.Zero.Within(0.05f));
-            Assert.That(spawn["detail"], Does.Contain($"timeline_state={(flaresUp is null ? 1 : 4)} "));
-            var beats = run.Rows.Where(r => r["actor_name"] == $"EObj{eObjId}" && r["kind"] == "ac").ToList();
-            Assert.That(beats.Select(r => r["p"]), Is.EqualTo(new[] { flaresUp is null ? null : "0x1,0x2", goesOut is null ? null : "0x4,0x8" }.OfType<string>()));
-            Assert.That(beats.Select(Time), Is.EqualTo(new[] { flaresUp, goesOut }.OfType<float>().Select(at => at - starts)).Within(0.05f));
-        }
-    }
-
     [Test]
     public void TheSwordsComeWellAheadOfTheirBars()
     {

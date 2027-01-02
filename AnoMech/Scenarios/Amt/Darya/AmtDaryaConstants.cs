@@ -33,6 +33,7 @@ public static class AmtDaryaConstants
         public const uint Bubble = 0x1EBF1C;
         public const uint Ring = 0x1EBF1D;
         public const uint Tile = 0x1EBF1E;
+        public const uint WaterPastTheEdge = 0x1EBF48;
     }
 
     // What Echoed Serenade shows over her for each animal.

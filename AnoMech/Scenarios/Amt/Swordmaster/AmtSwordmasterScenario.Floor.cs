@@ -14,15 +14,15 @@ namespace AnoMech.Scenarios.Amt.Swordmaster;
 public sealed partial class AmtSwordmasterScenario
 {
     // UNVERIFIED: the lava's to a few tenths.
-    private const float TheEdgeTurnsDeadlyAt = 19.1f, LavaRisesAt = 120.9f, LavaSinksAt = 225.2f;
+    private const float TheEdgeBurnsFrom = 16.2f, TheEdgeKillsFrom = 19.1f, LavaRisesAt = 120.9f, LavaSinksAt = 225.2f;
 
     private void TheFloor()
     {
-        FireOnTheFloor(EObjId.BurningEdge, TheEdgeTurnsDeadlyAt);
-        clock.Since(TheEdgeTurnsDeadlyAt, () => world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor"));
+        world.LightsTheFloor(clock, EObjId.BurningEdge, TheEdgeBurnsFrom);
+        clock.Since(TheEdgeKillsFrom, () => world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor"));
         if (clock.Plays(LavaSinksAt))
         {
-            FireOnTheFloor(EObjId.Lava, LavaRisesAt, LavaSinksAt);
+            world.LightsTheFloor(clock, EObjId.Lava, LavaRisesAt, LavaSinksAt);
             clock.Since(LavaRisesAt, () => world.EnforceArenaBoundary(AmtFloors.InTheLava, "walked into the lava"));
             clock.Add(LavaSinksAt, () => world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor"));
         }
@@ -31,19 +31,8 @@ public sealed partial class AmtSwordmasterScenario
         clock.Add(HeatDiesAt, HeatDies);
     }
 
-    // There from the run's start, as the edge and the lava are. One that burns by then is spawned burning: a beat sent before
-    // the client has an object's shared group, about a second after the spawn, is lost.
-    private void FireOnTheFloor(uint baseId, float flaresUpAt, float goesOutAt = float.PositiveInfinity)
-    {
-        SimEventObject? fire = null;
-        var burns = clock.StartsAt > flaresUpAt;
-        world.Events.Add(0f, () => fire = SpawnOnTheFloor(baseId, Vector2.Zero, burns ? Fire.Burns : Fire.IsOut));
-        clock.Add(flaresUpAt, () => fire?.PlayBeat(Fire.Burns, Fire.FlaresUp));
-        clock.Add(goesOutAt, () => fire?.PlayBeat(Fire.IsOut, Fire.GoesOut));
-    }
-
-    private SimEventObject? SpawnOnTheFloor(uint baseId, Vector2 at, ushort state = 0) =>
-        world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = baseId, Placement = new Placement(at.OnTheFloor(), 0f), TimelineState = state });
+    private SimEventObject? SpawnOnTheFloor(uint baseId, Vector2 at) =>
+        world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = baseId, Placement = new Placement(at.OnTheFloor(), 0f) });
 
     // -- Echoes and wounds --
 

@@ -19,12 +19,14 @@ the Quarterings and the player beside the bots). Party-only, no solo or multipla
   and hands the tether to the other with that side. Quartering 2 leaves two across from each other, 3 two next to each other,
   all four different, of which a tether then shuts one, and 4 leaves one, all four different. The last shuts all.
   With each hit of Malefic Portent comes the Malefic Influence that shuts the side its tether was on.
-- The floor's edge catches fire at 19.1 and burns on (seen on video), as the ground past it turns deadly. It is an event object
-  in the middle (`EObjId.BurningEdge`, `sgvf_m6d1_b3832.sgb`: square rings of fire from 20 to 25 y out), not a map effect: the
-  duty's sixteen filled slots are all in Pari's room, so a map effect sent here lights something there. Its file names its
-  states as the lava's does; that the fight sends the same beat is UNVERIFIED.
+- The floor's edge catches fire with the first raidwide, at 16.2, and burns on, and the ground past it kills from 19.1. In all
+  three rooms the edge lights up with the first raidwide, about 3 s before it kills (seen on video to a few tenths). Each edge
+  is an event object in the middle (`Scenarios/Amt/AmtFloorLights.cs`), not a map effect: the duty's sixteen filled slots are
+  all in Pari's room, so a map effect sent here lights something there. His is `EObjId.BurningEdge` (`sgvf_m6d1_b3832.sgb`,
+  square rings of fire from 20 to 25 y out), Darya's water (`b3827`), Pari's a purple glow (`b3826`). Their files name their
+  states as the lava's does; that the fight sends the same beat is UNVERIFIED. `AmtFloorLightsTests` has all four.
 - The lava leaves the middle and a cubby at each wall from 120.9 to 225.2 (`AmtFloors.InTheLava`) and kills at once. It is an
-  event object's beat too (`FireOnTheFloor`, states in `Fire`). A later start spawns what burns by then in its burning state,
+  event object's beat too (`LightsTheFloor`). A later start spawns what burns by then in its burning state,
   as a beat sent within about a second of the spawn is lost. At Quartering 2 a line and a small sword run down each cubby, and
   each player needs one of its own; one whose line comes from one of its open sides has one cubby alone.
 - Four waves of small swords cross the middle in Quartering 3, two over every spot, and only one over a cubby, where the last

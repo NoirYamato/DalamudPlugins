@@ -150,12 +150,4 @@ public static class AmtSwordmasterConstants
         public const float BondsSnapPast = 30f;
         public const float BondsHoldFor = 8f;
     }
-
-    // The states of the edge's and the lava's event objects, and the bit whose timeline takes each there.
-    // UNVERIFIED: the edge's beat; its file has the lava's states.
-    public static class Fire
-    {
-        public const ushort Burns = 1, IsOut = 4;
-        public const uint FlaresUp = 2, GoesOut = 8;
-    }
 }

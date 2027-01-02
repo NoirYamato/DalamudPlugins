@@ -39,7 +39,8 @@ the ends of the chains), each with a waymark preset of its own. Party-only, no s
   within a second kill all but a tank. A strip, ride, cut, cross or Sun Circlet leaves its mark for about 3 s (`StruckHard`)
   against another of them and against a full spread or stack, but not against Fire Well, Fell Firework or a tower. Any hit
   within the 2 s of vulnerability that a player's own fire leaves kills a tank too; a cut and Fireflight's stack leave none.
-  A stain kills outright, but not a tank. The edge of the floor kills from 17.5 s on.
+  A stain kills outright, but not a tank. The edge of the floor glows purple from the first raidwide, at 14.8, and kills from
+  17.5 on (`AmtFloorLights`, `guide/amt/lone-swordmaster.md`).
 - What goes off in order comes in order: the baubles of Charmed Flight set by set and Doubling's two clones that move first
   ahead of the others, 0.2 s apart (UNVERIFIED).
 - The bots look where a player goes: which of four spots it takes, which side of her it stands on for the cuts, which iced
@@ -47,7 +48,7 @@ the ends of the chains), each with a waymark preset of its own. Party-only, no s
   counts by the spot it has come nearer to since it set off, not by the one it passes (`SpotItGoesTo`). Bots with chains walk
   round the pillars that still burn (`RoundThePillars`), and the tank is back in her reach between them before she swings at
   226 s.
-- UNVERIFIED besides what the code marks: that the duty's track starts with the pull, that the edge shows by no map effect,
+- UNVERIFIED besides what the code marks: that the duty's track starts with the pull,
   that the layouts and shuffles seen are all there are, what Fire of Victory and her swings ask of a tank, and that she says
   nothing (no line is known).
 - Tests: `AmtPariScenarioTests` (every cast, hit, status, marker, tether, swing and move at its time for both strats, each
@@ -58,6 +59,6 @@ the ends of the chains), each with a waymark preset of its own. Party-only, no s
   there is room, and laid out the other way round; every ride, wheel, set of cuts and baits, shuffle and curse, set of stains,
   pair of clones, set of towers and bauble, and the last Kindled Flame left and right too). It works out what is clear with
   geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `amt-pari-human`, `amt` and `catalog-amt`.
-- In-game checks owed: the room and its music, her arms' glows and the signs over her, the carpets, the ice under one and how
-  long a flight takes, the rugs between the walls, the baubles' lights and their crosses, the stains and the pillars, the
-  letters and the chains, the clones coming and leaving, the towers, and the statuses' icons.
+- In-game checks owed: the room and its music, the glow of the edge, her arms' glows and the signs over her, the carpets, the
+  ice under one and how long a flight takes, the rugs between the walls, the baubles' lights and their crosses, the stains and
+  the pillars, the letters and the chains, the clones coming and leaving, the towers, and the statuses' icons.
