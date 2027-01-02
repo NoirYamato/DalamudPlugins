@@ -25,6 +25,9 @@ they brought to Core are in `guide/upstream-changes.md`, which says how the two 
 - the signs of a raid's automarker (`Core/Game/Ai/Automarks.cs`, `guide/top/p3.md`), and
   the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which TOP's P3 Intermission, P3 Monitors and both P5 Delta strats, UWU P3's and DMU P4's read to place signs;
+- the stop that ends a forced walk (`guide/starting-and-leaving.md`): a call in upstream's `Core/Game/Motion/PlayerMotion.cs`, what
+  the end leaves behind in the comments of `IBattleCharaProxy.cs` and `PacketDispatcherPointers.cs`, and the same in the test
+  fake `FakeBattleChara.cs`;
 - the limit breaks' lock (`guide/limit-breaks.md`): `Core/UserActions/LimitBreakLock.cs`, a hold in upstream's `SimCharacter`
   (`HeldByLimitBreak`, `HoldForLimitBreak`) that `SimPartyNpc`, `SimPlayer`, `ScenarioSession` and multiplayer's
   `PacketRecorder` and `MultiplayerManager.Acted.cs` read, and the lock in what `LimitBreakHandler` and

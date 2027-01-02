@@ -106,7 +106,10 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
         Plugin.Log.Info(released
             ? "[ForcedFollow] sent: release"
             : $"[ForcedFollow] sent: follow {target!.GameObjectId.ObjectId:X8} at {Vector3.Distance(Position, target.Position):F1}y");
-        if (released) Proxy.ForcedFollow(null);
+        if (!released) return;
+        Proxy.ForcedFollow(null);
+        // The end alone leaves the client walking out its last order, its keys ignored: dead, revived and in the inn alike.
+        Proxy.StopForcedMove();
     }
 
     private void TickForcedFollow(float deltaSeconds)

@@ -83,7 +83,7 @@ public interface IBattleCharaProxy
     void ActorControlTarget(uint category, GameObjectId target, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0);
 
     // The server's forced move (Confused): the client walks its own player to the target.
-    // Self-only; null ends it.
+    // Self-only; null ends it, but only StopForcedMove halts a player still on the way.
     void ForcedFollow(uint? targetEntityId);
 
     // Ends the forced move and halts the player where they stand. Self-only.

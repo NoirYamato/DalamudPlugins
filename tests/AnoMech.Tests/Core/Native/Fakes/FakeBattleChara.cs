@@ -188,10 +188,11 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
         a.Health = health;
     }
 
+    // The client's own end only stops it ordering the walk anew: the last order runs on until a stop.
     public void ForcedFollow(uint? targetEntityId)
     {
         Record("forced_follow", target: targetEntityId ?? 0);
-        Actor?.StartForcedFollow(targetEntityId is { } id ? owner.Find(id) : null);
+        if (targetEntityId is { } id) Actor?.StartForcedFollow(owner.Find(id));
     }
 
     public void StopForcedMove()

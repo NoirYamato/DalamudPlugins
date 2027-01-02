@@ -477,7 +477,8 @@ internal unsafe class PacketDispatcherPointers
 
     public delegate void HandleForcedFollowPacketDelegate(ForcedFollowPacket* packet);
 
-    // Takes no payload.
+    // Takes no payload. Only clears the controller's mode: an approach's last walk order stays, and until it is walked out
+    // or the hard stop below cancels it the client ignores the movement keys, through a death, a revive and a zone revert.
     public delegate void HandleForcedFollowEndPacketDelegate(nint unused);
 
     // The same controller's approach mode: the client walks its own player to the entity until
