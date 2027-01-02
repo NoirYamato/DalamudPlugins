@@ -23,7 +23,7 @@ namespace AnoMech.Tests;
 //   56.82 Dark Blizzard on R2 at (0, 1.3); fires on OT (-13.8, 0), R1 (13.8, 0).
 //   78.80 Dark Eruption on MT (0, -8.7), OT (-8.7, 0), M1 (-6.6, 6.6), M2 (6.6, 6.6); Dark Water on R1 with H1 H2 R2
 //         at (1.3, 0); Shadoweye from H1 H2 R2 around the centre.
-//   83.19 Shell Crusher on MT at the centre. 91.00 Shockwave Pulsar. 99.17 Black Halo at MT (-1, -3.5) and OT (1, -3.5).
+//   83.19 Shell Crusher on MT at the centre. 91.00 Shockwave Pulsar. 99.17 Black Halo at MT (-1, -7) and OT (1, -7).
 //  127.58 Dark Water: the supports at (-8.0, -4.7), the DPS at (8.0, 4.6). 129.58 Spirit Taker on M1 at (4.7, 7.1).
 //  138.08 Apocalypse at the centre and N/S, the spokes rolling clockwise every 2 s (E/W at 142.08).
 //  140.78 Dark Eruption: MT (-7.9, -8.4), OT (-12.0, -3.4), M1 (7.7, 8.4), M2 (12.2, 3.4).
@@ -205,6 +205,35 @@ public class FruP3OracleScenarioTests
         => Oracle(OffTank)
             .TeleportAt(Run(82.9f), to: new(0, -12))
             .ShouldKill(ActionId.ShellCrusher, AllBut(OffTank));
+
+    // Black Halo's marker stands on the tank her bar goes at, not on her, and shows as the bar does (20 of 20 public clears).
+    [Test]
+    public void BlackHalosMarkerIsOnTheMainTank()
+    {
+        SimTimeline? timeline = null;
+        string? mainTank = null, her = null;
+        var run = ScenarioRun.Execute(typeof(FruP3OracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = Run(100f),
+            Probe = p =>
+            {
+                timeline ??= p.Fake.Timeline;
+                mainTank ??= p.Member(MainTank)?.EntityId.ToString("X8");
+                her ??= OracleIn(p.World)?.EntityId.ToString("X8");
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        var marks = timeline!.Rows
+            .Where(r => r["kind"].StartsWith("ac") && r["id"] == "0x22" && Convert.ToUInt32(r["p"].Split(',')[0], 16) == P3LockonId.BlackHalo)
+            .ToList();
+        Assert.That(marks, Has.Count.EqualTo(1), "one marker");
+        Assert.Multiple(() =>
+        {
+            Assert.That(marks[0]["actor"], Is.EqualTo(mainTank).And.Not.EqualTo(her), "on the main tank");
+            Assert.That($"{Convert.ToUInt64(marks[0]["p"].Split(',')[1], 16):X8}", Is.EqualTo(mainTank), "naming its bearer");
+            Assert.That(float.Parse(marks[0]["t"], CultureInfo.InvariantCulture), Is.EqualTo(Run(94.46f)).Within(0.1f), "as her bar starts");
+        });
+    }
 
     [Test]
     public void StandingInBlackHaloWithoutATankDies()

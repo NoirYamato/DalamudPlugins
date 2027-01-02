@@ -30,7 +30,8 @@ public sealed class FruP3OracleLpduAi : IScenarioAi<FruP3OracleState>
     private const float ShortDpsEruptionRewind = 22f * FromSim;
     private const float EruptionRewind = 20.5f * FromSim;
     private const float ShellCrusherRing = 0.5f;
-    private const float TankFront = 3.5f;
+    // On the edge of her hitbox (7.04 y), where the clears' tanks take Black Halo.
+    private const float TankFront = 7f;
     private const float TankAside = 1f;
     private const float BehindTheOracle = 4f;
     private const float NearBox = 8.5f;

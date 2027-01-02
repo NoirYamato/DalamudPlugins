@@ -131,11 +131,11 @@ public sealed partial class FruP3OracleScenario : IScenario, IStartsFromAPart
         oracle.KeepFacing(tank);
     }
 
-    // A quarter-turn fan at her target, which both tanks share. Its marker goes on the Oracle herself.
+    // A quarter-turn fan at her target, which both tanks share. Its marker goes on that tank as the bar starts.
     private void BlackHalo()
     {
-        if (oracle is null) return;
-        oracle.AttachLockonVfx(P3LockonId.BlackHalo);
-        if (oracle.Target is { } target && target.IsAlive()) oracle.Cast(P3Actions.BlackHalo, target);
+        if (oracle?.Target is not { } tank || !tank.IsAlive()) return;
+        tank.AttachLockonVfx(P3LockonId.BlackHalo);
+        oracle.Cast(P3Actions.BlackHalo, tank);
     }
 }

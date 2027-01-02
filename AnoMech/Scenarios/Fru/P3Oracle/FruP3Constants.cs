@@ -16,7 +16,7 @@ public static class FruP3Constants
 
     public static class P3LockonId
     {
-        // Black Halo's marker goes on the Oracle herself as its bar starts. UNVERIFIED what it draws.
+        // Black Halo's shared tankbuster marker, on the tank she targets as its bar starts.
         public const uint BlackHalo = 259;
     }
 }
