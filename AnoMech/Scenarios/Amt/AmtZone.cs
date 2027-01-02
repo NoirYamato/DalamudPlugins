@@ -22,6 +22,7 @@ public static class AmtZone
         Arena = new SquareArena(20f),
         EdgeKills = false,
         Map = 1164,
+        Portal = 12278538,
         Helpers = 35,
         MapEffectSlots = MapEffectSlots,
         WaymarkPresets =
@@ -51,6 +52,7 @@ public static class AmtZone
         Arena = new SquareArena(20f),
         EdgeKills = false,
         Map = 1165,
+        Portal = 12278559,
         Helpers = 32,
         MapEffectSlots = MapEffectSlots,
         WaymarkPresets =

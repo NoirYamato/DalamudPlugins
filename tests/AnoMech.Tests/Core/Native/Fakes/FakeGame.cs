@@ -17,10 +17,10 @@ internal sealed class FakeGame
     public FakeLocalPlayerInput PlayerInput { get; } = new();
     public FakePlayerConditions PlayerConditions { get; }
     public FakeActorFreeze ActorFreeze { get; } = new();
+    public FakeLayoutFunctions Layout { get; } = new();
 
     private readonly FakeRsvFunctions rsv = new();
     private readonly DataminingGameData data;
-    private readonly FakeLayoutFunctions layout = new();
     private readonly FakeInstanceContentDirector director;
     private readonly FakeRsfFunctions rsf = new();
     private readonly FakePartyHud partyHud = new();
@@ -64,7 +64,7 @@ internal sealed class FakeGame
         Natives.UserActions = UserActions;
         Natives.Zone = Zone;
         Natives.MapEffects = MapEffects;
-        Natives.Layout = layout;
+        Natives.Layout = Layout;
         Natives.Director = director;
         Natives.Rsv = rsv;
         Natives.Rsf = rsf;

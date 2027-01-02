@@ -39,6 +39,9 @@ public sealed class BossRoom : IZone
     // The territory's, all its rooms together: ContentDirectorManagedSG's sub-rows.
     public required int MapEffectSlots { get; init; }
 
+    // None in a dungeon's last room.
+    public uint? Portal { get; init; }
+
     // From Origin, to the south.
     public float SpawnDistance { get; init; } = 13f;
 

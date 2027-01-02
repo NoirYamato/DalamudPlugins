@@ -21,6 +21,7 @@ public static class AssZone
         Arena = new SquareArena(20f),
         EdgeKills = false,
         Map = 804,
+        Portal = 9349249,
         Helpers = 15,
         MapEffectSlots = MapEffectSlots,
         // Party finder marks nothing here.
@@ -37,6 +38,7 @@ public static class AssZone
         Origin = new Vector3(-35f, 521f, -271f),
         Arena = new SquareArena(20f),
         Map = 805,
+        Portal = 9392045,
         Helpers = 18,
         MapEffectSlots = MapEffectSlots,
         // Party finder marks nothing here.

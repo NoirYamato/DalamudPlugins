@@ -20,6 +20,7 @@ public static class AmrZone
         Origin = new Vector3(0f, 0f, -100f),
         Arena = new SquareArena(20f),
         Map = 851,
+        Portal = 9903884,
         Helpers = 32,
         MapEffectSlots = MapEffectSlots,
         // Party finder marks nothing here.
@@ -37,6 +38,7 @@ public static class AmrZone
         Arena = new SquareArena(20f),
         EdgeKills = false,
         Map = 852,
+        Portal = 9903943,
         Helpers = 32,
         MapEffectSlots = MapEffectSlots,
         WaymarkPresets =

@@ -130,6 +130,9 @@ they brought to Core are in `guide/upstream-changes.md`, which says how the two 
   (begun with a stay, handed what the receive filter holds) and in the guard's tick, with `Iced` referenced from
   Dalamud's folder in both project files; the warning in `README.md` and `ConfigWindow.cs`'s safe mode text; and in the
   tests' fakes a zone that loads slowly or never takes packets (`FakeZoneControl`, ticked by `FakeGame.Frame`);
+- a boss room's way on, shut for the whole stay (`guide/four-player.md`): `Core/Game/RoomPortal.cs` ticked by upstream's
+  `InstanceSession.cs`, `Portal` in its `IZone.cs`, and `IsShown` and `Hide` in its `ILayoutFunctions.cs`, `LayoutFunctions.cs`
+  (by `Interop/LevelObjects.cs`) and test fakes `FakeLayoutFunctions.cs` and `FakeGame.cs`;
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
 - `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (`guide/merging.md`);

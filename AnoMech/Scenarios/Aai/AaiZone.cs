@@ -20,6 +20,7 @@ public static class AaiZone
         Origin = Vector3.Zero,
         Arena = new SquareArena(20f),
         Map = 875,
+        Portal = 10092606,
         Helpers = 32,
         MapEffectSlots = MapEffectSlots,
         WaymarkPresets =
@@ -48,6 +49,7 @@ public static class AaiZone
         Origin = new Vector3(200f, -300f, 0f),
         Arena = new SquareArena(20f),
         Map = 876,
+        Portal = 10092635,
         Helpers = 33,
         MapEffectSlots = MapEffectSlots,
         WaymarkPresets =
