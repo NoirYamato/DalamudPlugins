@@ -8,4 +8,8 @@ internal sealed class LayoutFunctions : ILayoutFunctions
     public string DescribeActiveLayers() => LayoutQuery.DescribeActiveLayers();
 
     public string DescribeLiveEffects() => LayoutQuery.DescribeLiveEffects();
+
+    public bool? IsShown(uint layoutId) => LevelObjects.IsShown(layoutId);
+
+    public void Hide(uint layoutId) => LevelObjects.Hide(layoutId);
 }

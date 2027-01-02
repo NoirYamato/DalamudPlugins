@@ -22,6 +22,7 @@ public sealed class InstanceSession
     private float entranceBarrierOpenIn = -1f;
     private bool phaseApplied;
     private bool playerPlaced;
+    private readonly RoomPortal portal;
 
     public IZone Zone { get; }
 
@@ -42,6 +43,7 @@ public sealed class InstanceSession
         this.playerSpawnLocal = playerSpawnLocal;
         Zone = zone;
         Mode = mode;
+        portal = new RoomPortal(zone.Portal);
     }
 
     // I wish we could just return Either<string refusal, InstanceSession>
@@ -144,6 +146,7 @@ public sealed class InstanceSession
     public void Tick(float deltaSeconds)
     {
         if (!Arena.IsUp) Arena.Tick(deltaSeconds, IsReady);
+        portal.Tick(Arena.IsUp);
         if (fallCloseIn >= 0f && (fallCloseIn -= deltaSeconds) < 0f) CloseFall();
         if (entranceBarrierOpenIn < 0 || (entranceBarrierOpenIn -= deltaSeconds) >= 0) return;
         entranceBarrier?.ActorControl(DirectorEObjModCategory, EntranceBarrierOpenState);

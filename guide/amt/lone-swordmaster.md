@@ -19,8 +19,15 @@ the Quarterings and the player beside the bots). Party-only, no solo or multipla
   and hands the tether to the other with that side. Quartering 2 leaves two across from each other, 3 two next to each other,
   all four different, of which a tether then shuts one, and 4 leaves one, all four different. The last shuts all.
   With each hit of Malefic Portent comes the Malefic Influence that shuts the side its tether was on.
+- The floor's edge catches fire with the first raidwide, at 16.2, and burns on, and the ground past it kills from 19.1. In all
+  three rooms the edge lights up with the first raidwide, about 3 s before it kills (seen on video to a few tenths). Each edge
+  is an event object in the middle (`Scenarios/Amt/AmtFloorLights.cs`), not a map effect: the duty's sixteen filled slots are
+  all in Pari's room, so a map effect sent here lights something there. His is `EObjId.BurningEdge` (`sgvf_m6d1_b3832.sgb`,
+  square rings of fire from 20 to 25 y out), Darya's water (`b3827`), Pari's a purple glow (`b3826`). Their files name their
+  states as the lava's does; that the fight sends the same beat is UNVERIFIED. `AmtFloorLightsTests` has all four.
 - The lava leaves the middle and a cubby at each wall from 120.9 to 225.2 (`AmtFloors.InTheLava`) and kills at once. It is an
-  event object's beat (`Beat.LavaRises`, `Beat.LavaSinks`). At Quartering 2 a line and a small sword run down each cubby, and
+  event object's beat too (`LightsTheFloor`). A later start spawns what burns by then in its burning state,
+  as a beat sent within about a second of the spawn is lost. At Quartering 2 a line and a small sword run down each cubby, and
   each player needs one of its own; one whose line comes from one of its open sides has one cubby alone.
 - Four waves of small swords cross the middle in Quartering 3, two over every spot, and only one over a cubby, where the last
   is taken with the one side left. Four of large ones cross it in Quartering 4, two over every spot, one of which a rock has
@@ -48,7 +55,7 @@ the Quarterings and the player beside the bots). Party-only, no solo or multipla
 - Two walks leave next to no time to spare: back from Silent Eight's tiles, about 0.3 s on foot, and from between a star's
   arms right across to the last Waiting Wounds. The human suite goes by the beat at both.
 - UNVERIFIED besides what the code marks: where the smaller Plummets fall (no log shows it; they lie as the notes have them,
-  in one of two ways), when the first four small swords come up, that a rock's fire goes with it, what the edge shows, and that
+  in one of two ways), when the first four small swords come up, that a rock's fire goes with it, and that
   he says nothing (no line is known).
 - Tests: `AmtSwordmasterScenarioTests` (every cast, hit, status, marker and tether at its time, his moves and facings, each
   later start against the whole fight, who each attack hits and spares, one mistake at a time, a player in God mode),
@@ -58,6 +65,7 @@ the Quarterings and the player beside the bots). Party-only, no solo or multipla
   on its spots or a yalm off where there is room, either way round, its line bent anywhere along the row and its heat dropped
   14 to 18 y deep; every mark, side, line, cubby, corner and bond). It works out what is clear with geometry of its own.
   `HumanSeeds` (6) asks for more. Gate buckets `amt-swordmaster-human`, `amt` and `catalog-amt`.
-- In-game checks owed: the room and its music, the lava and its edges, the swords, the joints and their lines, the statuses'
+- In-game checks owed: the room and its music, the burning edge, that the portal is gone from the floor (`guide/four-player.md`),
+  the lava and its edges, the swords, the joints and their lines, the statuses'
   icons and the signs a hit shows, the tethers and their sides, his glides, the heat, the rocks and their fires, and the
   bonds.

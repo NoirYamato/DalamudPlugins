@@ -32,7 +32,7 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
 
     private const float RunsAt = 8f;
     private const float FirstSwing = 0.75f;
-    private const float TheEdgeKillsFrom = 17.5f;
+    private const float TheEdgeGlowsFrom = 14.8f, TheEdgeKillsFrom = 17.5f;
 
     private static readonly Placement InTheMiddle = new(Vector3.Zero, AmtPariPlaces.North);
 
@@ -62,6 +62,7 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
         world.Events.Add(0f, state.StartsWith is AmtPariPart.LongNights or AmtPariPart.SpurningFlames or AmtPariPart.CharmedFlight ? StandStill : FaceTheTank);
         clock.Add(1.2f, Follow);
         Raidwide(8.90f, AmtPariActions.HeatBurst);
+        world.LightsTheFloor(clock, EObjId.GlowingEdge, TheEdgeGlowsFrom);
         clock.Since(TheEdgeKillsFrom, () => world.EnforceArenaBoundary(AmtZone.ParisRoom.Arena, "past the edge of the floor"));
         NoSwings(22.0f, 48.17f);
         WarpAway(22.11f, new Vector2(0f, -Geometry.WallsStandOut));

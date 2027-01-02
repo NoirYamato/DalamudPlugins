@@ -29,6 +29,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - `UwuLight` (a fallen primal's light) and `UwuUtils.ChargeOrAwaken`: `uwu/p1.md`. Neurolinks, twisters, Liquid Hell and hatches: `ucob/p1.md`.
 - Weather decides which of the arena's objects show: `ucob/shared.md`, `tea/p4.md`. Turning it mid-run: `UcobZone.TurnTo` (`ucob/shared.md`), `UwuZone.TurnTo` (`uwu/p2.md`).
 - `SimWorld.LiftArenaBoundary`, `StopBotKnockbacksAt`: `top/p5.md`. `BossRoom.EdgeKills`, `JoinedRectanglesArena`: `four-player.md`.
+- `RoomPortal`, and `ILayoutFunctions.IsShown` and `Hide`, which switch off a level object the client shows by itself: `four-player.md`.
 - `IBattleCharaProxy.Appearance`, a copy that looks like its player: `tea/p4.md`.
 - `PhaseMusic`, a track on the phase's clock: `dsr/shared.md`; its `ClientsDelay`: `top/p3.md`. `BgmSecondsAtStart`: `tea/p2.md`.
 - `NpcYells`, `BattleTalkStyle`: `spoken-lines.md`. `FruBattleTalk`: `fru/p1.md`. `PartyMacros`, a strat's macros in party chat: `dmu/p4.md`.

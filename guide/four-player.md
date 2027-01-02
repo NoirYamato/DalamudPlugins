@@ -17,6 +17,14 @@ helper pool and an arena belong to one room.
   eight-player one; Rotate has nothing to alternate there and is left out.
 - No replay of these duties exists yet, so `BossRoom` leaves out the spawn wall and guesses every map effect slot at rest at
   4 (UNVERIFIED).
+- The Aetherial Flow to the next room (a dark whirl with a magenta and a light blue ring, about 1 y south of the middle at the
+  Swordmaster's) is a level object of the first two rooms of each dungeon. Its file (`sgvf_w_lvd_b0186.sgb`) has no timeline and
+  no row among the map effects, so it plays from the moment the room is loaded, where the duty's server keeps it shut until the
+  boss is dead (on video at the Swordmaster's and Darya's; the other six read from the game's files alone). `BossRoom.Portal` names
+  it by its layout id and `Core/Game/RoomPortal.cs` switches it off for the whole stay, a late or returning one too (the client
+  brings an effect that it streams back in up again by itself, `Interop/LevelObjects.cs`); the log says
+  `[RoomPortal] Shut the portal N.` once, or warns that the room has none. The last rooms and TFV's have none. Look for such an
+  object when a room shows something nobody cast. In-game check owed: that it is gone from all eight floors.
 - They are other kinds of instance than every ultimate (InstanceContent type 20 for Criterion, 9 for The Final Verse, 1 for the
   ultimates). `ZoneControl.IsReady` logs what the zone still lacks each time that changes, and a stay's end drops an
   InDeepDungeon condition the reload left up, which would refuse the next start.
@@ -33,7 +41,7 @@ helper pool and an arena belong to one room.
   and `SimOnlyStatus.Held` (a player or an enemy held where it stands beside a status whose sheet row the sim reads no hold
   from). `Held` stops a human's actions too; `SimOnlyStatus.Rooted` holds only the walking (`guide/fru/p1.md`).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
-- `BossRoomTests`, `BossRoomMoveTests`, `PartySeatsTests`, `RoleListTests`, `SeatDealTests`, `AiLooksTests`,
+- `BossRoomTests`, `BossRoomMoveTests`, `RoomPortalTests`, `PartySeatsTests`, `RoleListTests`, `SeatDealTests`, `AiLooksTests`,
   and `ClearFloorTests`; the fakes load any zone
   at once, so nothing headless shows that the client opens one.
 - Both kinds of duty open and load their room round the player (seen in game, 2026-12-24). In-game checks owed: Leave and a start

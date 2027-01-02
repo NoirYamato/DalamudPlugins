@@ -14,29 +14,17 @@ namespace AnoMech.Scenarios.Amt.Swordmaster;
 public sealed partial class AmtSwordmasterScenario
 {
     // UNVERIFIED: the lava's to a few tenths.
-    private const float TheEdgeTurnsDeadlyAt = 19.1f, LavaRisesAt = 120.9f, LavaSinksAt = 225.2f;
+    private const float TheEdgeBurnsFrom = 16.2f, TheEdgeKillsFrom = 19.1f, LavaRisesAt = 120.9f, LavaSinksAt = 225.2f;
 
     private void TheFloor()
     {
-        clock.Since(TheEdgeTurnsDeadlyAt, () =>
-        {
-            world.Map.AddEffect(MapEffect.EdgeTurnsDeadly, MapEffect.Edge);
-            world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor");
-        });
+        world.LightsTheFloor(clock, EObjId.BurningEdge, TheEdgeBurnsFrom);
+        clock.Since(TheEdgeKillsFrom, () => world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor"));
         if (clock.Plays(LavaSinksAt))
         {
-            SimEventObject? lava = null;
-            world.Events.Add(0f, () => lava = SpawnOnTheFloor(EObjId.Lava, Vector2.Zero));
-            clock.Since(LavaRisesAt, () =>
-            {
-                lava?.PlayBeat(Beat.LavaRises.State, Beat.LavaRises.Mask);
-                world.EnforceArenaBoundary(AmtFloors.InTheLava, "walked into the lava");
-            });
-            clock.Add(LavaSinksAt, () =>
-            {
-                lava?.PlayBeat(Beat.LavaSinks.State, Beat.LavaSinks.Mask);
-                world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor");
-            });
+            world.LightsTheFloor(clock, EObjId.Lava, LavaRisesAt, LavaSinksAt);
+            clock.Since(LavaRisesAt, () => world.EnforceArenaBoundary(AmtFloors.InTheLava, "walked into the lava"));
+            clock.Add(LavaSinksAt, () => world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor"));
         }
         if (state.StartsWith == AmtSwordmasterPart.ThirdQuartering) world.Events.Add(0f, () => HeatGoesDown(AmtSideExtensions.All.Select(side => side.InTheCubby(HeatLiesInACubbyAt))));
         if (state.StartsWith == AmtSwordmasterPart.LargeSwords) world.Events.Add(0f, RocksLand);

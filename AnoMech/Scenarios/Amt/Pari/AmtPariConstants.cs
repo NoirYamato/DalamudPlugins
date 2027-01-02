@@ -29,6 +29,7 @@ public static class AmtPariConstants
     public static class EObjId
     {
         public const uint BurningPillar = 0x1EBF20;
+        public const uint GlowingEdge = 0x1EBF49;
     }
 
     public static class ActionId

@@ -26,6 +26,7 @@ public static class AmtSwordmasterConstants
 
     public static class EObjId
     {
+        public const uint BurningEdge = 0x1EBF71;
         public const uint Lava = 0x1EBF72;
         public const uint SilentHeat = 0x1EBF73;
         public const uint FireUnderARock = 0x1EBFC8;
@@ -148,19 +149,5 @@ public static class AmtSwordmasterConstants
         // UNVERIFIED: that the bonds snap here, and that they are given so long.
         public const float BondsSnapPast = 30f;
         public const float BondsHoldFor = 8f;
-    }
-
-    // UNVERIFIED: the slot, the beat, and that anything shows as the ground past the floor turns deadly.
-    public static class MapEffect
-    {
-        public const byte Edge = 0x00;
-        public const uint EdgeTurnsDeadly = 0x00020001;
-    }
-
-    // An event object's state and the bits it sets.
-    public static class Beat
-    {
-        public static readonly (uint State, uint Mask) LavaRises = (1, 2);
-        public static readonly (uint State, uint Mask) LavaSinks = (4, 8);
     }
 }
