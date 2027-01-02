@@ -18,33 +18,32 @@ public sealed partial class AmtSwordmasterScenario
 
     private void TheFloor()
     {
-        clock.Since(TheEdgeTurnsDeadlyAt, () =>
-        {
-            world.Map.AddEffect(MapEffect.EdgeTurnsDeadly, MapEffect.Edge);
-            world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor");
-        });
+        FireOnTheFloor(EObjId.BurningEdge, TheEdgeTurnsDeadlyAt);
+        clock.Since(TheEdgeTurnsDeadlyAt, () => world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor"));
         if (clock.Plays(LavaSinksAt))
         {
-            SimEventObject? lava = null;
-            world.Events.Add(0f, () => lava = SpawnOnTheFloor(EObjId.Lava, Vector2.Zero));
-            clock.Since(LavaRisesAt, () =>
-            {
-                lava?.PlayBeat(Beat.LavaRises.State, Beat.LavaRises.Mask);
-                world.EnforceArenaBoundary(AmtFloors.InTheLava, "walked into the lava");
-            });
-            clock.Add(LavaSinksAt, () =>
-            {
-                lava?.PlayBeat(Beat.LavaSinks.State, Beat.LavaSinks.Mask);
-                world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor");
-            });
+            FireOnTheFloor(EObjId.Lava, LavaRisesAt, LavaSinksAt);
+            clock.Since(LavaRisesAt, () => world.EnforceArenaBoundary(AmtFloors.InTheLava, "walked into the lava"));
+            clock.Add(LavaSinksAt, () => world.EnforceArenaBoundary(AmtFloors.Whole, "walked off the floor"));
         }
         if (state.StartsWith == AmtSwordmasterPart.ThirdQuartering) world.Events.Add(0f, () => HeatGoesDown(AmtSideExtensions.All.Select(side => side.InTheCubby(HeatLiesInACubbyAt))));
         if (state.StartsWith == AmtSwordmasterPart.LargeSwords) world.Events.Add(0f, RocksLand);
         clock.Add(HeatDiesAt, HeatDies);
     }
 
-    private SimEventObject? SpawnOnTheFloor(uint baseId, Vector2 at) =>
-        world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = baseId, Placement = new Placement(at.OnTheFloor(), 0f) });
+    // There from the run's start, as the edge and the lava are. One that burns by then is spawned burning: a beat sent before
+    // the client has an object's shared group, about a second after the spawn, is lost.
+    private void FireOnTheFloor(uint baseId, float flaresUpAt, float goesOutAt = float.PositiveInfinity)
+    {
+        SimEventObject? fire = null;
+        var burns = clock.StartsAt > flaresUpAt;
+        world.Events.Add(0f, () => fire = SpawnOnTheFloor(baseId, Vector2.Zero, burns ? Fire.Burns : Fire.IsOut));
+        clock.Add(flaresUpAt, () => fire?.PlayBeat(Fire.Burns, Fire.FlaresUp));
+        clock.Add(goesOutAt, () => fire?.PlayBeat(Fire.IsOut, Fire.GoesOut));
+    }
+
+    private SimEventObject? SpawnOnTheFloor(uint baseId, Vector2 at, ushort state = 0) =>
+        world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = baseId, Placement = new Placement(at.OnTheFloor(), 0f), TimelineState = state });
 
     // -- Echoes and wounds --
 
