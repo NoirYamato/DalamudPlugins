@@ -40,6 +40,9 @@ helper pool and an arena belong to one room.
   DSR's Holy Shield Bash too), `EnemyActionEffects.PushAlong` (a push the way the action runs, the same for everyone: a wind)
   and `SimOnlyStatus.Held` (a player or an enemy held where it stands beside a status whose sheet row the sim reads no hold
   from). `Held` stops a human's actions too; `SimOnlyStatus.Rooted` holds only the walking (`guide/fru/p1.md`).
+- A forced march's status walks the player's own client by itself: 1257, 1681, 3719 (at a speed of 4), 3737 and 5174, five ids fixed
+  in 2026.11.25's exe and no sheet column. Losing it, by a status list too, halts them, and it cuts a push short, so `ForcedMarch`'s
+  fallback push may not show (UNVERIFIED in game, like what such a status does through a pause).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `BossRoomTests`, `BossRoomMoveTests`, `RoomPortalTests`, `PartySeatsTests`, `RoleListTests`, `SeatDealTests`, `AiLooksTests`,
   and `ClearFloorTests`; the fakes load any zone

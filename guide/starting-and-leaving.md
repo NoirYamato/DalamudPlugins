@@ -28,13 +28,14 @@ The stay's safety (the two packet filters, the guard, the lift) is upstream's `Z
   clears its total: with that left, an action with charges reads as having none (SimGym's fix; UNVERIFIED in game).
 - What the player gave themselves (Sprint, a tank's cooldown) while a start waited, or after a Stop, comes off as they leave:
   `SimPlayer.Despawn` sends the emptied list. A run's own start and end do it too, and a leave before any run had neither.
-- A walk the client was ordered onto ends with a stop, not with the end that lets go of it. A forced march and Confused's chase
-  have the client walk its own player to a target (`PlayerMotion.ForceFollow`). The end packet only stops the walk being ordered
-  anew: the last order stays, and until it is walked out the client ignores the movement keys. A death, the revive,
-  `SetPosition` and the zone's revert leave it be (read from 2026.11.25's exe), so a player who died on a march went on walking,
-  in the inn too after a leave. `ForceFollow(null)` sends `StopForcedMove` after the end, which cancels the order, a dead
-  player's too (UNVERIFIED in game). Tests: `ForcedWalkEndsTests`, on a fake client whose end leaves the walk on as the real
-  one's does.
+- A walk the client was ordered onto ends with a stop, not with the end that lets go of it. A forced march and Confused's
+  chase have the client walk its own player to a target (`PlayerMotion.ForceFollow`). The end packet only stops the walk being
+  ordered anew: the last order stays, and until it is walked out the client ignores the movement keys. A death, the revive,
+  `SetPosition` and the zone's revert leave it be (read from 2026.11.25's exe), so a player who died on a march went on
+  walking, in the inn too after a leave. `ForceFollow(null)` sends `StopForcedMove` after the end, which cancels the order, a
+  dead player's too (UNVERIFIED in game). Keep the end first. The stop leaves a push, a knockback or a carry that has just
+  begun whole, so a Confused player who is let go as one begins still goes all the way (from the same exe). Tests:
+  `ForcedWalkEndsTests`, on a fake client whose end leaves the walk on as the real one's does.
 
 ## A death during a run
 - The client asks a dead player "Return to starting point?" wherever the duty's rules let one return. Seen in Another
