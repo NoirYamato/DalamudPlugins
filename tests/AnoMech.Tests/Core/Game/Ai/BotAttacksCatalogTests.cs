@@ -11,13 +11,15 @@ public class BotAttacksCatalogTests
     private const string Carry = "0xF1";
 
     // The client walks a confused player at the model they chase, and a model that has turned stops a hair from where it did.
+    // Close to the one they chase, that hair turns them by more than its own width.
     private const float AHair = 0.001f;
+    private const float AHairsTurn = 0.01f;
 
     private readonly record struct Stance(float Time, string Who, Vector3 Position, float Rotation, bool Casts, bool Dead)
     {
         public bool IsAs(Stance other)
             => (Time, Who, Casts, Dead) == (other.Time, other.Who, other.Casts, other.Dead) && Vector3.Distance(Position, other.Position) < AHair
-               && MathF.Abs(MathF.IEEERemainder(Rotation - other.Rotation, MathF.Tau)) < AHair;
+               && MathF.Abs(MathF.IEEERemainder(Rotation - other.Rotation, MathF.Tau)) < AHairsTurn;
     }
 
     private sealed record Watched(ScenarioRun Run, List<Stance> Frames, IReadOnlyList<Dictionary<string, string>> Rows);
