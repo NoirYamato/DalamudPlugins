@@ -63,7 +63,7 @@ are under `guide/`. What isn't here is found by searching `guide/` for the name.
 - Changing a config default for saved configs (`NoirMechVersion`), `SettingsGrid`: `interface.md`.
 - Every way to start or refuse a run (`StartRefusal`, `StartBlockedReason`): `beside-anomech.md`.
 - A first start's wait for its arena (`FirstStart`, `ArenaLoad`, `IZoneControl.HasLoaded`), the real party's news during a stay
-  (`PartyWatch`, `ProtocolReceiver`): `starting-and-leaving.md`.
+  (`PartyWatch`, `ProtocolReceiver`), the client's return prompt after a death (`ReturnPrompt`): `starting-and-leaving.md`.
 
 ## Traps
 - What is sent to an actor the client doesn't have yet is lost: `what-the-client-needs.md`.

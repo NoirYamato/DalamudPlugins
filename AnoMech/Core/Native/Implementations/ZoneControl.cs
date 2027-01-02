@@ -96,6 +96,7 @@ public sealed unsafe partial class ZoneControl : IZoneControl
     private readonly SessionSave sessionSave = new();
     private readonly LevelSync levelSync = new();
     private readonly PartyWatch partyWatch = new();
+    private readonly ReturnPrompt returnPrompt = new();
 
     // ── Construction ──────────────────────────────────────────────────────────
 
@@ -237,6 +238,7 @@ public sealed unsafe partial class ZoneControl : IZoneControl
             return false;
         }
         CaptureInnState();
+        returnPrompt.Begin();
         try
         {
             LoadZoneInternal(territoryId, false, playerSpawn);

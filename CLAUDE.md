@@ -70,7 +70,7 @@ topic, and nothing loads it by itself.
 - The bots' contact planner: `guide/contact-planner.md`. `ContactTraffic`: walking bots past each other and a human.
 - Four-player duties: `guide/four-player.md`. Criterion and Quantum rooms, light parties, the pieces their fights share.
 - Starting and leaving a run: `guide/starting-and-leaving.md`. The first start's wait for the arena, cooldowns after a run,
-  ready checks and party changes told during one.
+  ready checks and party changes told during one, the return prompt kept shut (`ReturnPrompt`).
 - Pause, Retry and Drill: `guide/pause-retry-drill.md`. Halts and `ActorFreeze`; replaying a roll, auto-restart, the streak.
 - Setup memory and Rotate: `guide/setup-memory.md`. `setup.json`, what a settings row must survive, seat rotation, renamed entries.
 - The bots' looks: `guide/bot-looks.md`. `BotLooks`: a random body for every seat, once a stay; what `CharaMakeType` offers; `BotWeapons`.

@@ -93,6 +93,7 @@ public sealed unsafe partial class ZoneControl
         TickSessionGuard();
         TickSendHold();
         partyWatch.Tick();
+        returnPrompt.Tick();
     }
 
     private static bool Zoning() => Plugin.Condition[ConditionFlag.BetweenAreas] || Plugin.Condition[ConditionFlag.BetweenAreas51];
@@ -648,6 +649,7 @@ public sealed unsafe partial class ZoneControl
         guardArmed = false;
         var counters = RestoreClientCounters(armedCounters);
         if (!DisableFirewall()) Die($"a filter would not come down after the lift was verified ({when})");
+        returnPrompt.End();
         DiagnosticLog.Info($"[ZoneGuard] Firewall lifted {when}: territory {innClientTerritory} (GameMain {NativeTerritory()}), player {here} vs inn {Describe(armedPosition, armedRotation)}, {counters}, held {heldInbound} inbound / {heldOutbound.Values.Sum()} outbound.");
         if (partyResyncDue)
         {

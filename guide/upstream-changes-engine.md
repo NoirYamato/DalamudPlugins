@@ -127,7 +127,8 @@ they brought to Core are in `guide/upstream-changes.md`, which says how the two 
   multiplayer's two wrappers, whose host waits 60 s (`MultiplayerManager.Tick.cs`) and whose peer can leave an arena
   still loading (`MultiplayerManager.PeerSnapshot.cs`); `SimPlayer.Despawn` sending the player's emptied status list; `Start`'s
   refusals in chat in `RunController.cs`; `RecastTimes.Finish`, which `ZoneControl.Guard.cs` calls; and `PartyWatch` in `ZoneControl.cs`
-  (begun with a stay, handed what the receive filter holds) and in the guard's tick, with `Iced` referenced from
+  (begun with a stay, handed what the receive filter holds) and in the guard's tick, `ReturnPrompt` beside it (begun before a stay's load, ended by the lift in `TryLift`),
+  with `Iced` referenced from
   Dalamud's folder in both project files; the warning in `README.md` and `ConfigWindow.cs`'s safe mode text; and in the
   tests' fakes a zone that loads slowly or never takes packets (`FakeZoneControl`, ticked by `FakeGame.Frame`);
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,

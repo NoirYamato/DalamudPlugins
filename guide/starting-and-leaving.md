@@ -1,6 +1,6 @@
 # Starting and leaving a run
 
-What stands between pressing Start and the first mechanic, what the real party does meanwhile, and what comes back after.
+What stands between pressing Start and the first mechanic, what a death and the real party do meanwhile, and what comes back after.
 The stay's safety (the two packet filters, the guard, the lift) is upstream's `ZoneControl` and `ZoneControl.Guard.cs`.
 
 ## Starting
@@ -28,6 +28,34 @@ The stay's safety (the two packet filters, the guard, the lift) is upstream's `Z
   clears its total: with that left, an action with charges reads as having none (SimGym's fix; UNVERIFIED in game).
 - What the player gave themselves (Sprint, a tank's cooldown) while a start waited, or after a Stop, comes off as they leave:
   `SimPlayer.Despawn` sends the emptied list. A run's own start and end do it too, and a leave before any run had neither.
+
+## A death during a run
+- The client asks a dead player "Return to starting point?" wherever the duty's rules let one return. Seen in Another
+  Merchant's Tale, where its Yes stopped the game; StandaloneSim saw it in Another Sil'dihn Subterrane.
+- The rest here is read from 2026.11.25's exe. The Yes starts the fade and raises `BetweenAreas` at once, without waiting for
+  the server, which is what the guard stops the game for. A No leaves the "Starting Point" notification up, and a click on
+  that brings the window back. Where the territory has a timed return, the client starts the same transition by itself, with
+  no window, once the countdown is at 0, and in a run it always is, as only the server sets it.
+- The window, the notification and the timed return all come from the frame update of UIState's `Revive`, at least 3 s after
+  the death. It has a switch of its own, a byte at +0x2F that ClientStructs has no name for: at 1 the update is skipped (but
+  in its state Reviving, where it only closes up and goes back to Alive).
+- `ReturnPrompt` holds the switch at 1 from before the arena's load until the lift, in every fight, and for a multiplayer
+  peer too, whose stay is its own. It looks every frame, since the client turns the switch off itself as a cutscene ends. The
+  guard is as it was.
+- The switch doesn't stop the answer to a window already open, so the client's own reset comes before it: the state back to
+  Alive and every window closed. The lift gives the switch back as it was, after another reset. Only the way back to the
+  title clears it otherwise: left at 1 it would hide the window after a real death, and a real Raise's too.
+- One signature finds the reset together with the two small functions after it that turn the switch off and on, so it also
+  proves the places of the state and the switch. When a patch changes them nothing is touched, and the log says
+  `[ReturnPrompt] The return prompt may open on a death in this stay`. Then read `Revive`'s update again from the exe (the
+  object is at UIState +0x1360, the update is what UIState's own calls on it).
+- Not enough by themselves: refusing the window as it opens (StandaloneSim's way) leaves the notification up and the timed
+  return running; refusing the answer leaves the timed return; `AgentRevive`'s own Show and Update aren't on the way.
+- UNVERIFIED in game by NoirMech: the log's `[ReturnPrompt] Held for the stay`, a death with no window, a real death's window
+  after a run, and the timed return itself, with which duties have it.
+- Known gap, older than this: a peer that unloads the plugin while dead in a run isn't revived on its own client
+  (`Plugin.DisposeOnceOutOfStay` leaves with the peer's natives still in, which drop the revive), so the prompt opens in the inn.
+- Tests: `ReturnPromptTests`, against a model of the client's update.
 
 ## The real party during a run
 The receive filter keeps every party packet from the client, so the game shows no ready check and no change of party
